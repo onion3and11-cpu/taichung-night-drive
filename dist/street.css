@@ -1,0 +1,104 @@
+/* V4 play layout: four corners, one job each. Text sits on the scene, not in boxes. */
+:root{--lantern:#ffc35e;--jade:#8fd3c6;--ember:#ff7358;--night:#0e1a1fe0;--paper:#fbf3df;--type:'Noto Sans TC','PingFang TC','Microsoft JhengHei',Arial,sans-serif}
+body{font-family:var(--type)}
+.shade{text-shadow:0 1px 2px #06100fcc,0 0 14px #06100f99}
+body.playing header{padding:18px 24px 0;background:none;pointer-events:none;justify-content:flex-end}
+body.playing .wordmark,body.playing .edition{display:none}
+body.playing #menuButton{pointer-events:auto;background:var(--night);border-color:transparent;font-size:12px;padding:9px 13px}
+body.playing .vignette{box-shadow:inset 0 0 170px #04101466,inset 0 -130px 120px -90px #04101499}
+body.playing .vignette{background:radial-gradient(620px 230px at 0 0,#040e12b8,transparent),radial-gradient(420px 240px at 100% 0,#040e128c,transparent)}
+/* objective, top left */
+.mission-brief{top:22px;left:24px;width:min(360px,42vw);background:none;border:0;border-radius:0;padding:0;text-shadow:0 1px 2px #06100fcc,0 0 14px #06100f99}
+.mission-brief .eyebrow{font-size:0;letter-spacing:0;min-height:0}
+.mission-brief .eyebrow span{float:none;font-size:12px;letter-spacing:1px;color:var(--lantern);font-weight:600}
+.mission-brief h2{font-size:24px;line-height:1.25;letter-spacing:0;margin:3px 0 4px;color:var(--paper);font-weight:800}
+.mission-brief p{font-size:14px;line-height:1.5;color:#e9ece2}
+#missionTimer{position:absolute;top:20px;left:50%;transform:translateX(-50%);font:800 38px/1 var(--type);font-variant-numeric:tabular-nums;color:var(--paper);text-shadow:0 1px 2px #06100fcc,0 0 16px #06100f}
+#missionTimer.late{color:var(--ember)}
+/* status, top right */
+.vitals{top:70px;right:24px;background:none;border:0;padding:0;min-width:0}
+.vitals>span{font-size:22px;font-weight:800;color:var(--lantern);font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #06100fcc,0 0 14px #06100f99}
+.vitals .healthbar,.vitals small{display:none}
+#cashPop{position:absolute;right:24px;top:102px;font-size:15px;font-weight:700;color:var(--jade);text-shadow:0 1px 3px #06100f}
+#alertBar{position:absolute;right:24px;top:130px;width:190px;text-align:right;text-shadow:0 1px 3px #06100f}
+#alertBar .lamps{display:flex;gap:5px;justify-content:flex-end}
+#alertBar .lamps i{width:32px;height:9px;border-radius:2px;background:#0e1a1fb8;box-shadow:inset 0 0 0 1px #ffffff38}
+#alertBar .lamps i.on{background:#ff584c;box-shadow:0 0 12px #ff584caa;animation:lampA .7s steps(1) infinite}
+#alertBar .lamps i.on:nth-child(even){background:#5b9dff;box-shadow:0 0 12px #5b9dffaa;animation-delay:-.35s}
+#alertBar.searching .lamps i.on{animation:none;opacity:.45}
+@keyframes lampA{50%{opacity:.35}}
+#alertText{display:block;font-size:13px;font-weight:600;color:var(--paper);margin-top:8px}
+.alert-track{height:2px;background:#0e1a1f88;margin-top:6px}.alert-track i{display:block;height:100%;margin-left:auto;background:#9cc4ff}
+/* map and body condition, bottom left */
+.minimap-card{left:24px;bottom:24px;background:none;border:0;padding:0;border-radius:0;overflow:visible}
+.minimap-card canvas{width:220px;height:160px;border-radius:6px;box-shadow:0 0 0 2px #0e1a1fcc,0 8px 26px #04101466;opacity:.94}
+.minimap-card>div:not(.condition){display:none}
+.condition{display:grid!important;grid-template-columns:2fr 1fr;gap:4px;margin-top:7px;padding:0}
+.condition span{height:7px;background:#0e1a1fcc;border-radius:2px;overflow:hidden}
+.condition i{display:block;height:100%;background:#93cf95;transition:width .2s}.condition .armor i{background:#7fb4d8}
+.condition i.low{background:var(--ember)}
+.location-line{top:auto;bottom:206px;left:24px;background:none;border:0;padding:0;font-size:13px;letter-spacing:0;color:#e9ece2;text-shadow:0 1px 2px #06100fcc,0 0 14px #06100f99}
+.location-line .live-dot{display:none}.location-line .divider{margin:0 7px}
+#metroButton{left:256px;top:auto;bottom:24px;background:#0e1a1fb8;border:0;font-size:12px;padding:8px 11px;color:#e9ece2}
+/* vehicle / weapon, bottom right */
+#speedometer,#combatHud{right:24px;bottom:24px;background:none;border:0;padding:0;text-shadow:0 1px 2px #06100fcc,0 0 14px #06100f99}
+#speedometer>span{font-size:13px;letter-spacing:0;color:#e9ece2}
+#speedometer b{font-size:64px;line-height:1;font-weight:800;letter-spacing:-2px;color:var(--paper)}
+#speedometer small{font-size:13px;color:#e9ece2}#vehicleHealth{display:none!important}
+.vehicle-track{height:4px;width:150px;margin:8px 0 0 auto;background:#0e1a1fcc;border-radius:2px;overflow:hidden}.vehicle-track i{display:block;height:100%;background:var(--paper)}.vehicle-track i.low{background:var(--ember)}
+#combatHud #weaponName{font-size:14px;color:#e9ece2}#combatHud strong{font-size:32px;color:var(--paper);font-variant-numeric:tabular-nums}#combatHud small{font-size:12px;color:#cfd8d0}
+/* centre messages */
+#subtitle{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);max-width:min(680px,60vw);text-align:center;font-size:20px;line-height:1.55;color:var(--paper);cursor:pointer;z-index:5;text-shadow:0 1px 2px #06100f,0 0 10px #06100f,0 0 22px #06100f}
+#subWho{color:var(--who,#ffc35e);font-weight:800;margin-right:12px}
+#prompt{bottom:76px;background:var(--paper);color:#17262a;font-size:15px;font-weight:700;padding:9px 16px;border-radius:5px;box-shadow:0 6px 22px #04101466}
+#toast{top:78px;background:var(--night);border:0;font-size:14px;padding:10px 16px}#toast:empty{display:none}
+#tutorial{background:var(--night);border:0;font-size:13px;bottom:24px}
+#hotbar button{background:#0e1a1fd0;border-color:transparent;font-size:12px;min-width:84px;padding:9px 10px}#hotbar button[aria-pressed=true]{background:var(--lantern)}#hotbar small{font-size:11px}#hotbar kbd{font-size:11px}
+#arrestBar{position:absolute;left:50%;top:61%;transform:translateX(-50%);width:220px;text-align:center;font-weight:700;font-size:15px;color:var(--paper);text-shadow:0 1px 4px #06100f}
+#arrestBar div{height:5px;margin-top:8px;background:#0e1a1fcc;border-radius:3px;overflow:hidden}#arrestFill{display:block;height:100%;background:#5b9dff}
+#radioTag{position:absolute;left:50%;top:24px;transform:translateX(-50%);background:var(--night);border-radius:6px;padding:11px 22px;text-align:center;z-index:6}#radioTag b{display:block;font-size:18px;color:var(--lantern)}#radioTag small{font-size:13px;color:#cfd8d0}
+/* chapter card: a hanging shop sign, set to the left so the road stays clear */
+#bigCard{position:absolute;left:24px;top:31%;z-index:6;pointer-events:none;padding:4px 0 4px 22px;border-left:5px solid var(--lantern);animation:cardIn .45s cubic-bezier(.2,.8,.2,1);text-shadow:0 2px 3px #06100fcc,0 0 26px #06100f}
+#bigCard small{display:block;font-size:17px;font-weight:600;color:var(--lantern)}#bigCard strong{display:block;font-size:clamp(40px,6vw,82px);line-height:1.12;font-weight:900;color:var(--paper);margin:4px 0 8px}#bigCard span{font-size:19px;font-weight:600;color:var(--paper)}
+#bigCard[data-kind=pass]{border-color:var(--jade)}#bigCard[data-kind=pass] small{color:var(--jade)}#bigCard[data-kind=fail]{border-color:var(--ember)}#bigCard[data-kind=fail] small{color:var(--ember)}
+@keyframes cardIn{from{opacity:0;transform:translateX(-26px)}}
+/* welcome */
+#welcome{background:linear-gradient(90deg,#0b1519f2 0%,#0b1519b8 34%,transparent 66%),linear-gradient(0deg,#0b1519d0,transparent 26%)}
+.welcome-meta,.welcome-footer,.welcome-copy .eyebrow{display:none}
+.welcome-copy{top:50%;transform:translateY(-50%);max-width:500px}
+.welcome-copy h1{font-size:clamp(40px,5vw,72px);letter-spacing:0;line-height:1.18;font-weight:900;color:var(--paper);margin:0 0 18px}.welcome-copy h1 span{color:var(--lantern)}
+.welcome-copy p{font-size:16px;letter-spacing:0;line-height:1.8;color:#dfe5dc}
+.welcome-copy .primary{font-size:17px;min-width:320px;background:var(--lantern)}.mode-picker button{font-size:14px}.mode-picker small{font-size:12px}.welcome-copy #modeHint{font-size:13px}
+.welcome-caption span{font-size:13px;letter-spacing:0}.welcome-caption b{letter-spacing:0;font-size:24px}.welcome-caption small{font-size:13px}
+/* work list */
+.active-job{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 0 18px}.active-job small{display:block;font-size:12px;color:var(--lantern)}.active-job b{font-size:19px}
+.chapter-list{display:grid;grid-template-columns:1fr 1fr;column-gap:34px}.chapter{display:flex;gap:14px;align-items:baseline;padding:13px 0;border-top:1px solid #ffffff1c}.chapter>span{font-size:20px;font-weight:800;color:var(--lantern);min-width:22px}.chapter b{font-size:16px}.chapter small{display:block;font-size:13px;line-height:1.55;color:#c8d3cb;margin-top:3px}.chapter em{margin-left:auto;font-style:normal;font-size:13px;color:var(--lantern);white-space:nowrap}.chapter.done>span,.chapter.done em{color:var(--jade)}.chapter.locked{opacity:.5}
+.side-list{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;padding-top:22px;margin-top:8px;border-top:1px solid #ffffff1c}.side-list i{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;font-style:normal;font-weight:800;font-size:13px;color:#14201f;margin-right:9px}.side-list b{font-size:15px}.side-list small{display:block;font-size:13px;line-height:1.55;color:#c8d3cb;margin-top:7px}
+#missionList{display:block}.menu-tabs button{font-size:14px}.map-note,.controls-guide p{font-size:13px}
+#mobileHorn,#mobileRadio{display:none}
+@media(prefers-reduced-motion:reduce){#alertBar .lamps i.on,#bigCard{animation:none}}
+/* touch */
+body[data-controls=mobile] .mission-brief{top:14px;left:max(14px,env(safe-area-inset-left));width:52vw}
+body[data-controls=mobile] .mission-brief h2{font-size:18px;margin:2px 0}body[data-controls=mobile] .mission-brief p{font-size:13px}
+body[data-controls=mobile].playing header{padding:12px max(12px,env(safe-area-inset-right)) 0}
+body[data-controls=mobile] .vitals{top:56px;right:max(14px,env(safe-area-inset-right))}body[data-controls=mobile] .vitals>span{font-size:18px}
+body[data-controls=mobile] #cashPop{top:80px;right:14px}body[data-controls=mobile] #alertBar{top:88px;right:14px;width:150px}body[data-controls=mobile] #alertBar .lamps i{width:24px;height:8px}
+body[data-controls=mobile] .minimap-card{left:14px;top:104px;bottom:auto}body[data-controls=mobile] .minimap-card canvas{width:128px;height:93px}
+body[data-controls=mobile] .location-line{display:none}body[data-controls=mobile] #metroButton{left:14px;top:222px;bottom:auto;font-size:12px;padding:8px 10px}
+body[data-controls=mobile] #speedometer{right:14px;bottom:214px}body[data-controls=mobile] #speedometer b{font-size:38px}body[data-controls=mobile] .vehicle-track{width:90px}
+body[data-controls=mobile] #missionTimer{top:62px;font-size:28px}
+body[data-controls=mobile] #subtitle{bottom:238px;max-width:86vw;width:max-content;font-size:16px}
+body[data-controls=mobile] #prompt{bottom:196px;font-size:14px}
+body[data-controls=mobile] #toast{top:270px;font-size:13px}body[data-controls=mobile] #bigCard{left:14px;top:36%}body[data-controls=mobile] #radioTag{top:150px}
+body[data-controls=mobile][data-driving=yes] #mobileHorn,body[data-controls=mobile][data-driving=yes] #mobileRadio{display:block}
+body[data-controls=mobile][data-driving=yes] #mobileJump,body[data-controls=mobile][data-driving=yes] [data-hold=shift],body[data-controls=mobile][data-driving=yes] .combat-actions{display:none}
+.touch-actions button,.pedals button,.combat-actions button{font-size:13px!important;min-height:44px}
+body[data-controls=mobile] #hotbar button{font-size:11px}
+@media(max-width:700px){.chapter-list,.side-list{grid-template-columns:1fr}.welcome-caption{display:none}.welcome-copy{right:6%}.welcome-copy .primary{min-width:0;width:100%}body[data-controls=mobile][data-driving=yes] #hotbar{display:none}}
+@media(orientation:landscape) and (max-height:550px){body[data-controls=mobile] .minimap-card{left:14px;top:88px}body[data-controls=mobile] .minimap-card canvas{width:104px;height:76px}body[data-controls=mobile] #metroButton{left:130px;top:88px}body[data-controls=mobile] #speedometer{right:206px;bottom:16px}body[data-controls=mobile] #subtitle{bottom:66px;max-width:44vw;font-size:15px}body[data-controls=mobile] #prompt{bottom:18px;max-width:40vw}body[data-controls=mobile] #toast{top:60px;max-width:38vw}body[data-controls=mobile] #missionTimer{top:14px}body[data-controls=mobile] #bigCard strong{font-size:38px}body[data-controls=mobile][data-driving=yes] #hotbar{display:none}.welcome-copy h1{font-size:34px;margin-bottom:8px}.welcome-copy p{display:none}}
+
+/* overlap fixes found on 390x844 and 844x390 screens */
+#zoneNotice strong{letter-spacing:0;font-size:24px}#zoneNotice small{display:none}body:has(#bigCard:not(.hidden)) #zoneNotice{display:none}
+@media(orientation:portrait){body[data-controls=mobile] #missionTimer{top:150px;left:auto;right:14px;transform:none}body[data-controls=mobile] #speedometer{bottom:190px}body[data-controls=mobile] #subtitle{bottom:292px}body[data-controls=mobile] #prompt{bottom:248px}body[data-controls=mobile] #zoneNotice{top:33%;width:90vw}}
+@media(orientation:landscape) and (max-height:550px){body[data-controls=mobile] .pedals{bottom:116px}.touch-actions button,.pedals button{min-height:44px}#mobileVehicle{white-space:nowrap;padding:6px 1px!important}body[data-controls=mobile] #subtitle{left:46%;bottom:84px;max-width:40vw}body[data-controls=mobile] #speedometer{right:196px}body[data-controls=mobile] #toast{top:104px}.welcome-copy h1{font-size:30px;white-space:nowrap}}
+#hotbar button{white-space:nowrap}body[data-controls=desktop] #metroButton{bottom:74px}#hud:has(#hotbar:not(.faded)) #tutorial{display:none}

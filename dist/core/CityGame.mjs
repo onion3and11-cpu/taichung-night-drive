@@ -1,0 +1,105 @@
+import {AmmoShop} from './AmmoShop.mjs';
+import {MetroSystem} from '../transit/MetroSystem.mjs';
+import {moveActor} from './ActorCollision.mjs';
+import {Game,ITEMS} from '../simulation.mjs';
+import {distance,fits,clamp,visibleLine,bodiesOverlap,angleDelta} from '../core.mjs';
+import {START,LANDMARKS,SAFE_SPAWNS} from '../data/landmarks.mjs';
+import {WORLD_BOUNDS,QUALITY,zoneAt} from '../data/zones.mjs';
+import {CITY_MISSIONS} from '../data/missions.mjs';
+import {onRoad} from '../data/roads.mjs';
+import {TrafficManager} from '../vehicles/TrafficManager.mjs';
+import {PedestrianManager} from '../npc/PedestrianManager.mjs';
+import {buildRoadGraph} from '../world/RoadGraph.mjs';
+import {Combat} from './Combat.mjs';
+import {SpecialActors} from '../npc/SpecialActors.mjs';
+import {StreetSystems} from '../street/Systems.mjs';
+import {MODELS} from '../street/Models.mjs';
+import {FEEL} from '../data/armory.mjs';
+
+export class CityGame extends Game{
+ constructor(boxes,raw,random=Math.random,options={}){
+  super(boxes,null,random);this.config=options;this.start=options.start||START;this.landmarks=options.landmarks||LANDMARKS;this.missions=options.missions||CITY_MISSIONS;this.safeSpawns=options.safeSpawns||SAFE_SPAWNS;this.zoneAt=options.zoneAt||zoneAt;this.random=random;this.roadTest=options.roadTest||onRoad;this.quality=1;this.weather='clear';this.spawn=Infinity;this.policeSpawn=Infinity;this.cityCompleted=[];this.cityMission='arrival';this.job=null;this.time=options.street?18:19.4;this.lastSafe=null;
+  this.vehicles=[{id:'bike0',type:'bike',...this.start,speed:0,hp:100,owned:true,occupied:true,impact:0},{id:'car0',type:'car',x:49,z:145,yaw:-Math.PI/2,speed:0,hp:100,owned:true,occupied:false,impact:0}];
+  Object.assign(this.player,{...this.start,vehicle:'bike0',money:250,visited:[],weapon:'fist'});this.slots[0]='fist';this.selectedSlot=0;
+  let s;try{s=JSON.parse(raw)}catch{}
+  if(s&&typeof s==='object'){
+   this.player.money=Number.isFinite(s.money)?clamp(s.money,0,999999):250;
+   this.player.visited=Array.isArray(s.visited)?[...new Set(s.visited.filter(n=>typeof n==='string'))]:[];
+   this.restoreInventory(raw);
+   if(s.version===3){
+    const visited=[...this.player.visited];super.restore(JSON.stringify({...s,version:2,wanted:0,heat:0,job:null}));this.player.visited=visited;
+    this.cityCompleted=Array.isArray(s.cityCompleted)?[...new Set(s.cityCompleted.filter(id=>CITY_MISSIONS.some(m=>m.id===id)))]:[];
+    this.cityMission=this.missions.some(m=>m.id===s.cityMission&&!this.cityCompleted.includes(m.id))?s.cityMission:this.missions.find(m=>!this.cityCompleted.includes(m.id))?.id||null;
+    this.weather=['clear','cloudy','rain'].includes(s.weather)?s.weather:'clear';this.restoreInventory(raw);
+   }else{this.completed=Number.isFinite(s.completed)?s.completed:0;this.emit('toast','已保留金錢、物品與舊印記；新城市從臺中車站開始。')}
+  }
+  for(const v of options.parkedVehicles||[])if(!this.vehicles.some(o=>o.id===v.id))this.vehicles.push({...v,speed:0,hp:100,owned:true,occupied:false,impact:0});
+  if(options.street&&Array.isArray(s?.vehicles))for(const o of s.vehicles){const v=this.vehicles.find(v=>v.id===o?.id);if(v&&MODELS[o.model]?.type===v.type){v.model=o.model;if(/^#[0-9a-f]{6}$/i.test(o.color))v.color=o.color}}
+  this.wanted=0;this.heat=0;this.job=null;this.ensureSafe();this.syncVehicle();this.resolveVehicleSpawns();if(options.population!==false){const profile=options.populationSettings,graph=options.roads?buildRoadGraph(options.roads):undefined;this.trafficManager=new TrafficManager(this,random,{graph,poolSize:profile?.vehicles,closedLoop:!!profile});this.pedestrianManager=new PedestrianManager(this,random,{graph,poolSize:profile?.pedestrians,localRoutes:options.pedestrianRoutes,bodyProfiles:options.bodyProfiles});this.population(1)}else{this.entities=[];this.cityMission=null}if(!this.missions.length)this.cityMission=null;if(options.specialActors&&this.pedestrianManager)this.specialActors=new SpecialActors(this,s?.response);if(options.street&&this.specialActors)this.street=new StreetSystems(this,s?.street);if(options.metro)this.metro=new MetroSystem(this,s?.metro);this.ammoShop=new AmmoShop(this,options.shops||[]);this.startedFromSave=!!s;this.events=this.events.filter(e=>e.type==='toast');
+ }
+ population(dt){if(!this.trafficManager)return;const q=QUALITY[this.quality],p=this.config.populationSettings;this.trafficManager.setPopulation(p?Math.round(p.traffic[this.quality]*(this.config.street&&this.specialActors?.alert.level?.62:1)):q.traffic,dt);this.pedestrianManager.populate(p?p.people[this.quality]:q.pedestrians,dt)}
+ setQuality(index){this.quality=clamp(Number.isFinite(index)?Math.floor(index):1,0,2);if(this.trafficManager)this.trafficManager.populationTimer=0;if(this.pedestrianManager){this.pedestrianManager.timer=0;if(this.clock===0){const limit=this.config.populationSettings?.people[this.quality]??QUALITY[this.quality].pedestrians;const active=this.pedestrianManager.pool.filter(e=>e.active).sort((a,b)=>distance(a,this.player)-distance(b,this.player));for(const e of active.slice(limit)){e.active=false;e.x=e.z=-1000}this.pedestrianManager.initial=true;this.pedestrianManager.populate(limit,0)}}}
+ setWeather(weather){if(['clear','cloudy','rain'].includes(weather)){this.weather=weather;this.emit('save','')}}
+ serialize(){const s=JSON.parse(super.serialize());return JSON.stringify({...s,version:3,scope:this.config.id||'city',cityCompleted:this.cityCompleted,cityMission:this.cityMission,weather:this.weather,metro:this.metro?.serialize(),response:this.specialActors?.serialize(),...(this.street?{street:this.street.serialize(),vehicles:s.vehicles.map(o=>{const v=this.vehicles.find(v=>v.id===o.id);return{...o,model:v.model,color:v.color}}).filter(o=>!/^(story|patrol)/.test(o.id)||o.id===this.player.vehicle)}:{}),wanted:0,heat:0,job:null})}
+ get region(){return this.config.regionAt?.(this.player.x,this.player.z)||null}
+ localLandmarks(){return this.config.regions?this.landmarks.filter(l=>(l.region||'central')===this.region?.id):this.landmarks}
+ target(){if(this.street&&this.region?.id==='central'){const m=this.street.missions,a=m.marker();if(a)return a;if(m.active)return null;if(this.street.waypoint)return this.street.waypoint;const o=m.offers()[0];if(o)return o}return this.localLandmarks().find(l=>l.id===this.currentMission()?.target)||this.localLandmarks().find(l=>!this.player.visited.includes(l.name))||null}
+ currentMission(){return this.missions.find(m=>m.id===this.cityMission)||null}
+ acceptJob(id){const m=this.missions.find(m=>m.id===id);if(!m||this.cityCompleted.includes(id))return false;this.cityMission=id;this.emit('mission','開始探索：'+m.name);this.emit('save','');return true}
+ cancelJob(){this.cityMission=null;this.emit('save','')}
+ interact(){if(this.dead)return;if(this.metro?.active){this.metro.exit();return}if(this.street?.interact())return;if(this.ammoShop.nearby()){this.ammoShop.navigation=null;this.emit('shop-menu','');return}if(this.metro?.nearby()){this.emit('metro-menu','');return}const p=this.player,l=this.landmarks.find(l=>distance(p,l)<7&&visibleLine(p,l,this.boxes));if(!l){this.emit('toast','靠近地標前的小光圈，再按 E 互動。');return}if(Math.abs(p.speed)>1.5){this.emit('toast','先停穩，再探索這一站。');return}if(this.street&&p.visited.includes(l.name)&&l.food&&this.buyFood())return;if(!p.visited.includes(l.name)){p.visited.push(l.name);p.money+=this.street?200:100;this.street?.stamp(l)}
+  const mission=this.currentMission();if(mission?.target===l.id){this.cityCompleted.push(mission.id);p.money+=mission.reward;this.completed++;this.emit('mission','「'+mission.name+'」完成 · +NT$'+mission.reward);this.cityMission=this.missions.find(m=>!this.cityCompleted.includes(m.id))?.id||null;}
+  this.emit('story',l.story,{landmark:l.name,kind:mission?.kind||'visit'});this.emit('save','');
+ }
+ buyFood(){const l=this.landmarks.find(l=>l.food&&distance(l,this.player)<8);if(!l||this.dead||this.player.hp>=100||this.player.money<40)return false;this.player.money-=40;this.player.hp=Math.min(100,this.player.hp+35);this.emit('toast',l.food+' · 生命 +35');this.emit('save','');return true}
+ crime(amount,at){this.specialActors?.report(amount,at)}
+ getCombat(){return this.combat||(this.combat=new Combat(this))}
+ hurt(amount){const hp=this.player.hp;super.hurt(amount);if(this.street&&(this.player.hp<hp||amount>0))this.street.hurtAt=this.clock;if(this.player.hp<hp&&!this.player.vehicle)this.getCombat().blood({x:this.player.x,y:(this.groundAt?.(this.player.x,this.player.z)||0)+1.1,z:this.player.z},{x:Math.sin(this.player.yaw),y:.1,z:Math.cos(this.player.yaw)})}
+ damageEntity(e,amount,hit){this.getCombat().damage(e,amount,hit)}
+ attackStart(){if(this.metro?.active)return false;return this.getCombat().attack()}
+ reloadGun(){if(this.player.vehicle&&!this.street||this.metro?.active)return;const before=this.reload;super.reloadGun();if(!before&&this.reload>0){const f=this.street&&FEEL[this.player.weapon];if(f?.shell){this.reload=f.shell;this.shells=true}if(this.street)this.reload*=this.street.growth.reload;this.reloadTotal=this.reload;this.emit('reload','',{weapon:this.player.weapon,time:this.reload})}}
+ // Tube magazines are fed one shell at a time, so a reload can be broken off with a shot.
+ feedShell(dt){if(!this.reload)this.shells=false;if(!this.shells||this.reload>dt)return;const p=this.player,w=ITEMS[p.weapon];if(p.ammo<w.mag&&p.reserve>0){p.ammo++;p.reserve--;this.stashAmmo()}if(p.ammo<w.mag&&p.reserve>0){this.reload=this.reloadTotal+dt;this.emit('reload','',{weapon:p.weapon,time:this.reloadTotal})}else{this.reload=0;this.shells=false;this.emit('click','')}}
+ meleeResolve(){this.getCombat().meleeResolve()}
+ selectWeapon(name,index=this.slots.indexOf(name)){const before=this.player.weapon,ok=super.selectWeapon(name,index);if(ok&&this.street&&name!==before)this.getCombat().drawn(name);return ok}
+ // Street items are held, used with a short motion, and do more than fill a bar.
+ useItem(){if(!this.street)return super.useItem();const p=this.player,id=p.weapon,i=ITEMS[id],v=this.inventory[id],c=this.getCombat();if(this.dead||this.cool>0||!v?.count)return false;
+  if(i.kind==='tool'){if(p.vehicle){this.emit('toast','先下車再使用。');this.cool=.5;return false}this.cool=.35;if(id==='torch'){c.torch=!c.torch;this.emit('click','')}else if(id==='umbrella'){c.umbrella=!c.umbrella;this.emit('rustle','')}else{this.cool=1.3;c.using(1.3);this.street.gadgets.callRide()}return true}
+  if(i.kind==='throw'){if(p.vehicle){this.emit('toast','車上不能丟，先下車。');this.cool=.5;return false}v.count--;this.cool=.75;c.throwTime=0;c.throwing=id;if(c.cameraRay)p.yaw=Math.atan2(c.cameraRay.direction.x,c.cameraRay.direction.z);return true}
+  if(i.kind==='stamina'){if(p.boost>10){this.emit('toast','還很有精神，等一下再喝。');this.cool=.5;return false}v.count--;p.boost=20;this.cool=1.1;c.using(1.1);this.emit('use','',{weapon:id});this.emit('toast','提神 · 20 秒內跑得更快');this.emit('save','');return true}
+  const used=super.useItem();if(used){this.cool=1.1;c.using(1.1);if(id==='tea')p.boost=Math.max(p.boost||0,8);this.emit('use','',{weapon:id})}return used}
+ switchVehicle(){const p=this.player;if(this.metro?.active||this.boarding||p.fly||p.floor>0)return false;const from={x:p.x,z:p.z,yaw:p.yaw},out=this.activeVehicle();this.street?.prepareEntry();const jack=!!this.street?.jacked,result=super.switchVehicle();if(result&&this.street&&p.vehicle)this.street.afterEntry(this.activeVehicle());
+  // The swap itself is instant; what follows is the few steps to the door, during which the controls rest.
+  if(result&&this.animate){const v=this.activeVehicle();this.boarding=v?{kind:'in',vehicle:v.id,t:0,dur:v.type==='car'?(jack?1.05:.92):.5,x:from.x,z:from.z,yaw:from.yaw,jack}:{kind:'out',vehicle:out.id,t:0,dur:out.type==='car'?.62:.38,x:out.x,z:out.z,yaw:out.yaw}}if(result){this.getCombat().clear();this.attack=null;this.reload=0}return result}
+ vehicleCollision(p,v){return this.street&&p===this.player&&p.vehicle&&p.height>1?false:super.vehicleCollision(p,v)}
+ trafficStep(dt){for(const v of this.vehicles)if(!v.traffic)v.impact=Math.max(0,(v.impact||0)-dt);this.trafficManager?.step(dt)}
+ pedestrianStep(e,dt){if(e.special)this.specialActors?.step(e,dt);else this.pedestrianManager?.step(e,dt)}
+ resolveVehicleSpawns(){
+  // Only run during loading. Preserve the player's valid pose; move conflicting parked vehicles.
+  const occupied=this.activeVehicle(),placed=occupied?[occupied]:[],p=this.player;
+  for(const v of this.vehicles){if(v===occupied)continue;v.occupied=false;
+   const clear=q=>fits(q.x,q.z,q.yaw,v.type,this.boxes)&&!placed.some(other=>bodiesOverlap(q,v.type,other,other.type,.15))&&(occupied||!bodiesOverlap(q,v.type,p,'foot',.15));
+   let safe=clear(v)?v:null;
+   for(const origin of [v,...this.safeSpawns]){if(safe)break;for(let radius=2;radius<=40&&!safe;radius+=2)for(let i=0;i<24;i++){const q={x:origin.x+Math.sin(i*Math.PI/12)*radius,z:origin.z+Math.cos(i*Math.PI/12)*radius,yaw:Number.isFinite(v.yaw)?v.yaw:0};if(clear(q)){safe=q;break}}}
+   if(safe){Object.assign(v,{x:safe.x,z:safe.z,yaw:safe.yaw,speed:0,active:true});placed.push(v)}else v.active=false;
+  }
+ }
+ nearestSafe(){
+  const candidates=this.safeSpawns.flatMap(p=>[p,...[2,4,6].flatMap(r=>[0,1,2,3,4,5,6,7].map(i=>({x:p.x+Math.sin(i*Math.PI/4)*r,z:p.z+Math.cos(i*Math.PI/4)*r,yaw:0})))]);
+  return candidates.filter(p=>fits(p.x,p.z,0,'foot',this.boxes)&&!this.vehicles.some(v=>v.active!==false&&bodiesOverlap(p,'foot',v,v.type,.1))&&!this.entities.some(e=>e.active!==false&&e.hp>0&&bodiesOverlap(p,'foot',e,'foot',.1))).sort((a,b)=>distance(a,this.player)-distance(b,this.player))[0]||this.start;
+ }
+ ensureSafe(){
+  const p=this.player,v=this.activeVehicle();for(const field of ['speed','vy'])if(!Number.isFinite(p[field]))p[field]=0;
+  const valid=[p.x,p.z,p.yaw,p.height].every(Number.isFinite)&&p.height>=-.01&&p.height<12&&fits(p.x,p.z,p.yaw,v?.type||'foot',this.boxes);
+  if(valid){p.yaw=angleDelta(0,p.yaw);this.lastSafe={x:p.x,z:p.z,yaw:p.yaw,vehicle:p.vehicle,height:p.height};return false}
+  const previous=this.lastSafe,oldVehicle=previous&&this.vehicles.find(v=>v.id===previous.vehicle);
+  const canRestore=previous&&fits(previous.x,previous.z,previous.yaw,oldVehicle?.type||'foot',this.boxes);
+  const safe=canRestore?previous:this.nearestSafe();for(const car of this.vehicles)car.occupied=false;
+  Object.assign(p,{x:safe.x,z:safe.z,yaw:safe.yaw||0,height:0,vy:0,speed:0,vehicle:canRestore?oldVehicle?.id||null:null,inv:3});this.syncVehicle();
+  this.lastSafe={x:p.x,z:p.z,yaw:p.yaw,vehicle:p.vehicle,height:0};this.emit('recover',canRestore?'已恢復上一個安全位置。':'已回到車站安全位置。');return true;
+ }
+ rescue(manual=false){if(this.street){if(manual&&this.specialActors.alert.level){this.emit('toast','追捕中無法快速返回，先甩開警方。');return false}this.street.missions.reset('你倒下了')}const outcome=this.outcome;if(this.ammoShop)this.ammoShop.navigation=null;this.metro?.cancelForRescue();this.specialActors?.reset();const p=this.player,safe=this.nearestSafe(),v=this.activeVehicle();if(v){v.occupied=false;v.speed=0}Object.assign(p,{x:safe.x,z:safe.z,yaw:0,speed:0,hp:100,stamina:100,height:0,vy:0,vehicle:null,fly:null,floor:0,tilt:0,inv:4,money:Math.max(0,p.money-(outcome==='busted'?0:50))});this.dead=0;this.reload=0;this.attack=null;this.cool=0;this.street?.afterRescue();this.emit('recover',outcome==='busted'?'已辦理交保，離開派出所。':'救援抵達最近安全地標 · 最多 NT$50');this.emit('save','');return true}
+ service(kind){if(this.dead||Math.abs(this.player.speed)>1.5)return false;const near=this.safeSpawns.some(p=>distance(p,this.player)<28);if(!near){this.emit('toast','請停靠車站前的服務點。');return false}if(kind==='repair'){const v=this.activeVehicle();if(!v||v.hp>=100||this.player.money<60){this.emit('toast','請坐上需要維修的車輛，並準備 NT$60。');return false}this.player.money-=60;v.hp=100;v.brokenReported=false;this.emit('toast','車輛維修完成');this.emit('save','');return true}return false}
+ capHeadroom(){const p=this.player;if(p.vehicle||p.height<=0)return;const ground=this.groundAt?.(p.x,p.z)||0;for(const b of this.boxes.query?this.boxes.query(p.x,p.z,.32):this.boxes){if(b.layer!=='ceiling'||Math.abs(p.x-b.x)>b.w/2+.3||Math.abs(p.z-b.z)>b.d/2+.3)continue;const room=Math.max(0,(b.y||0)-ground-2.005);if(p.height>room){p.height=room;p.vy=Math.min(0,p.vy)}}}
+ step(dt,input={}){if(!Number.isFinite(dt)||dt<=0)return;dt=Math.min(dt,.05);if(this.metro?.active){this.clock+=dt;this.metro.step(dt);return}this.ensureSafe();this.population(dt);this.specialActors?.update(dt);if(this.street){if(this.player.fly||this.player.floor>0||this.boarding)input={cameraYaw:input.cameraYaw};this.player.boost=Math.max(0,(this.player.boost||0)-dt);this.feedShell(dt)}const wasDead=!!this.dead,before={...this.player},kind=this.activeVehicle()?.type||'foot';super.step(dt,input);if(this.street&&this.player.vehicle)this.street.extras.vehicle(dt);const thrown=!!this.player.fly;if(kind==='foot'&&!thrown&&!wasDead&&!this.dead&&this.player.vehicle===before.vehicle&&distance(before,this.player)<1){const end={x:this.player.x,z:this.player.z};Object.assign(this.player,{x:before.x,z:before.z});const motion=moveActor(this,this.player,end.x-before.x,end.z-before.z);this.player.speed=motion.distance/dt}if(!thrown&&!(this.player.height>1&&this.player.vehicle)&&this.player.vehicle===before.vehicle&&this.vehicles.some(v=>v.id!==this.player.vehicle&&v.active!==false&&bodiesOverlap(this.player,kind,v,v.type))&&!this.vehicles.some(v=>v.id!==before.vehicle&&v.active!==false&&bodiesOverlap(before,kind,v,v.type))){Object.assign(this.player,{x:before.x,z:before.z,yaw:before.yaw,speed:0});this.syncVehicle()}this.capHeadroom();this.ensureSafe();this.getCombat().update(dt,input);this.street?.step(dt,input);}
+}

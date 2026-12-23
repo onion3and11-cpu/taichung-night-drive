@@ -1,0 +1,17 @@
+# One-click settings for Render. The free plan sleeps when nobody plays and forgets rankings and cloud saves on restart;
+# a paid plan with the disk below keeps them.
+services:
+  - type: web
+    name: taichung-night-drive
+    runtime: node
+    plan: free
+    buildCommand: node scripts/build-app.mjs
+    startCommand: node server/server.mjs
+    healthCheckPath: /api/hello
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
+    # disk:
+    #   name: night-data
+    #   mountPath: /data
+    # and add  DATA_DIR = /data  to envVars

@@ -1,0 +1,32 @@
+/* Item pictures share one painted sheet. */
+.gi{display:block;background-image:url(art/gear.webp);background-repeat:no-repeat;flex:none}
+#weaponIcon{display:flex;justify-content:flex-end;margin-bottom:-6px;filter:drop-shadow(0 2px 5px #06100fcc)}
+#hotbar button{display:grid!important;grid-template-columns:auto 1fr;grid-template-rows:38px auto auto;justify-items:center;gap:0 4px;min-width:82px!important;padding:6px 5px 7px!important;position:relative;text-align:center}
+#hotbar kbd{position:absolute;left:6px;top:5px;border:0;font-size:12px;opacity:.85}#hotbar .gi{grid-column:1/-1;align-self:center}#hotbar span,#hotbar small{grid-column:1/-1}#hotbar small{min-height:1.2em}
+#hotbar button[aria-pressed=true]{box-shadow:inset 0 -4px 0 var(--brick)}
+/* scope */
+#scope{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at center,transparent 0 min(38vh,38vw),#0a0f0d 0 min(38.4vh,38.4vw),#0a0f0d);z-index:1}
+#scope i{position:absolute;left:50%;top:50%;width:min(76vh,76vw);height:min(76vh,76vw);transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 0 2px #0a0f0d,inset 0 0 60px #0a0f0dcc;background:linear-gradient(#0a0f0ddd,#0a0f0ddd) center/1.5px 100% no-repeat,linear-gradient(#0a0f0ddd,#0a0f0ddd) center/100% 1.5px no-repeat}
+#scope i::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#e2593a}
+body[data-scope=yes] #reticle{opacity:0}body[data-scope=yes] #reticle.hit{opacity:1}
+/* bag */
+#slotRow{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0 4px;position:sticky;top:47px;z-index:2;background:var(--paper);padding:8px 0}
+#menu #slotRow button{position:relative;display:grid;justify-items:center;gap:2px;padding:8px 4px 9px;background:#e6d8b7;border:0;border-bottom:4px solid #26302b38}#menu #slotRow button[aria-pressed=true]{background:#fff8e4;color:var(--ink-d);border-bottom-color:var(--brick)}
+#slotRow b{font-size:13px;white-space:nowrap}#menu #slotRow kbd{position:absolute;left:7px;top:6px;border:0;background:none;font:900 15px var(--serif);color:var(--brick)}
+.slot-label{display:block;margin:0 0 4px}.slot-label select{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}#inventoryFeedback{color:var(--brick-d);min-height:1.3em;display:inline-block}
+#itemList{display:block!important}#menu #itemList h3{font-size:19px;margin:20px 0 9px}
+.gear-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:9px}
+#menu #itemList button{position:relative;display:grid;align-content:start;justify-items:start;gap:3px;padding:10px 13px 12px;border-color:#26302b24}#menu #itemList button.packed{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+#itemList button>.gi{justify-self:center;margin:2px 0 6px}#itemList button>em{position:absolute;right:0;top:0;background:var(--green);color:var(--paper);font:900 14px var(--serif);padding:3px 8px;border-radius:0 0 0 3px}
+#menu #itemList b{font:900 16px var(--serif)}#menu #itemList small{line-height:1.45;font-size:12.5px;letter-spacing:0}
+.bars{display:grid;gap:4px;width:100%;margin-top:5px}.bars i{display:grid;grid-template-columns:32px 1fr;align-items:center;gap:7px;font-style:normal}.bars u{text-decoration:none;font-size:12px;color:var(--ink-m)}.bars s{height:5px;background:linear-gradient(var(--brick),var(--brick)) 0/var(--v) 100% no-repeat,#26302b1c;text-decoration:none}
+#menu #itemList .count{font-size:12.5px;margin-top:3px}#itemList .count:empty{display:none}
+/* shop */
+#menu #ammoOffers h3{margin:14px 0 2px;font-size:19px}.ammo-offer>.gi{margin-right:14px}.ammo-offer>div:not(.ammo-purchases){flex:1}
+.supply-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}#menu .supply-grid button{display:grid;justify-items:start;align-content:start;gap:3px;text-align:left;padding:10px 13px 12px}.supply-grid .gi{justify-self:center}.supply-grid b{font:900 16px var(--serif)}.supply-grid small{line-height:1.45}.supply-grid span{display:flex;justify-content:space-between;width:100%;font-weight:700;color:var(--brick-d);margin-top:4px}.supply-grid em{font-style:normal;font-weight:400;color:var(--ink-m)}
+/* phone */
+.foot-pad .b-weapon{display:flex!important;align-items:center;gap:6px;height:48px!important;padding:0 11px 0 6px!important}.b-weapon b{margin:0!important}
+@media(max-width:700px),(max-height:550px){#slotRow{top:46px;gap:5px;margin-top:8px}#slotRow .gi{zoom:.62}#slotRow b{font-size:12px;overflow:hidden;text-overflow:ellipsis;max-width:100%}#menu #slotRow button{padding:7px 2px;min-width:0}#menu #slotRow kbd{left:4px;top:3px;font-size:13px}.gear-grid,.supply-grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}#inventoryPanel>p{display:none}.ammo-offer>.gi{margin:0 0 6px}}
+
+.supply-grid em{font-size:12.5px}.supply-grid span{align-items:baseline}#menu #itemList h3:first-child{margin-top:2px}.slot-label{min-height:0;line-height:1.2}#inventoryFeedback:empty{display:none}
+@media(max-width:560px){#menu #slotRow kbd{position:static;justify-self:start;margin:0 0 -4px 4px}}

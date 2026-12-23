@@ -1,0 +1,69 @@
+import {STATIONS} from './Radio.mjs';
+import {STORY,CAST,SIDE} from './story.mjs';
+import {modelOf} from './Models.mjs';
+import {phrase} from './Mobile.mjs';
+import {face,FACES} from '../ui/PeopleUI.mjs';
+import {RAMPS,TRAPS} from './Extras.mjs';
+import {distance} from '../core.mjs';
+const $=id=>document.getElementById(id);
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+// One hint at a time, the first time it is useful. K marks a key; phones get their own wording.
+const K=t=>'<kbd>'+t+'</kbd>';
+const TIPS=[
+ ['drive',(g,p)=>p.vehicle,`${K('W')} 油門　${K('S')} 煞車　${K('A')} ${K('D')} 轉向<br>${K('空白鍵')} 甩尾`,'右邊是油門和煞車，左邊拖曳控制方向。'],
+ ['job',(g,p,c)=>c>16&&!g.street.missions.active&&g.street.missions.next&&g.street.missions.done.length===0,`小地圖上寫著「霞」的圓點是第一份工作。開過去停好，按 ${K('E')}`,'小地圖上寫著「霞」的圓點是第一份工作。開過去停好，再點按鈕。'],
+ ['exit',(g,p,c)=>p.vehicle&&c>32&&Math.abs(p.speed)<2,`${K('F')} 下車`,'停穩後會出現「下車」。'],
+ ['walk',(g,p)=>!p.vehicle&&!p.fly,`${K('W')} ${K('A')} ${K('S')} ${K('D')} 走動，滑鼠看四周<br>${K('Shift')} 衝刺　${K('空白鍵')} 跳`,'左邊拖曳走動，推到底是衝刺。右邊拖曳看四周。'],
+ ['take',(g,p)=>!p.vehicle&&g.vehicles.some(v=>v.active!==false&&!v.owned&&!v.burnt&&distance(v,p)<9),`靠近任何一台車按 ${K('F')} 就能開走。<br>路邊停的車會響警報`,'靠近任何一台車，會出現「上車」。路邊停的車會響警報。'],
+ ['wheel',(g,p,c)=>!p.vehicle&&c>45,`按住 ${K('Tab')} 選武器，滾輪換同類的`,'長按右邊的武器名稱，可以打開武器輪盤。'],
+ ['radio',(g,p,c)=>p.vehicle&&c>55,`${K('Q')} 換電台，按住 ${K('Q')} 選台`,'點「電台」換台，長按可以選台。'],
+ ['wanted',(g)=>g.specialActors.alert.level>0,'離開警察的視線，星星會開始閃。<br>撐到星星消失就沒事了'],
+ ['garage',(g)=>g.specialActors.alert.level>1,'小地圖上的「修」是霞姐機車行。<br>警察沒看到的時候開進去，換個顏色就能脫身'],
+ ['ramp',(g,p)=>p.vehicle&&RAMPS.some(r=>distance(r,p)<75),'前面有跳台。速度夠快就飛得過去'],
+ ['trap',(g,p)=>p.vehicle&&TRAPS.some(r=>distance(r,p)<60),'前面有測速照相。這座城市會記住你最快的一次'],
+ ['cake',(g,p)=>g.street.extras.cakes.some(c=>distance(c,p)<26),'附近有一盒太陽餅。全城一共三十盒']
+];
+export class StreetHUD{
+ constructor(game,actions){this.game=game;this.actions=actions;this.cardUntil=0;this.queue=[];this.money=game.player.money;this.key='';this.radioUntil=0;this.featQueue=[];try{this.told=new Set(JSON.parse(localStorage.getItem('taichung-tips-v6'))||[])}catch{this.told=new Set()}this.tipNext=0;this.lights=[...Array(5)].map((_,i)=>$('alert'+i));
+  $('subtitle').onclick=()=>game.street.missions.skipLine();$('missionList').addEventListener('click',e=>{const b=e.target.closest('[data-story]');if(!b)return;if(b.dataset.story==='cancel')game.street.missions.cancel();actions.closeMenu();actions.events()})}
+ card(kind,small,title,detail,time=4.2){$('bigCard').dataset.kind=kind;$('cardSmall').textContent=small;$('cardTitle').textContent=title;$('cardDetail').textContent=phrase(detail,document.body.dataset.controls);$('bigCard').classList.remove('hidden');this.cardUntil=performance.now()+time*1000}
+ event(e){const t=e.type;
+  if(t==='mission-start')this.card('start',e.sub,e.title,'',3);
+  else if(t==='count')this.feat(e.n?String(e.n):'出發','');
+  else if(t==='mission-pass')this.card('pass',e.ending||'完成',e.title,'+NT$'+e.reward.toLocaleString()+(e.note?'　'+e.note:e.ending?'　城市仍然開放':e.next?'　下一章：'+CAST[e.next.giver].name:''),e.ending?9:5);
+  else if(t==='feat'){if(e.small)this.feat(e.title,e.detail);else this.card('pass','',e.title,e.detail,3.4)}
+  else if(t==='near')this.feat('擦身而過'+(e.n>1?' ×'+e.n:''),'');
+  else if(t==='damage'){$('hurt').classList.add('now');clearTimeout(this.hurtTimer);this.hurtTimer=setTimeout(()=>$('hurt').classList.remove('now'),130);return false}
+  else if(t==='mission-fail')this.card('fail','失敗 · '+e.reason,e.title,this.game.dead?'醒來後可以重試':'按 E／互動重試',5);
+  else if(t==='busted')this.card('fail','','被帶走了','交保 NT$'+e.fine.toLocaleString(),3.4);
+  else if(t==='cash'){$('cashPop').textContent=e.text;$('cashPop').classList.remove('hidden');this.cashUntil=performance.now()+1500}
+  else return false;return true}
+ feat(title,detail){const n=$('feat');n.classList.add('hidden');void n.offsetWidth;n.children[0].textContent=title;n.children[1].textContent=detail;n.classList.remove('hidden');this.featUntil=performance.now()+2300}
+ tips(now){const g=this.game,p=g.player,n=$('help'),mobile=document.body.dataset.controls==='mobile';if(this.tipUntil){if(now>this.tipUntil||g.dead||g.metro?.active){this.tipUntil=0;n.classList.add('hidden');this.tipNext=now+5000}return}if(now<this.tipNext||g.dead||g.boarding||g.metro?.active||g.region?.id!=='central'||!$('bigCard').classList.contains('hidden'))return;this.from=this.from??g.clock;
+  const t=TIPS.find(t=>!this.told.has(t[0])&&t[1](g,p,g.clock-this.from));if(!t)return;this.told.add(t[0]);try{localStorage.setItem('taichung-tips-v6',JSON.stringify([...this.told]))}catch{}n.innerHTML=mobile&&t[3]?t[3]:t[2];n.classList.remove('hidden');this.tipUntil=now+7500}
+ radio(s){$('radioName').textContent=s.name;$('radioBy').textContent=s.by;$('radioTag').classList.remove('hidden');this.radioUntil=performance.now()+2600}
+ text(id,v){const n=$(id);if(n.textContent!==v)n.textContent=v}
+ update(){const g=this.game,s=g.street;if(!s)return;const now=performance.now(),m=s.missions,a=g.specialActors.alert,p=g.player;
+  if(this.cardUntil&&now>this.cardUntil){this.cardUntil=0;$('bigCard').classList.add('hidden')}if(now>(this.featUntil||0))$('feat').classList.add('hidden');this.tips(now);document.body.dataset.dead=g.dead>0?'yes':'no';document.body.dataset.low=p.hp<26&&!g.dead?'yes':'no';if(now>this.radioUntil)$('radioTag').classList.add('hidden');if(now>(this.cashUntil||0))$('cashPop').classList.add('hidden');
+  const l=m.line;$('subtitle').classList.toggle('hidden',!l||g.dead>0);if(l){this.text('subWho',l.name);if(this.speaker!==l.name){this.speaker=l.name;const id=Object.keys(CAST).find(k=>CAST[k].name===l.name),f=$('subFace');f.classList.toggle('hidden',!FACES.includes(id));f.innerHTML=face(id,74)}this.text('subText',l.text);$('subtitle').style.setProperty?.('--who',l.color)}
+  $('alertBar').classList.toggle('hidden',!a.level);$('alertBar').classList.toggle('searching',a.search>.12);for(let i=0;i<5;i++)this.lights[i].classList.toggle('on',i<a.level);if(a.level){this.text('alertText',a.search>.12?'搜索中，別被看見':['','有人報警','巡邏車追捕','警方開火','全區圍捕','最高警戒'][a.level]);$('alertSearch').style.width=Math.round((1-a.search)*100)+'%'}
+  const hold=s.pursuit.arrest;$('arrestBar').classList.toggle('hidden',hold<.04);$('arrestFill').style.width=Math.round(hold*100)+'%';
+  const target=g.target(),dist=target?Math.round(Math.hypot(target.x-p.x,target.z-p.z)):null,o=m.objective(),offer=!o&&m.offers()[0],away=g.ammoShop?.navigation||g.metro?.navigation;if(!away||o){this.text('missionTitle',o?o.title:offer?offer.name.split('：').pop():g.region?.id==='central'?'自由夜行':'站前漫遊');
+  this.text('missionHint',o?o.text+(dist!==null&&dist>12?' · '+dist+' m':''):offer?'去找'+offer.name.split('：')[0]+' · '+dist+' m':target?target.name+' · '+dist+' m':'')}this.text('missionProgress',o?'任務中':m.next?m.done.length+' / '+STORY.length:'全部完成');{const key=$('missionTitle').textContent+(o?o.text:'');if(key!==this.key){this.key=key;this.keyUntil=now+9000}document.querySelector?.('.mission-brief')?.classList.toggle('quiet',!!g.dead||!o&&!away&&now>this.keyUntil||!$('bigCard').classList.contains('hidden')&&$('bigCard').dataset.kind!=='start')}
+  const timed=o&&(o.time!==null||o.elapsed!==null);$('missionTimer').classList.toggle('hidden',!timed);if(timed){this.text('missionTimer',o.time!==null?clock(Math.max(0,o.time)):clock(o.elapsed));$('missionTimer').classList.toggle('late',o.time!==null&&o.time<12)}
+  $('armorFill').style.width=(p.armor||0)+'%';const v=g.activeVehicle();if(v){this.text('vehicleLabel',modelOf(v).name);$('vehicleFill').style.width=Math.max(0,v.hp)+'%';$('vehicleFill').classList.toggle('low',v.hp<30)}
+  const prompt=s.prompt();if(prompt&&!g.metro?.active){$('prompt').classList.remove('hidden');this.text('prompt',(document.body.dataset.controls==='mobile'?'點互動　':'E　')+prompt)}}
+ collection(){const x=this.game.street.extras,row=(name,got,all,note)=>`<div><b>${name}</b><em>${got} / ${all}</em><span class="track"><s style="--v:${Math.round(got/all*100)}%"></s></span><small>${note}</small></div>`,top=Math.max(0,...Object.values(x.traps));return`<div class="collect">${row('太陽餅',x.got.size,x.cakes.length,'走近 70 公尺，小地圖會出現黃點')}${row('跳台',x.jumps.size,RAMPS.length,x.leap?'最遠 '+x.leap.toFixed(1)+' 公尺':'飛出 14 公尺才算')}${row('測速照相',Object.keys(x.traps).length,TRAPS.length,top?'最快 '+top+' km/h':'每一支都記得你最快的一次')}</div>`}
+ renderMissions(){const g=this.game,m=g.street?.missions;if(!m)return'';const next=m.next,active=m.active;
+  const rows=STORY.map((c,i)=>{const done=m.done.includes(c.id),current=c===next;return`<div class="chapter ${done?'done':current?'current':'locked'}"><span>${c.no}</span><div><b>${done||current?c.title:'尚未解鎖'}</b><small>${done||current?c.brief:'完成上一章後開放'}</small></div><em>${done?'完成':current?'NT$'+c.reward.toLocaleString():''}</em></div>`}).join('');
+  const st=g.street.stamps,stamps=`<div class="stamps"><b>城市印記 ${st.got} / ${st.all.length}</b>${st.all.map(l=>`<span class="${g.player.visited.includes(l.name)?'got':''}">${l.name}</span>`).join('')}</div>`;return`${active?`<div class="active-job"><div><small>進行中</small><b>${active.def.title}</b></div><button data-story="cancel">放棄任務</button></div>`:''}<div class="chapter-list">${rows}</div><div class="side-list"><div><i style="background:${SIDE.courier.color}">送</i><b>${SIDE.courier.title}</b><small>${SIDE.courier.brief}${m.deliveries?' 累計 '+m.deliveries+' 單。':''}</small></div><div><i style="background:${SIDE.taxi.color}">客</i><b>${SIDE.taxi.title}</b><small>${SIDE.taxi.brief}${m.fares?' 累計 '+m.fares+' 趟。':''}</small></div><div><i style="background:${SIDE.sprint.color}">賽</i><b>${SIDE.sprint.title}</b><small>${SIDE.sprint.brief}${m.best?' 最佳 '+m.best.toFixed(1)+' 秒。':''}</small></div><div><i style="background:${SIDE.race.color}">${SIDE.race.mark}</i><b>${SIDE.race.title}</b><small>${SIDE.race.brief}${m.wins?' '+m.wins+' 勝。':''}</small></div><div><i style="background:${SIDE.order.color}">${SIDE.order.mark}</i><b>${SIDE.order.title}</b><small>${SIDE.order.brief}${m.orders?' 累計 '+m.orders+' 台。':''}</small></div></div>${this.collection()}${stamps}`}
+}
+// Mission layers for both maps, drawn above the roads.
+export function drawStreet(g,at,game,overview,w,h){const s=game.street;if(!s||game.region?.id!=='central')return;const m=s.missions,a=game.specialActors.alert,p=game.player,scale=Math.abs(at({x:1,z:0})[0]-at({x:0,z:0})[0]);
+ if(a.level&&a.search>.12&&a.lastKnown){const[x,y]=at(a.lastKnown);g.fillStyle='rgba(120,170,235,.17)';g.strokeStyle='rgba(150,195,245,.6)';g.lineWidth=1.5;g.beginPath();g.arc(x,y,62*scale,0,Math.PI*2);g.fill();g.stroke()}
+ const badge=(o,color,mark)=>{let[x,y]=at(o);const edge=11,out=x<edge||x>w-edge||y<edge||y>h-edge;if(out&&overview)return;x=Math.max(edge,Math.min(w-edge,x));y=Math.max(edge,Math.min(h-edge,y));g.fillStyle='#14201f';g.beginPath();g.arc(x,y,overview?13:9,0,Math.PI*2);g.fill();g.fillStyle=color;g.beginPath();g.arc(x,y,overview?11:7.4,0,Math.PI*2);g.fill();if(mark){g.fillStyle='#14201f';g.font='bold '+(overview?13:9)+'px sans-serif';g.textAlign='center';g.fillText(mark,x,y+(overview?5:3.2))}};
+ for(const o of m.offers()){const d=Math.hypot(o.x-p.x,o.z-p.z);if(overview||o.kind==='story'||d<95)badge(o,o.color,o.mark)}
+ if(overview||a.level)badge({x:-44,z:106},'#8fd3c6','修');
+ for(const v of game.vehicles){if(v.active===false)continue;const police=v.crew>0,foe=v.driver;if(!police&&!foe)continue;const[x,y]=at(v);if(x<0||x>w||y<0||y>h)continue;g.fillStyle=foe?'#ff7358':Math.floor(game.clock*5)%2?'#7db4ff':'#ff6a60';g.fillRect(x-4,y-4,8,8)}
+ for(const e of game.entities){if(!e.active||e.hp<=0||!(e.responder||e.mission&&!e.leave))continue;const[x,y]=at(e);if(x<0||x>w||y<0||y>h)continue;g.fillStyle=e.responder?'#8ec6e4':'#ff7358';g.beginPath();g.arc(x,y,3,0,Math.PI*2);g.fill()}
+ const way=s.waypoint;if(way)badge(way,'#f1e6cb','★');const t=m.marker();if(t)badge(t,t.hot?'#ff7358':'#ffc35e','')}

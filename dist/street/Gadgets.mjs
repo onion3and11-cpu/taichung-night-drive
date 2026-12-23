@@ -1,0 +1,30 @@
+import {distance,fits,bodiesOverlap,clamp} from '../core.mjs';
+// Thrown items, smoke, noise that draws attention, and the phone. Every collection has a fixed size.
+const RIDE_COST=60;
+export class Gadgets{
+ constructor(game){this.game=game;this.thrown=Array.from({length:4},()=>({active:false,kind:'',x:0,y:0,z:0,vx:0,vy:0,vz:0,spin:0,life:0,pop:0,rest:false}));this.balls=Array.from({length:4},()=>({active:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,life:0,hit:0}));this.clouds=Array.from({length:3},()=>({active:false,x:0,y:0,z:0,age:0,life:9,r:5.2}));this.decoy=null;this.ride=null;this.rideAt=-60}
+ reset(){for(const t of this.thrown)t.active=false;for(const b of this.balls)b.active=false;for(const c of this.clouds)c.active=false;this.decoy=null;this.ride=null}
+ // Is the straight line between two people inside smoke?
+ hidden(a,b){for(const c of this.clouds){if(!c.active||c.age<.5||c.age>c.life-.8)continue;const dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz,t=L?clamp(((c.x-a.x)*dx+(c.z-a.z)*dz)/L,0,1):0;if(Math.hypot(a.x+dx*t-c.x,a.z+dz*t-c.z)<c.r*.86)return true}return false}
+ // Noise pulls people who have not already closed in on the player.
+ lured(e,d){const k=this.decoy;return k&&d>7&&distance(e,k)<46?k:null}
+ throw(kind,from,dir){const t=this.thrown.find(t=>!t.active)||this.thrown.reduce((a,b)=>a.life<b.life?a:b);const up=clamp(dir.y+.34,-.1,.95),n=Math.hypot(dir.x,dir.z)||1,s=kind==='smoke'?13.5:12.5;Object.assign(t,{active:true,kind,x:from.x,y:from.y,z:from.z,vx:dir.x/n*s*Math.sqrt(1-up*up*.6),vy:up*s*.72,vz:dir.z/n*s*Math.sqrt(1-up*up*.6),spin:0,life:kind==='smoke'?1.5:4.8,pop:.35,rest:false});this.game.emit('throw','')}
+ // A hard ball thrown at where the player stands now, so stepping aside beats it.
+ pitch(e,p,damage){const b=this.balls.find(b=>!b.active)||this.balls[0],y=(this.game.groundAt?.(e.x,e.z)||0)+1.62*(e.tall||1),dx=p.x-e.x,dz=p.z-e.z,d=Math.hypot(dx,dz)||1,T=d/21;Object.assign(b,{active:true,x:e.x+dx/d*.5,y,z:e.z+dz/d*.5,vx:dx/d*21,vz:dz/d*21,vy:((this.game.groundAt?.(p.x,p.z)||0)+1.15-y)/T+4.5*T,life:2.2,hit:damage,from:e});this.game.emit('throw','')}
+ callRide(){const g=this.game,p=g.player,v=g.vehicles.find(v=>v.id==='bike0');const say=t=>{g.emit('toast',t);return false};if(!v||p.vehicle)return say('先下車再打電話。');if(g.region?.id!=='central')return say('這裡太遠了，車送不過來。');if(g.specialActors.alert.level)return say('巡邏車還在找你，沒人敢送車。');if(this.ride)return say('車已經在路上了。');if(!v.burnt&&v.active!==false&&v.hp>40&&distance(v,p)<38)return say('你的機車就停在附近。');if(p.money<RIDE_COST)return say('現金不夠，送車要 NT$'+RIDE_COST+'。');p.money-=RIDE_COST;this.ride={wait:3};g.emit('toast','「等一下，馬上到。」 · -NT$'+RIDE_COST);return true}
+ deliver(){const g=this.game,p=g.player,v=g.vehicles.find(v=>v.id==='bike0'),spots=[];for(const r of g.region?.roads||[]){for(const off of [0,8,-8,14,-14,22,-22]){const t=clamp(p[r.axis]+off,r.start+6,r.end-6);for(const side of [-1,1]){const lane=r.fixed+side*(r.width/2-1.5),q=r.axis==='x'?{x:t,z:lane,yaw:Math.PI/2}:{x:lane,z:t,yaw:0};q.d=distance(q,p);if(q.d>3&&q.d<70)spots.push(q)}}}
+  const free=q=>fits(q.x,q.z,q.yaw,'bike',g.boxes)&&!g.vehicles.some(o=>o!==v&&o.active!==false&&bodiesOverlap(q,'bike',o,o.type,.4))&&!g.entities.some(e=>e.active&&e.hp>0&&distance(e,q)<1.6);spots.sort((a,b)=>a.d-b.d);const good=spots.filter(free),q=good.find(q=>!g.pedestrianManager.inView(q)&&q.d<40)||good[0];if(!q){p.money+=RIDE_COST;g.emit('toast','附近停不下車，錢退給你了。');return}
+  Object.assign(v,{x:q.x,z:q.z,px:q.x,pz:q.z,yaw:q.yaw,speed:0,hp:100,burnt:false,burn:undefined,knock:null,wrecked:false,brokenReported:false,occupied:false,active:true});g.emit('toast','機車送到了，在 '+Math.max(1,Math.round(q.d))+' 公尺外。');g.emit('checkpoint','');g.emit('save','')}
+ step(dt){const g=this.game,c=g.getCombat(),floor=(x,z)=>g.groundAt?.(x,z)||0;
+  if(this.ride&&(this.ride.wait-=dt)<=0){this.ride=null;this.deliver()}
+  if(this.decoy&&g.clock>this.decoy.until)this.decoy=null;
+  for(const k of this.clouds)if(k.active){k.age+=dt;if(k.age>k.life)k.active=false}
+  for(const b of this.balls){if(!b.active)continue;b.life-=dt;b.vy-=9*dt;const L=Math.hypot(b.vx,b.vy,b.vz)*dt,h=c.trace(b,{x:b.vx,y:b.vy,z:b.vz},L+.05,{people:false});b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;const p=g.player,up=b.y-(floor(p.x,p.z)+(p.height||0));if(b.hit&&!g.dead&&Math.hypot(b.x-p.x,b.z-p.z)<(p.vehicle?1.3:.46)&&up>.05&&up<1.85){if(p.vehicle)g.street.damageVehicle(g.activeVehicle(),4);else g.hurt(b.hit);c.effect('hit',b,b,.18);g.emit('strike','',{weapon:'fist'});b.active=false;continue}if(h.kind==='wall'||h.kind==='vehicle'){b.vx*=-.35;b.vz*=-.35;b.hit=0;g.emit('clink','')}if(b.y<floor(b.x,b.z)+.05){b.y=floor(b.x,b.z)+.05;b.vy=Math.abs(b.vy)*.45;b.vx*=.6;b.vz*=.6;b.hit=0}if(b.life<=0)b.active=false}
+  for(const t of this.thrown){if(!t.active)continue;t.life-=dt;
+   if(!t.rest){t.vy-=13*dt;t.spin+=dt*9;const L=Math.hypot(t.vx,t.vy,t.vz)*dt;if(L>.0001){const d={x:t.vx,y:t.vy,z:t.vz},hit=c.trace(t,d,L+.08,{people:false});if(hit.kind==='wall'||hit.kind==='vehicle'){t.vx*=-.25;t.vz*=-.25}else{t.x+=t.vx*dt;t.y+=t.vy*dt;t.z+=t.vz*dt}}const y=floor(t.x,t.z)+.07;if(t.y<=y){t.y=y;if(t.vy<-2.2){t.vy*=-.32;t.vx*=.5;t.vz*=.5;g.emit('clink','')}else{t.vy=t.vx=t.vz=0;t.rest=true}}}
+   if(t.kind==='smoke'){if(t.life<=0||t.rest&&t.life<1){const k=this.clouds.find(k=>!k.active)||this.clouds.reduce((a,b)=>a.age>b.age?a:b);Object.assign(k,{active:true,x:t.x,y:t.y,z:t.z,age:0});t.active=false;g.emit('hiss','')}continue}
+   // Firecrackers: many small pops for four seconds.
+   if(t.life<4.3){t.pop-=dt;if(t.pop<=0){t.pop=.055+g.random()*.09;const a=g.random()*6.28,q={x:t.x+Math.cos(a)*g.random()*.7,y:t.y+.05+g.random()*.4,z:t.z+Math.sin(a)*g.random()*.7};c.effect('pop',q,{x:Math.cos(a)*2,y:2+g.random()*2,z:Math.sin(a)*2},.16);if(g.random()<.45)c.effect('smoke',q,{x:.2,y:.9,z:.1},.9);g.emit('pop','',{distance:distance(t,g.player)});if(!this.decoy||this.decoy.owner!==t){c.alarm(t,18);this.decoy={x:t.x,z:t.z,until:0,owner:t}}this.decoy.x=t.x;this.decoy.z=t.z;this.decoy.until=g.clock+3.2}}
+   if(t.life<=0)t.active=false}
+ }
+}

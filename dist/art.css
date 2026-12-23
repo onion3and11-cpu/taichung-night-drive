@@ -1,0 +1,72 @@
+/* V4.1 art direction: old-station brick, lacquer green and stiff card railway tickets. */
+@font-face{font-family:'Night Serif';src:url('fonts/night-serif.woff') format('woff');font-weight:900;font-display:swap}
+:root{--paper:#f1e6cb;--paper-2:#e6d8b7;--ink-d:#26302b;--ink-m:#5d6157;--brick:#b84f32;--brick-d:#963c24;--green:#24493d;--lantern:#f0b454;--jade:#3f8069;--ember:#e8623f;--gold:#f0b454;--night:#17241fe8;--serif:'Night Serif','Noto Serif TC','Songti TC','PMingLiU',serif;color-scheme:dark}
+body{background:#17241f}
+.vignette,body.playing .vignette{background:radial-gradient(560px 210px at 0 0,#0b14118f,transparent),radial-gradient(380px 210px at 100% 0,#0b141166,transparent);box-shadow:none}
+#world canvas{filter:none}
+/* ---- opening ticket ---- */
+#welcome{background:linear-gradient(90deg,#101a16c4 0%,#101a1666 34%,transparent 60%)}
+#welcome~*,header{z-index:6}
+body:not(.playing) header .wordmark{visibility:hidden}
+#menuButton{background:var(--paper);color:var(--ink-d);border:0;border-radius:3px;font-weight:700;font-size:13px;padding:11px 16px;box-shadow:0 3px 14px #0b141155}#menuButton span{color:var(--brick)}#menuButton:hover{background:#fff6df}
+.edition{font-size:12px;letter-spacing:0;color:#f1e6cbcc}
+.welcome-copy{left:clamp(24px,6vw,92px);max-width:none;width:min(520px,calc(100vw - 48px))}
+.ticket{position:relative;color:var(--ink-d);background:repeating-linear-gradient(135deg,#0000 0 7px,#b84f3210 7px 8px),var(--paper);padding:20px 24px 18px 92px;filter:drop-shadow(0 14px 26px #0b141188);-webkit-mask:radial-gradient(circle 13px at 68px 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 13px at 68px 100%,#0000 97%,#000) bottom/100% 51% no-repeat;mask:radial-gradient(circle 13px at 68px 0,#0000 97%,#000) top/100% 51% no-repeat,radial-gradient(circle 13px at 68px 100%,#0000 97%,#000) bottom/100% 51% no-repeat}
+.ticket::before{content:'';position:absolute;left:67px;top:18px;bottom:18px;border-left:2px dotted #26302b66}
+.ticket::after{content:'';position:absolute;left:92px;right:24px;bottom:52px;height:3px;background:var(--brick)}
+.stub{position:absolute;left:0;top:0;bottom:0;width:67px;display:grid;place-items:center;writing-mode:vertical-rl;font:900 17px/1 var(--serif);letter-spacing:.22em;color:var(--paper);background:var(--green)}
+.ticket .row{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-m);font-weight:600}
+.ticket h1{font:900 clamp(52px,7.2vw,92px)/1.08 var(--serif);letter-spacing:.02em;color:var(--ink-d);margin:8px 0 26px;white-space:nowrap}
+.ticket h1 span{color:inherit}
+.ticket .route{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:700;color:var(--ink-d)}.ticket .route i{flex:0 0 34px;height:2px;background:var(--ink-d);position:relative}.ticket .route i::after{content:'';position:absolute;right:0;top:-3px;border:4px solid #0000;border-left:7px solid var(--ink-d);border-right:0}.ticket .route small{margin-left:auto;font-size:13px;color:var(--ink-m);font-weight:600}
+.welcome-copy p{font-size:16px;line-height:1.75;color:#f7efdb;margin:22px 0 18px;text-shadow:0 1px 8px #0b1411}
+.welcome-copy .primary{width:100%;min-width:0;background:var(--brick);color:#fff8e7;font:900 22px/1 var(--serif);letter-spacing:.06em;padding:21px 24px;border-radius:3px;box-shadow:inset 0 -4px 0 var(--brick-d),0 10px 24px #0b141166}.welcome-copy .primary:hover{background:#c85b3c}.welcome-copy .primary:disabled{opacity:.75}
+.mode-picker{max-width:none;gap:0;margin:14px 0 0;border-radius:3px;overflow:hidden}.mode-picker button{flex:1;min-width:0;border:0;border-radius:0;background:#17241fb8;color:#f1e6cbd0;padding:12px 16px;font-weight:700}.mode-picker button[aria-pressed=true]{background:var(--paper);color:var(--ink-d)}.mode-picker small{display:inline;margin-left:8px;font-size:12px;opacity:.8}
+.welcome-copy #modeHint{font-size:13px;color:#f1e6cbd0;max-width:none;margin:12px 0 0;text-shadow:0 1px 6px #0b1411}
+.welcome-caption{right:clamp(24px,4vw,56px);bottom:32px}.welcome-caption b{font:900 24px var(--serif);margin:0 0 4px}.welcome-caption span{display:none}.welcome-caption small{font-size:14px;color:#f1e6cb}
+/* ---- in play ---- */
+.mission-brief h2{font:900 27px/1.2 var(--serif)}.mission-brief .eyebrow span{color:var(--lantern)}
+#bigCard strong{font:900 clamp(44px,6.4vw,88px)/1.12 var(--serif)}#bigCard{border-left-width:6px;border-color:var(--brick)}#bigCard small{color:var(--lantern)}
+#zoneNotice strong{font:900 30px var(--serif)}
+#missionTimer,#speedometer b,.vitals>span{font-family:Georgia,'Night Serif',serif;font-weight:700;letter-spacing:0}
+.vitals>span{color:#ffdf9c}
+#prompt{background:var(--paper);color:var(--ink-d);border-radius:3px;border-left:6px solid var(--brick)}
+#tutorial,#toast,#radioTag,#metroButton{background:var(--night);color:var(--paper);border-radius:3px}kbd{border-color:#f1e6cb66;color:var(--paper)}
+#radioTag b{font:900 20px var(--serif)}
+#hotbar button{background:var(--night);color:var(--paper);border-radius:3px}#hotbar button[aria-pressed=true]{background:var(--paper);color:var(--ink-d)}#hotbar [aria-pressed=true] kbd{color:var(--brick);border-color:#b84f3266}
+.minimap-card canvas{border-radius:3px;box-shadow:0 0 0 3px var(--paper),0 8px 24px #0b141177;opacity:1}
+.condition span{background:#17241fd0}.condition i{background:#86bd7c}.condition .armor i{background:#e6c37e}
+#storyCard{background:var(--paper);color:var(--ink-d);border:0;border-radius:3px;border-top:6px solid var(--brick)}#storyCard h2{font:900 23px var(--serif);color:var(--ink-d)}#storyCard p{color:var(--ink-m)}#storyClose{background:none;border:0;color:var(--ink-d)}#storyCard .eyebrow{color:var(--brick);letter-spacing:0;font-size:12px}
+.touch-actions button,.pedals button,.combat-actions button{background:#17241fd6;color:var(--paper);border-color:#f1e6cb40;border-radius:5px}.pedals .gas{background:var(--brick);color:#fff8e7}
+/* ---- menu: a clerk's ledger on ticket stock ---- */
+#menu{color-scheme:light;--ink:var(--ink-d);--muted:var(--ink-m);--line:#26302b2e;--gold:var(--brick);background:var(--paper);color:var(--ink-d);border:0;border-top:10px solid var(--green);border-radius:4px;width:min(900px,95vw);padding:24px 32px 26px;box-shadow:0 30px 90px #0b1411aa}
+#menu::backdrop{background:#101a1699;backdrop-filter:blur(5px)}
+.menu-top h2{font:900 34px var(--serif);letter-spacing:.02em;margin:0 0 14px}#closeMenu{color:var(--ink-d);font-size:30px}
+#menu button{background:#fff8e4;color:var(--ink-d);border:1px solid #26302b38;border-radius:3px}#menu button:hover{background:#fffdf3;border-color:var(--brick)}#menu button[aria-pressed=true]{background:var(--green);color:var(--paper);border-color:var(--green)}#menu button:disabled{opacity:.45}
+.menu-tabs{gap:0!important;border-bottom:3px solid var(--green)!important;padding:0!important;margin-bottom:22px!important}#menu .menu-tabs button{border:0;background:none;border-radius:4px 4px 0 0;font-size:15px;font-weight:700;padding:13px 8px;color:var(--ink-m)}#menu .menu-tabs button[aria-selected=true]{background:var(--green);color:var(--paper)}
+#menu #closeMenu{background:none;border:0}#menu .primary{background:var(--brick);color:#fff8e7;border:0;font:900 18px var(--serif);padding:15px 24px}
+#menu .menu-panel>p,#menu .controls-guide p,#menu details p,#menu .map-note,#menu .shop-note,#menu .metro-note{font-size:14px!important;line-height:1.75;color:var(--ink-m)}
+#menu kbd{color:var(--ink-d);border-color:#26302b55;background:#fff8e4;font-size:12px}#menu a{color:var(--brick-d)}#menu h3{font:900 21px var(--serif);color:var(--ink-d)}#menu .settings-grid h3{font-size:17px;margin:0 0 9px}
+#cityMap{border:0!important;border-radius:3px!important}#menu small{color:var(--ink-m)}#menu button[aria-pressed=true] small{color:inherit}
+.menu-footer{border-top:1px solid #26302b2e!important}.menu-footer span{font-size:13px!important;color:var(--ink-m)!important}
+#menu select{background:#fff8e4;color:var(--ink-d);border:1px solid #26302b44;border-radius:3px;font-size:14px;padding:7px}.slot-label{font-size:14px!important;color:var(--ink-d)!important}
+#itemList{gap:8px!important}#menu #itemList button{text-align:left;padding:12px 14px}#menu #itemList b{font-size:15px;color:var(--ink-d)}#menu #itemList small,#menu #itemList span{font-size:12.5px;color:var(--ink-m)}
+.chapter,.side-list,.chapter:first-child{border-color:#26302b2e}.chapter>span{font:900 25px var(--serif);color:var(--brick)}.chapter b{font:900 18px var(--serif)}.chapter small{color:var(--ink-m)!important;font-size:13.5px}.chapter em{color:var(--brick-d);font-weight:700}
+.chapter.done em{color:var(--jade);border:2px solid currentColor;border-radius:3px;padding:2px 7px;transform:rotate(-6deg);align-self:center}.chapter.done>span{color:var(--jade)}
+.side-list i{color:var(--ink-d)!important}.side-list b{font:900 17px var(--serif)}.side-list small{color:var(--ink-m)!important}.active-job small{color:var(--brick-d)!important}.active-job b{font:900 23px var(--serif)}
+/* transport and shop panels inherit the ledger */
+#menu .metro-line-badge{background:var(--green);color:var(--paper);border-radius:3px;font-family:var(--serif)}#menu .metro-code,#menu .green-station .metro-code{color:var(--green);border-color:var(--green);background:none}#menu .green-title strong{color:var(--green)}
+#menu .transit-itinerary,#menu .transit-transfer-guide{background:#e6d8b7;border:0;border-left:5px solid var(--green);border-radius:3px;color:var(--ink-d)}#menu .transit-itinerary *,#menu .transit-transfer-guide *{color:inherit}#menu .transit-itinerary button *{color:inherit}
+#menu #metroOrigin,#menu #metroInstructions,#menu #shopCash,#menu #shopName,#menu #shopInstructions,#menu .shop-heading *,#menu #metroStations *,#menu #ammoOffers *{color:var(--ink-d)}#menu #metroStations small,#menu #ammoOffers small{color:var(--ink-m)}#menu #ammoOffers article,#menu #ammoOffers>*{background:#fff8e4;border-color:#26302b2e;border-radius:3px}#menu #metroStations button[aria-current],#menu #metroStations button.current{background:#e6d8b7}
+#menu #shopFeedback,#menu #inventoryFeedback{color:var(--brick-d)}
+#metroRide{background:var(--paper)!important;color:var(--ink-d)!important;border:0!important;border-top:7px solid var(--green)!important;border-radius:4px!important}#metroRide *{color:var(--ink-d)}#metroRide small{color:var(--ink-m)!important}#metroDestination{font:900 28px var(--serif)!important}#metroSceneLabel{color:var(--ink-m)!important}#metroRide button{background:#fff8e4!important;border:1px solid #26302b38!important;border-radius:3px}#metroRide button[aria-pressed=true]{background:var(--green)!important;color:var(--paper)!important}#metroRide .metro-progress{background:#26302b26}#metroRide .metro-progress i{background:var(--brick)}
+#fatal>div{background:var(--paper);color:var(--ink-d);border-radius:4px;padding:30px}
+@media(max-width:700px){.ticket{padding:16px 16px 14px 66px}.stub{width:48px;font-size:14px}.ticket::before{left:48px}.ticket::after{left:66px;right:16px;bottom:44px}.ticket{-webkit-mask-position:top,bottom}.ticket h1{font-size:15.5vw;margin:6px 0 22px}.ticket .route{font-size:14px}.ticket .route small{display:none}.welcome-copy{left:20px;right:20px;width:auto}#menu{padding:18px 18px 20px}.menu-top h2{font-size:27px}#menu .menu-tabs button{font-size:13px;min-width:0;padding:11px 3px}.menu-tabs{flex-wrap:nowrap!important}.edition{display:none}#welcome{background:linear-gradient(0deg,#101a16cc,#101a1640)}}
+@media(orientation:landscape) and (max-height:550px){.welcome-copy{top:50%;left:28px;right:28px;width:auto;display:grid;grid-template-columns:1.15fr 1fr;column-gap:26px;align-items:center}.ticket{grid-column:1;grid-row:1/4}.ticket h1{font-size:44px;margin:4px 0 22px}.welcome-copy #start{grid-column:2;grid-row:1;font-size:18px;padding:15px 18px;min-width:0}.welcome-copy .mode-picker{grid-column:2;grid-row:2;margin:10px 0 0}.mode-picker small{display:none}.welcome-copy #modeHint{grid-column:2;grid-row:3;margin:9px 0 0}.mission-brief h2{font-size:20px}}
+body.playing #menuButton{background:var(--paper);color:var(--ink-d)}
+.location-line time,.location-line{color:#f1e6cb}
+#menu .choice-row button,#menu .service-row button{font-size:14px;min-height:42px}#menu .feedback-settings{margin-top:14px}#menu small{letter-spacing:0;font-size:max(12.5px,.8em)}#menu summary{font-size:14px}
+#joystick{background:#17241fc4;border-color:#f1e6cb66}#stickKnob{background:var(--paper);border-color:#fff8e4}
+.threat,#threatStatus{font-family:inherit}
+#metroRide button,#metroRide .metro-view-switch button{color:var(--ink-d)!important}#metroRide .metro-view-switch button[aria-pressed=true]{color:var(--paper)!important}#metroRide .eyebrow,#metroLineName{color:var(--brick-d)!important;font-size:13px;letter-spacing:0}
+.stamps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:20px;margin-top:20px;border-top:1px solid #26302b2e}.stamps b{font:900 17px var(--serif);margin-right:8px}.stamps span{border:2px dashed #26302b44;color:var(--ink-m);border-radius:3px;padding:5px 10px;font-size:13.5px;font-weight:600}.stamps .got{border:2px solid var(--brick);color:var(--brick-d);transform:rotate(-2deg)}

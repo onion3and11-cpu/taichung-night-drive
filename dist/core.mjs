@@ -1,0 +1,71 @@
+export const ROADS=[0,90,180,270,360];
+export const PLACES=[
+{name:'臺中火車站',x:40,z:286,kind:'station',food:null,desc:'紅磚山牆，城市旅程的起點。'},
+{name:'第二市場',x:130,z:196,kind:'market',food:'大麵羹',desc:'走進六角樓旁的老城滋味。'},
+{name:'柳川水岸',x:208,z:286,kind:'river',food:'麻薏湯',desc:'沿著水岸，放慢腳步。'},
+{name:'草悟道',x:130,z:106,kind:'park',food:'太陽餅',desc:'綠廊與藝文生活，城市的呼吸。'},
+{name:'國家歌劇院',x:40,z:16,kind:'opera',food:null,desc:'曲牆與洞窟，七期的建築風景。'},
+{name:'逢甲夜市',x:310,z:16,kind:'nightmarket',food:'珍珠奶茶',desc:'燈火亮起，夜市才正要開始。'}];
+export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+export function blocked(x,z,boxes,r=.7){const bounds=boxes.bounds||{minX:-34,minZ:-34,maxX:394,maxZ:394};if(!Number.isFinite(x)||!Number.isFinite(z)||x<bounds.minX+r||z<bounds.minZ+r||x>bounds.maxX-r||z>bounds.maxZ-r)return true;if(boxes.regions&&!boxes.regions.some(b=>x>=b.minX+r&&x<=b.maxX-r&&z>=b.minZ+r&&z<=b.maxZ-r))return true;const nearby=boxes.query?boxes.query(x,z,r):boxes;for(const b of nearby)if(b.solid!==false&&x>b.x-b.w/2-r&&x<b.x+b.w/2+r&&z>b.z-b.d/2-r&&z<b.z+b.d/2+r)return true;return false}
+export function move(o,dx,dz,boxes,r=.7){const ox=o.x,oz=o.z,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.2));for(let i=0;i<n;i++){if(!blocked(o.x+dx/n,o.z,boxes,r))o.x+=dx/n;if(!blocked(o.x,o.z+dz/n,boxes,r))o.z+=dz/n;}return Math.hypot(o.x-ox,o.z-oz)}
+export function clearLine(a,b,boxes){return visibleLine(a,b,boxes)}
+export function nearestNode(p){let best=0,d=Infinity;ROADS.forEach((x,i)=>ROADS.forEach((z,j)=>{const v=Math.hypot(x-p.x,z-p.z);if(v<d){d=v;best=i*5+j}}));return best}
+export const nodePos=n=>({x:ROADS[Math.floor(n/5)],z:ROADS[n%5]});
+export function pathTo(a,b){let i=nearestNode(a),end=nearestNode(b),path=[nodePos(i)];while(i!==end){const ix=Math.floor(i/5),iz=i%5,ex=Math.floor(end/5),ez=end%5;i=ix!==ex?i+Math.sign(ex-ix)*5:i+Math.sign(ez-iz);path.push(nodePos(i))}return path}
+export function award(p,place){if(!p.visited.includes(place.name)){p.visited.push(place.name);p.money+=100;p.hp=Math.min(100,p.hp+10);return 'stamp'}if(place.food&&p.hp>=100)return 'full';if(place.food&&p.money>=40){p.money-=40;p.hp=Math.min(100,p.hp+35);return 'food'}return place.food?'poor':'info'}
+export function readSave(raw){try{const s=JSON.parse(raw);return{money:clamp(Number.isFinite(s.money)?s.money:250,0,999999),visited:Array.isArray(s.visited)?[...new Set(s.visited.filter(n=>PLACES.some(p=>p.name===n)))]:[]}}catch{return{money:250,visited:[]}}}
+
+// Swept movement and sight use the same geometry; thin walls cannot be skipped.
+export function segmentHitsBox(a,b,box,r=0){
+ let lo=0,hi=1;
+ for(const [axis,size] of [['x','w'],['z','d']]){
+  const min=box[axis]-box[size]/2-r,max=box[axis]+box[size]/2+r,d=b[axis]-a[axis];
+  if(Math.abs(d)<1e-9){if(a[axis]<min||a[axis]>max)return false;continue}
+  let t1=(min-a[axis])/d,t2=(max-a[axis])/d;if(t1>t2)[t1,t2]=[t2,t1];lo=Math.max(lo,t1);hi=Math.min(hi,t2);if(lo>hi)return false;
+ }return true;
+}
+export function segmentCandidates(a,b,boxes,padding=0){return boxes.line?boxes.line(a,b,padding):boxes.query?boxes.query((a.x+b.x)/2,(a.z+b.z)/2,Math.max(Math.abs(b.x-a.x),Math.abs(b.z-a.z))/2+padding):boxes}
+export function visibleLine(a,b,obstacles){for(const o of segmentCandidates(a,b,obstacles,.04))if(o.sight!==false&&segmentHitsBox(a,b,o,.04))return false;return true}
+export const actorRadius=e=>Math.max(.43,.43*(e?.bodyWidth||1),.34*(e?.bodyDepth||1));
+export function samplesAt(x,z,yaw,type='foot',radius=.43){
+ const half=type==='car'?1.35:type==='bike'?.55:0,r=type==='car'?.98:type==='bike'?.46:radius;
+ return (half?[-half,0,half]:[0]).map(t=>({x:x+Math.sin(yaw)*t,z:z+Math.cos(yaw)*t,r}));
+}
+const HALF={car:1.35,bike:.55},ROUND={car:.98,bike:.46};
+export function bodiesOverlap(a,aType,b,bType,padding=0){const ha=HALF[aType]||0,hb=HALF[bType]||0,r=(ROUND[aType]||actorRadius(a))+(ROUND[bType]||actorRadius(b))+padding,dx=a.x-b.x,dz=a.z-b.z,far=r+ha+hb;if(!(dx*dx+dz*dz<=far*far))return false;
+ const as=Math.sin(a.yaw||0)*ha,ac=Math.cos(a.yaw||0)*ha,bs=Math.sin(b.yaw||0)*hb,bc=Math.cos(b.yaw||0)*hb,r2=r*r;for(let i=ha?-1:0;i<=(ha?1:0);i++)for(let j=hb?-1:0;j<=(hb?1:0);j++){const x=dx+as*i-bs*j,z=dz+ac*i-bc*j;if(x*x+z*z<r2)return true}return false}
+export function footPathClear(a,b,boxes,r=actorRadius(a)){if(!fits(b.x,b.z,0,'foot',boxes,r))return false;for(const o of segmentCandidates(a,b,boxes,r))if(o.solid!==false&&segmentHitsBox(a,b,o,r))return false;return true}
+export function safeVehicleExit(player,vehicle,vehicles,boxes,actors=[]){
+ const candidates=[],sideDistance=vehicle.type==='car'?1.7:1.1;
+ for(const along of [0,-.8,.8])for(const side of [1,-1])candidates.push({x:player.x+Math.cos(player.yaw)*side*sideDistance+Math.sin(player.yaw)*along,z:player.z-Math.sin(player.yaw)*side*sideDistance+Math.cos(player.yaw)*along});
+ for(const along of [-3,3])candidates.push({x:player.x+Math.sin(player.yaw)*along,z:player.z+Math.cos(player.yaw)*along});
+ return candidates.find(q=>footPathClear(player,q,boxes)&&!vehicles.some(v=>v.active!==false&&bodiesOverlap(q,'foot',v,v.type,.06))&&!actors.some(e=>e.active!==false&&e.hp>0&&bodiesOverlap(q,'foot',e,'foot',.08)));
+}
+export function fits(x,z,yaw,type,obstacles,radius=.43){if(type==='foot')return !blocked(x,z,obstacles,radius);return samplesAt(x,z,yaw,type,radius).every(p=>!blocked(p.x,p.z,obstacles,p.r))}
+export function sweepMove(o,dx,dz,obstacles,type='foot',radius=actorRadius(o)){
+ const count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.2)),ox=o.x,oz=o.z;let collision=false;
+ for(let i=0;i<count;i++){
+  if(fits(o.x+dx/count,o.z+dz/count,o.yaw||0,type,obstacles,radius)){o.x+=dx/count;o.z+=dz/count}
+  else{collision=true;if(type==='foot'){
+   if(fits(o.x+dx/count,o.z,o.yaw||0,type,obstacles,radius))o.x+=dx/count;
+   if(fits(o.x,o.z+dz/count,o.yaw||0,type,obstacles,radius))o.z+=dz/count;
+  }else break;}
+ }return{distance:Math.hypot(o.x-ox,o.z-oz),collision};
+}
+export function angleDelta(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a))}
+export function sees(observer,target,obstacles,range=55,fov=Math.PI*.8){
+ const d=distance(observer,target);if(d>range||!visibleLine(observer,target,obstacles))return false;
+ return d<4||Math.abs(angleDelta(observer.yaw||0,Math.atan2(target.x-observer.x,target.z-observer.z)))<fov/2;
+}
+export function route(a,b,obstacles,type='foot'){
+ const pass=(p,q)=>{const n=Math.max(1,Math.ceil(distance(p,q)/1.5)),yaw=Math.atan2(q.x-p.x,q.z-p.z);for(let i=0;i<=n;i++)if(!fits(p.x+(q.x-p.x)*i/n,p.z+(q.z-p.z)*i/n,yaw,type,obstacles))return false;return true};
+ if(pass(a,b))return[{x:b.x,z:b.z}];
+ const nodes=[{x:a.x,z:a.z},...Array.from({length:25},(_,i)=>nodePos(i)),{x:b.x,z:b.z}],cost=nodes.map(()=>Infinity),prev=[],open=new Set(nodes.map((_,i)=>i));cost[0]=0;
+ while(open.size){let u=-1;for(const i of open)if(u===-1||cost[i]<cost[u])u=i;if(!Number.isFinite(cost[u]))break;open.delete(u);if(u===26)break;
+  for(const v of open){const p=nodes[u],q=nodes[v];if(u!==0&&v!==26&&p.x!==q.x&&p.z!==q.z)continue;const next=cost[u]+distance(p,q);if(next<cost[v]&&pass(p,q)){cost[v]=next;prev[v]=u}}
+ }
+ if(!Number.isFinite(cost[26]))return[];const out=[];for(let i=26;i!==0;i=prev[i])out.unshift(nodes[i]);return out;
+}
+export function daylight(t){return t>=6&&t<20}

@@ -1,0 +1,47 @@
+import * as T from '../three.module.js';
+import {clamp} from '../core.mjs';
+// Hand-keyed colour script for central Taichung: pale mornings, amber dusk, teal night.
+const K=[
+ {t:0,top:'#07121d',mid:'#12273a',low:'#2c3a45',sun:'#9db8d8',si:.55,hs:'#7f9fbd',hg:'#6b5a50',hi:1.25,env:.62,exp:1.42,fog:'#1b2c39',n:1,el:.9,az:-.7},
+ {t:5,top:'#0b1a28',mid:'#1d3547',low:'#56505a',sun:'#9db8d8',si:.5,hs:'#7f9fbd',hg:'#6b5a50',hi:1.2,env:.62,exp:1.38,fog:'#25353f',n:1,el:.8,az:-.7},
+ {t:6.4,top:'#5f8fb0',mid:'#b9cfd0',low:'#f4d2ab',sun:'#ffd7a6',si:2.1,hs:'#c3d8e2',hg:'#a08f78',hi:.75,env:.75,exp:1.02,fog:'#cdd0c4',n:0,el:.28,az:-1.1},
+ {t:9.5,top:'#3f86b8',mid:'#9cc7da',low:'#e7ebe0',sun:'#fff0d4',si:3.5,hs:'#cfe2ee',hg:'#c2ab8c',hi:1.25,env:1.0,exp:1.02,fog:'#c4d6d8',n:0,el:.85,az:-.75},
+ {t:15,top:'#3b7fb0',mid:'#9ec6d6',low:'#efe8d4',sun:'#ffecc8',si:3.5,hs:'#cfe2ee',hg:'#c6ae8c',hi:1.25,env:1.0,exp:1.02,fog:'#cbd6d2',n:0,el:.75,az:.7},
+ {t:17.3,top:'#44739a',mid:'#c9b9a2',low:'#ffbf79',sun:'#ffb566',si:3.4,hs:'#b7c1cd',hg:'#a27c5c',hi:1.0,env:.95,exp:1.12,fog:'#d9b48f',n:.15,el:.24,az:1.05},
+ {t:18.3,top:'#1d3a56',mid:'#8a6d7d',low:'#f08a55',sun:'#ff9a5e',si:1.35,hs:'#9aa3bd',hg:'#93694f',hi:1.05,env:.78,exp:1.28,fog:'#7a6166',n:.85,el:.2,az:1.1},
+ {t:19.4,top:'#0c1c2c',mid:'#25394e',low:'#8d5548',sun:'#8fb0d4',si:.6,hs:'#8199b8',hg:'#79604f',hi:1.2,env:.66,exp:1.4,fog:'#33394a',n:1,el:.75,az:-.6},
+ {t:21,top:'#07121d',mid:'#142b3e',low:'#3a444c',sun:'#9db8d8',si:.55,hs:'#7f9fbd',hg:'#6d5b50',hi:1.25,env:.62,exp:1.42,fog:'#1d2d3a',n:1,el:.9,az:-.7},
+ {t:24,top:'#07121d',mid:'#12273a',low:'#2c3a45',sun:'#9db8d8',si:.55,hs:'#7f9fbd',hg:'#6b5a50',hi:1.25,env:.62,exp:1.42,fog:'#1b2c39',n:1,el:.9,az:-.7}];
+const COL=['top','mid','low','sun','hs','hg','fog'],NUM=['si','hi','env','exp','n','el','az'],A=new T.Color(),B=new T.Color();
+const keys=K.map(k=>({...k,...Object.fromEntries(COL.map(c=>[c,new T.Color(k[c])]))}));
+export class Atmosphere{
+ constructor(scene,renderer,environment,streetView,assets){Object.assign(this,{scene,renderer,environment,streetView,assets});this.now=Object.fromEntries(COL.map(c=>[c,new T.Color()]));this.envAt=null;this.sunDir=new T.Vector3();this.rain=this.gloom=this.wetness=this.flash=0;this.night=1;
+  const m=streetView.skyMaterial;m.uniforms.sunDir={value:this.sunDir};m.uniforms.sunCol={value:this.now.sun};m.uniforms.clock={value:0};m.uniforms.cover={value:.4};m.uniforms.dark={value:1};
+  m.fragmentShader=`varying vec3 v;uniform vec3 top,mid,low,sunDir,sunCol;uniform float night,dark,clock,cover;
+   float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n2(p);p=p*2.03+vec2(17.,9.);a*=.5;}return s;}
+   void main(){vec3 d=normalize(v);float y=max(0.,d.y);vec3 c=mix(low,mid,smoothstep(0.,.2,y));c=mix(c,top,smoothstep(.12,.7,y));float s=max(0.,dot(d,sunDir));c+=sunCol*(pow(s,6.)*.16+pow(s,64.)*.35)*(1.-dark*.85);c+=sunCol*smoothstep(.9994,.9998,s)*3.*(1.-dark);
+   // Two decks: heaped clouds lit from the sun's side, and thin streaks far above that catch the last light.
+   vec2 q=d.xz/(y+.16),sd=normalize(sunDir.xz+1e-4);float f=fbm(q*1.15+clock*.004),g=fbm(q*2.6-clock*.003+f),den=f*.72+g*.36,ahead=n2((q+sd*.34)*1.15+clock*.004)*.36+n2((q+sd*.16)*2.6+f)*.18+den*.46;
+   float cl=smoothstep(1.-cover,1.18-cover*.55,den)*smoothstep(.015,.2,y),lift=clamp((den-ahead)*3.2+.5,0.,1.),thick=smoothstep(1.-cover,1.42-cover*.5,den),glow=pow(s,3.);
+   float ci=fbm(vec2(dot(q,sd)*.42,dot(q,vec2(-sd.y,sd.x))*2.3)+f*.5+7.);ci=smoothstep(.50,.86,ci)*smoothstep(.03,.30,y)*(.55-.35*cover);c=mix(c,mix(mix(mid,vec3(1.),.45),sunCol,.55)*(1.+glow*.35),ci*(1.-dark*.72));
+   vec3 shade=mix(mid,top,.42)*mix(1.06,.80,thick),lit=mix(mix(mid,vec3(1.),.66),sunCol,.42)*1.10,body=mix(shade,lit,lift)+sunCol*glow*(1.-thick)*.40;c=mix(c,mix(body,mix(mid,top,.35)*(1.05+lift*.35),dark),cl*.90);
+   vec2 sq=d.xz/(.35+y)*260.,r=floor(sq),o=fract(sq)-.5-(vec2(h(r+5.),h(r+11.))-.5)*.5;float mag=h(r+3.);c+=mix(vec3(.72,.82,1.),vec3(1.,.86,.70),h(r+7.))*step(.9955,h(r))*smoothstep(.10+.20*mag,.0,length(o))*smoothstep(.10,.4,y)*night*(.35+1.3*mag*mag)*(1.-cl)*(1.-ci);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`;m.needsUpdate=true;
+  // Reflections come from a tiny room lit with the same sky, sun and street-lamp colours.
+  if(renderer.capabilities&&renderer.properties){this.pmrem=new T.PMREMGenerator(renderer);this.envScene=new T.Scene();this.envSky=new T.Mesh(new T.SphereGeometry(40,24,16),m);this.envScene.add(this.envSky);this.envLamps=new T.Group();for(let i=0;i<14;i++){const w=new T.Mesh(new T.BoxGeometry(2.2+(i%3),.7+(i%2)*2.4,.2),new T.MeshBasicMaterial({color:['#ffb562','#fff0d0','#58c9b8','#ff7d5c','#ffd28a'][i%5]}));const a=i/14*6.283;w.position.set(Math.cos(a)*15,1.5+(i*37%5)*1.3,Math.sin(a)*15);w.lookAt(0,2,0);this.envLamps.add(w)}this.envScene.add(this.envLamps);const floor=new T.Mesh(new T.CircleGeometry(39,24),new T.MeshBasicMaterial({color:'#3b3c3c'}));floor.rotation.x=-Math.PI/2;floor.position.y=-1.4;this.envFloor=floor;this.envScene.add(floor)}
+ }
+ sample(t){let i=0;while(i<keys.length-2&&t>=keys[i+1].t)i++;const a=keys[i],b=keys[i+1],f=clamp((t-a.t)/(b.t-a.t),0,1),s=f*f*(3-2*f);for(const c of COL)this.now[c].lerpColors(a[c],b[c],s);for(const n of NUM)this.now[n]=a[n]+(b[n]-a[n])*s;return this.now}
+ // Weather arrives and leaves over time: cloud first, then rain, and the ground dries last.
+ weather(game,dt){const wet=game.weather==='rain'?1:0,dull=game.weather!=='clear'?1:0,go=(v,to,up,down)=>v<to?Math.min(to,v+dt/up):Math.max(to,v-dt/down);if(this.settled!==true){this.settled=true;this.gloom=dull;this.rain=wet;this.wetness=wet}
+  this.gloom=go(this.gloom,Math.max(dull,this.rain),7,12);this.rain=go(this.rain,wet&&this.gloom>.55?1:0,9,6);this.wetness=go(this.wetness,this.rain>.15?1:0,14,75)}
+ settle(game){this.settled=false;this.weather(game,0)}
+ update(game,p,dt){this.weather(game,dt);const k=this.sample(game.time),e=this.environment,rain=this.rain,gloom=this.gloom,m=this.streetView.skyMaterial.uniforms,flash=this.flash;
+  if(gloom>0){const grey=A.set(k.n>.5?'#22303a':'#9fb0b6').lerp(B.set(k.n>.5?'#1a262e':'#75868e'),rain);for(const c of ['top','mid','low','fog'])k[c].lerp(grey,gloom*(.5+rain*.22));k.si*=1-gloom*(.55+rain*.2)}k.hi*=1-rain*.34*(1-k.n);k.env*=1-rain*.35*(1-k.n);k.exp*=1-rain*.10*(1-k.n);
+  if(flash>.02){A.set('#c9dcff');for(const c of ['top','mid','low'])k[c].lerp(A,flash*.55);k.fog.lerp(A,flash*.3);k.hs.lerp(A,flash);k.hi+=flash*3.2}
+  const ce=Math.cos(k.el);this.sunDir.set(Math.sin(k.az)*ce,Math.sin(k.el),-Math.cos(k.az)*ce).normalize();m.top.value.copy(k.top);m.mid.value.copy(k.mid);m.low.value.copy(k.low);m.night.value=k.n*(1-gloom);m.dark.value=k.n;m.clock.value=game.clock;m.cover.value=.42+gloom*.3+rain*.23;
+  e.sun.shadow.normalBias=.45;e.sun.shadow.bias=-.0009;e.sun.color.copy(k.sun);e.sun.intensity=k.si;e.sun.position.set(p.x+this.sunDir.x*120,Math.max(20,this.sunDir.y*120),p.z+this.sunDir.z*120);e.sun.target.position.set(p.x,0,p.z);e.hemi.color.copy(k.hs);e.hemi.groundColor.copy(k.hg);e.hemi.intensity=k.hi*(this.pmrem?1:2.1);
+  this.scene.background?.copy?.(k.fog);this.scene.fog.color.copy(k.fog);this.scene.fog.density=.0017+rain*.0017;e.rain.visible=false;this.renderer.toneMappingExposure=k.exp;this.night=k.n;
+  const a=this.assets,on=k.n;if(a.art){a.art.wind.value=game.clock;a.art.lit.value=.04+on*1.1;a.art.shop.value=.42+on*.95;const u=a.roadMaterial.userData.wet;if(u)u.value=Math.max(this.wetness,on*.22)}a.roadMaterial.color.set(on>.5?'#6f757b':'#7a7a78');a.roadMaterial.roughness=.96;
+  a.signMaterial.emissiveIntensity=.06+on*.62;for(const[id,mat]of a.materials)if(id.endsWith('glow')&&mat.emissive)mat.emissiveIntensity=.05+on*1.25;for(const l of e.lights)if(l.intensity)l.intensity=150*on;
+  if(this.pmrem){const tag=Math.round(game.time*3)+game.weather+Math.round(this.gloom*2)+Math.round(rain*2);if(tag!==this.envAt&&(this.envAt===null||(this.wait=(this.wait||0)+dt)>.4)){this.envAt=tag;this.wait=0;this.envLamps.visible=on>.3;this.envFloor.material.color.copy(k.hg).multiplyScalar(on>.5?.35:.8);const old=this.rt;this.rt=this.pmrem.fromScene(this.envScene,.035,.1,60);this.scene.environment=this.rt.texture;old?.dispose()}this.scene.environmentIntensity=k.env}
+ }
+}

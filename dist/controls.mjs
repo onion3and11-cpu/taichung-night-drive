@@ -1,0 +1,2 @@
+export function joystickAxes(dx,dy,radius=48){const length=Math.hypot(dx,dy),scale=length>radius?radius/length:1;dx*=scale;dy*=scale;const strength=Math.min(1,length/radius),dead=.12;if(strength<dead)return{x:0,y:0,forward:0,turn:0};const input=(strength-dead)/(1-dead);return{x:dx,y:dy,forward:-dy/(Math.hypot(dx,dy)||1)*input,turn:dx/(Math.hypot(dx,dy)||1)*input}}
+export function smoothCameraDistance(current,limit,dt){return limit<current?limit:current+(limit-current)*(1-Math.exp(-dt*3))}

@@ -1,0 +1,17 @@
+import {CLASSES,PEOPLE,JOBS,OUTFITS,heroChoice} from '../data/characters.mjs';
+import {SKILLS,MAX_LEVEL} from '../street/Growth.mjs';
+const $=id=>document.getElementById(id);
+// Order of the portraits in art/people.webp, eight to a row. Each is rendered from the same models as the game.
+export const FACES=['you','xia','ye','man','coach','runner','slugger','catcher','pitcher','closer','captain','boss','patrol','armed','mobile','guard',...Object.keys(JOBS),'youf','de','shen'];
+export function face(id,width=96){if(id==='you'&&heroChoice().sex==='f')id='youf';if(id==='youm')id='you';const i=FACES.indexOf(id);if(i<0)return'';const h=Math.round(width*1.25);return`<i class="face" aria-hidden="true" style="width:${width}px;height:${h}px;background-size:${width*8}px auto;background-position:-${i%8*width}px -${Math.floor(i/8)*h}px"></i>`}
+const bar=(name,v)=>`<i title="${name}"><u>${name}</u><s style="--v:${Math.round(Math.max(.04,Math.min(1,v))*100)}%"></s></i>`;
+export class PeopleUI{
+ constructor(game,actions={}){this.actions=actions;this.game=game}
+ render(){const g=this.game,p=g.player,w=g.street?.growth,done=g.street?.missions.done.length||0,me=PEOPLE.you;if(!w){$('peopleList').innerHTML='';return}
+  const skills=Object.entries(SKILLS).map(([k,s])=>{const l=w.level(k);return`<div class="skill"><b>${s.name}<em>${l}<small> / ${MAX_LEVEL}</small></em></b><span class="track"><s style="--v:${Math.round(w.progress(k)*100)}%"></s></span><small>${l>1?s.gain(l):'靠'+s.how+'升級'}</small></div>`}).join('');
+  // Friends appear once the story reaches them; the coach stays a rumour until late.
+  const met={xia:0,ye:3,man:5,coach:7,de:9,shen:13},friends=['xia','ye','man','coach','de','shen'].map(id=>{const c=PEOPLE[id];return done>=met[id]?`<article>${face(id,104)}<div><b>${c.name}</b><small>${c.title} · ${c.age} 歲 · ${c.height} cm</small><p>${c.note}</p></div></article>`:`<article class="unknown"><i class="face blank"></i><div><b>還沒見過</b><small>第 ${met[id]} 章之後認識</small></div></article>`}).join('');
+  const card=([id,c])=>c.boss&&done<7?`<article class="unknown"><i class="face blank"></i><div><b>傳聞中的人</b><small>第七章之後才有線索</small></div></article>`:`<article>${face(id,92)}<div><b>${c.name}</b><small>${c.note}</small><span class="bars">${bar('血量',c.hp/420**1*(c.boss?1:2.1))}${bar('速度',c.speed/6.3)}${bar('威力',Math.max(c.hit,c.shot)/22)}${bar('距離',(c.shot?c.reach:2.7)/34)}</span><p>${c.tip}</p></div></article>`;
+  const by=t=>Object.entries(CLASSES).filter(([,c])=>c.team===t).map(card).join('');
+  $('peopleList').innerHTML=`<div class="me">${face(heroChoice().sex==='f'?'youf':'you',168)}<div><h3>${me.name}</h3><p>${me.note}</p><div class="vital"><span>生命 <b>${Math.ceil(p.hp)}</b></span><span>護甲 <b>${Math.ceil(p.armor||0)}</b></span><span>${me.height} cm · ${me.weight} kg</span></div><div class="skills">${skills}</div><div class="wardrobe"><b>衣櫃</b>${OUTFITS.map((o,i)=>`<button data-outfit="${i}" aria-pressed="${i===heroChoice().outfit}"><s style="--a:${o.top[1]};--b:${o.hips[1]}"></s>${o.name}</button>`).join('')}</div></div></div><h3>認識的人</h3><div class="folk">${friends}</div><h3>夜行九局隊</h3><div class="folk foes">${by('team')}</div><h3>警方與保全</h3><div class="folk foes">${by('police')}${by('guard')}</div>`;for(const b of $('peopleList').querySelectorAll?.('[data-outfit]')||[])b.onclick=()=>{this.actions.hero?.(heroChoice().sex,Number(b.dataset.outfit));this.render()}}
+}
