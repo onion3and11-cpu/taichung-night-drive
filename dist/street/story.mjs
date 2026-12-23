@@ -1,3 +1,4 @@
+import {WEST_PATHS} from '../data/west.mjs';
 // Original story, characters and dialogue for 臺中夜行. All people, teams and shops are fictional.
 export const CAST={
  xia:{name:'阿霞',role:'霞姐機車行',coat:'#b5483f',color:'#ef8f6b',mark:'霞'},
@@ -5,6 +6,8 @@ export const CAST={
  man:{name:'小蔓',role:'地下電台主持人',coat:'#3f6f86',color:'#6fd0d6',mark:'蔓'},
  de:{name:'阿德',role:'逢甲夜班車隊',coat:'#4d78a8',color:'#8fb6ff',mark:'德'},
  shen:{name:'沈董',role:'合昇開發',color:'#d9b7ff'},
+ hai:{name:'海嫂',role:'梧棲漁港',coat:'#2f6f86',color:'#7fc4e8',mark:'海'},
+ xiao:{name:'小沈',role:'合昇開發',color:'#e6a8c8'},
  coach:{name:'總教頭',role:'夜行九局隊',color:'#ff7a68'},
  you:{name:'阿夜',role:'你',color:'#f4ecd6'},
  radio:{name:'警用頻道',role:'',color:'#8ec6e4'}
@@ -13,7 +16,8 @@ export const GIVERS={
  xia:{x:-44,z:114.6,yaw:Math.PI},
  ye:{x:-404,z:114.6,yaw:Math.PI},
  man:{x:-652,z:114.6,yaw:Math.PI},
- de:{x:-1400,z:-409.6,yaw:0}
+ de:{x:-1400,z:-409.6,yaw:0},
+ hai:{x:-4691,z:-211,yaw:Math.PI/2}
 };
 export const GARAGE={x:-44,z:106,name:'霞姐機車行'};
 const taxi='#e2ac34';
@@ -137,12 +141,68 @@ export const STORY=[
   {t:'evade',cap:3,text:'甩開剩下的警車'},
   {t:'time',value:5.4},
   {t:'go',at:{x:-226,z:-24},r:9,name:'臺中公園',text:'到湖邊去，大家都在等你'},
-  {t:'say',lines:[['ye','早報，頭版。沈董的照片拍得不錯。'],['de','雞排我請，排隊的是我的人。'],['xia','天亮了。還不回去開店？'],['man','各位聽眾，早安。這裡是還沒拆的臺中。']]}],ending:'全劇終'}
+  {t:'say',lines:[['ye','早報，頭版。沈董的照片拍得不錯。'],['de','雞排我請，排隊的是我的人。'],['xia','天亮了。還不回去開店？'],['man','各位聽眾，早安。這裡是還沒拆的臺中。']]}],ending:'第二部完'},
+ // ---- third part: over the hill, to the sea --------------------------------------------------------------
+ {id:'west',giver:'man',no:'十五',title:'往西邊開',brief:'沈董進去了，他的貨還在路上。翻過大肚山，去找一個叫海嫂的人。',reward:3000,steps:[
+  {t:'say',lines:[['man','沈董人在看守所，帳戶卻還在動。錢是從西邊進來的。'],['man','翻過大肚山就是海。漁港有個海嫂，她看過不該看的東西。'],['you','臺灣大道一直往西開，對吧。我從來沒有開到底過。']]},
+  {t:'go',at:{x:-2660,z:-316},r:13,name:'望高寮',text:'先上望高寮，看有沒有人跟著'},
+  {t:'say',lines:[['you','整個盆地都在腳下。後面乾乾淨淨，沒有車燈。'],['man','我的訊號在這裡最清楚。繼續往下開，看到風車就到了。']]},
+  {t:'go',at:{x:-4684,z:-214},r:9,name:'梧棲漁港',text:'下山，到梧棲漁港找海嫂'},
+  {t:'say',lines:[['hai','你就是電台講的那個？比我想的還瘦。'],['hai','三個貨櫃，寫冷凍魚，沒有一個插電。你自己想。']]}]},
+ {id:'boxes',giver:'hai',no:'十六',title:'不插電的冷凍櫃',brief:'三個可疑的貨櫃停在臺中港。拍下櫃號，順便看看是誰在顧。',reward:4000,quiet:true,steps:[
+  {t:'say',lines:[['hai','港區大道進去，吊車下面。顧櫃的不是碼頭的人。'],['you','碼頭的人長什麼樣子？'],['hai','會跟我買魚。']]},
+  {t:'go',at:{x:-4596,z:86},r:20,name:'臺中港',text:'進到貨櫃場'},
+  {t:'foes',list:[{x:-4597,z:112,kind:'runner'},{x:-4600,z:124,kind:'runner'},{x:-4594,z:128,kind:'slugger'},{x:-4597,z:142,kind:'pitcher'}],text:'解決顧貨櫃的人',wait:true},
+  {t:'race',points:[{x:-4597,z:-20},{x:-4597,z:232},{x:-4597,z:400}],r:6,stop:true,name:'貨櫃',text:'拍下三個櫃號'},
+  {t:'heat',level:2},
+  {t:'say',lines:[['radio','港區保全通報持械鬥毆，附近巡邏車前往。'],['hai','往沙鹿開。那邊轉彎多，轉兩次就沒人找得到你。']]},
+  {t:'evade',cap:2,text:'甩開警方'}]},
+ {id:'coast',giver:'hai',no:'十七',title:'西濱不限速',brief:'阿德的車隊開到海線來了。贏一圈，他們就幫你盯住港口。',reward:5000,quiet:true,steps:[
+  {t:'say',lines:[['hai','你朋友在臨港路，吵得我的魚都睡不著。'],['de','逢甲太小了，我們最近都在這裡跑。風大，車輕的會飄。'],['de','一樣的規矩：贏我們，我的人就幫你看住那三個櫃子。']]},
+  {t:'car',key:'mine',model:'coupe',color:'#e8b23a',x:-4334.6,z:-420,yaw:Math.PI},
+  {t:'go',at:{x:-4322,z:-408},r:30,name:'臨港路',text:'到臨港路集合'},
+  {t:'enter',key:'mine',name:'比賽用車',text:'坐上黃色跑車'},
+  {t:'rivals',list:[{model:'coupe',color:'#3f8f86',at:{x:-4325.4,z:-420}},{model:'jeep',color:'#5f7a4a',at:{x:-4334.6,z:-408}},{model:'coupe',color:'#7a5fa0',at:{x:-4325.4,z:-408}}],max:19,yaw:Math.PI,points:[{x:-4330,z:-560},{x:-4316,z:-698},{x:-4180,z:-684},{x:-4064,z:-694},{x:-4074,z:-612},{x:-4060,z:-500},{x:-4060,z:-300},{x:-4070,z:-180},{x:-4200,z:-180},{x:-4326,z:-186},{x:-4330,z:-300},{x:-4330,z:-420}],r:15,name:'檢查點',text:'第一個回到起點'},
+  {t:'say',lines:[['de','你是吃風長大的嗎。'],['de','好消息：櫃子還在。壞消息：今晚有船要來收。']]}]},
+ {id:'sea',giver:'hai',no:'十八',title:'海上撿東西',brief:'他們把貨丟在外海，等船來撈。搶在前面撈起來。',reward:6000,quiet:true,steps:[
+  {t:'say',lines:[['hai','他們不進港，直接丟海裡，綁浮標。省一筆稅。'],['hai','快艇在碼頭邊，油是滿的。會開船嗎？'],['you','有方向盤就會。']]},
+  {t:'board',craft:'boat0',name:'快艇',text:'坐上碼頭邊的快艇'},
+  {t:'race',points:[{x:-4870,z:-150},{x:-5010,z:40},{x:-4930,z:300},{x:-4860,z:520}],r:9,time:120,needs:'boat0',name:'浮標',text:'把浮標旁的貨撈起來'},
+  {t:'heat',level:3},
+  {t:'say',lines:[['radio','外海發現可疑快艇，空中單位接手。'],['you','貨是帳冊，防水袋包了三層。他們把整間公司丟進海裡。']]},
+  {t:'go',at:{x:-4800,z:-216},r:14,name:'漁港碼頭',text:'把貨帶回漁港',cap:3},
+  {t:'evade',cap:3,text:'甩開直升機和警車'},
+  {t:'say',lines:[['hai','晾乾就能看。這個人你認識嗎？簽名的地方，姓沈。'],['you','沈董在看守所。所以是他兒子。']]}]},
+ {id:'sky',giver:'hai',no:'十九',title:'借一台會飛的',brief:'小沈明天要搭私人飛機走。先把機場的直升機借走，看清楚他的路線。',reward:8000,quiet:true,steps:[
+  {t:'say',lines:[['hai','老葉打電話來，說你手機都不接。'],['ye','大肚山機場。小沈包了機棚，明天一早飛。'],['ye','停機坪上有一台直升機，鑰匙從來不拔。'],['you','這城市的人，車都不鎖的嗎。']]},
+  {t:'go',at:{x:-2986,z:-742},r:17,name:'大肚山機場',text:'前往大肚山機場'},
+  {t:'foes',list:[{x:-3030,z:-752,kind:'closer'},{x:-3034,z:-690,kind:'slugger'},{x:-3064,z:-742,kind:'captain'},{x:-3070,z:-696,kind:'pitcher'}],text:'清空停機坪',wait:true},
+  {t:'board',craft:'heli0',name:'直升機',text:'坐上直升機'},
+  {t:'heat',level:3},
+  {t:'race',points:[{x:-3230,z:-560,h:42},{x:-3560,z:-330,h:62},{x:-3900,z:-120,h:78},{x:-4240,z:20,h:66},{x:-4520,z:-80,h:46}],r:26,air:true,needs:'heli0',name:'光圈',text:'沿著光圈飛到港口'},
+  {t:'land',at:{x:-4612,z:-160},r:17,needs:'heli0',name:'港口停機點',text:'在港口降落'},
+  {t:'cool',level:0},
+  {t:'say',lines:[['ye','無線電說他們跟丟了。看到了？跑道往南，起飛後會先繞過市區。'],['ye','他要帶走的不是衣服。是整條繼光街的地契。']]}]},
+ {id:'last',giver:'hai',no:'二十',title:'最後一班飛機',brief:'地契在小沈的飛機上。在他起飛前，把飛機開走。',reward:20000,quiet:true,steps:[
+  {t:'say',lines:[['man','他提早了，飛機已經在跑道上暖車。你還有幾分鐘。'],['xia','地契拿回來，刮痕的錢就真的不用還了。'],['de','路上我清過了，直直開。'],['you','我只是想好好睡一覺。']]},
+  {t:'go',at:{x:-2986,z:-742},r:17,time:300,name:'大肚山機場',text:'趕到大肚山機場'},
+  {t:'say',lines:[['xiao','我爸說你會來。他沒說你會來得這麼難看。'],['you','借過。那是我們那條街的東西。']]},
+  {t:'foes',list:[{x:-3036,z:-756,kind:'closer'},{x:-3036,z:-700,kind:'closer'},{x:-3072,z:-752,kind:'runner'},{x:-3080,z:-706,kind:'slugger'}],text:'擊退保鏢',wait:true},
+  {t:'foes',list:[{x:-3120,z:-700,kind:'captain'},{x:-3112,z:-742,kind:'closer'},{x:-3126,z:-724,kind:'pitcher'},{x:-3104,z:-690,kind:'closer'}],text:'他把剩下的人都叫來了',wait:true},
+  {t:'board',craft:'plane0',name:'小沈的飛機',text:'坐上跑道上的飛機'},
+  {t:'heat',level:4},
+  {t:'race',points:[{x:-3180,z:-900,h:22},{x:-2700,z:-940,h:80},{x:-2100,z:-640,h:112},{x:-1600,z:-250,h:120},{x:-900,z:-60,h:120}],r:46,air:true,needs:'plane0',name:'光圈',text:'起飛，往市區飛'},
+  {t:'say',lines:[['radio','不明小飛機進入市區上空。地面單位待命。'],['man','不用降落。跳下來，大家都在公園等你。飛機會自己掉進空地，我算過了。'],['you','你算數一向很差。']]},
+  {t:'land',at:{x:-226,z:-46},r:85,chute:true,name:'臺中公園',text:'飛到臺中公園上空，跳傘降落'},
+  {t:'cool',level:0},{t:'time',value:6.1},
+  {t:'say',lines:[['hai','我從海線帶了早餐來。有人從天上掉下來，配什麼都好吃。'],['ye','地契都在。七十四戶，一張沒少。'],['de','所以飛機可以再開一次嗎？'],['xia','先睡覺。車我幫你停好了。'],['man','各位聽眾，早安。這裡是臺中，從山到海，都還在。']]}],ending:'全劇終'}
 ];
 export const SIDE={
  courier:{id:'courier',title:'深夜外送',color:'#9fd29a',mark:'送',at:{x:-200,z:114.6},brief:'連送三單。越快，小費越多。'},
  sprint:{id:'sprint',title:'中區計時賽',color:'#e79ad0',mark:'賽',at:{x:-300,z:85.2},brief:'繞中區一圈，挑戰自己的最佳時間。'},
  race:{id:'race',title:'逢甲街頭賽',color:'#8fb6ff',mark:'拼',at:{x:-1424,z:-409.6},brief:'三條路線輪流跑，每次都有三個對手。第一名拿獎金。'},
+ hill:{id:'hill',title:'下山車隊',color:'#ffb08a',mark:'山',at:{x:-2668,z:-343},brief:'從望高寮一路彎到山下，或在快速道路上比極速。贏的人拿獎金。'},
+ air:{id:'air',title:'空中光圈',color:'#8fd0ff',mark:'空',at:{x:-2998,z:-664},brief:'開機場的直升機穿過光圈，越快越好。'},
  order:{id:'order',title:'霞姐的車單',color:'#c9b27a',mark:'單',at:{x:-66,z:114.6},brief:'她缺哪一種車，你就去街上找一台開回來。車況越好錢越多。'},
  taxi:{id:'taxi',title:'計程車',color:'#f0c25c',mark:'客',brief:'坐上任何計程車，停穩後按 E 開始載客。'}
 };
@@ -152,6 +212,13 @@ export const RACES=[
  {title:'福星往大道',yaw:-Math.PI/2,grid:[{x:-1398,z:-403.4},{x:-1388,z:-403.4},{x:-1406,z:-396.6}],start:{x:-1388,z:-396.6},max:17.5,points:[[-1562,-400],[-1570,-200],[-1570,0],[-1562,100],[-1452,100],[-1335,100]]},
  {title:'惠來長直線',yaw:Math.PI/2,grid:[{x:-1386,z:-396.6},{x:-1396,z:-396.6},{x:-1378,z:-403.4}],start:{x:-1396,z:-403.4},max:18.5,points:[[-1343,-400],[-1335,-270],[-1335,-150],[-1335,0],[-1335,92],[-1225,100],[-1123,100]]}
 ].map(r=>({...r,points:r.points.map(([x,z])=>({x,z}))}));
+// Runs on the curves of Dadu Hill: down the hairpins, then the long bends of the expressway.
+const line=(id,from,to,every)=>{const p=WEST_PATHS.find(r=>r.id===id).points,q=from<to?p.slice(from,to):p.slice(to,from).reverse();return q.filter((_,i)=>i%every===every-1).map(({x,z})=>({x,z}))};
+export const HILL_RACES=[
+ {title:'大肚山下山',yaw:Math.PI,start:{x:-2687.2,z:-271},grid:[{x:-2690.8,z:-264},{x:-2684.6,z:-262}],max:15,points:[{x:-2692,z:-304},...line('dadu',68,2,6),{x:-2160,z:-292},{x:-2160,z:-160}]},
+ {title:'環中大彎',yaw:-Math.PI/2,start:{x:-2130,z:662},grid:[{x:-2121,z:654},{x:-2140,z:656}],max:24,points:[...line('huanzhong1',25,54,7),...line('huanzhong2',2,74,8),{x:-4060,z:610}]}
+];
+export const AIR_COURSE=[[-3180,-590,34],[-3420,-420,60],[-3300,-120,72],[-2900,60,60],[-2640,-260,44],[-2820,-560,58],[-3060,-640,30]].map(([x,z,h])=>({x,z,h}));
 export const WANTED=['coupe','taxi','van','sedan','racer','cruiser'];
 export const DROPS=[[-60,206],[-128,190],[-325,40],[-325,180],[-440,107],[-545,40],[-545,230],[-640,107],[-730,40],[-730,180],[-450,0],[-730,-120],[-545,-140],[-380,-440],[-800,-215],[-900,-300],[-1000,107],[-1115,20],[-1115,212],[-1225,107],[-1335,-60],[-1450,107],[-1455,212],[-1570,30],[-1455,-150],[-1520,-400],[-1200,-150],[-1000,-150],[-250,-215],[-128,-330],[-200,5],[-620,5],[-250,107],[-100,94]].map(([x,z])=>({x,z}));
 export const CIRCUIT=[[-420,100],[-545,40],[-545,0],[-420,0],[-325,30],[-325,100],[-220,100],[-128,30],[-300,100]].map(([x,z])=>({x,z}));

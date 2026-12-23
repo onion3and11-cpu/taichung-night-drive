@@ -144,7 +144,7 @@ track();let attached=0;n.world.scene.traverse(o=>{if(o.isInstancedMesh)attached+
 const disposeGroup=cache.get(path.join(root,'world/Geometry.mjs')).namespace.disposeGroup;
 for(const entry of n.world.loaded.values())disposeGroup(entry.group);for(const group of n.world.landmarks.values())disposeGroup(group);n.world.loaded.clear();n.world.landmarks.clear();
 let permanentGeometry=0;n.world.roads.group.traverse(o=>{if(o.userData.ownedGeometry)permanentGeometry++});n.metroEntrances.traverse(o=>{if(o.userData.ownedGeometry)permanentGeometry++});n.streetView.extras.group.traverse(o=>{if(o.userData.ownedGeometry)permanentGeometry++});
-assert.equal(geometries-geometryDisposals,permanentGeometry,'owned landmark/sign geometry leaked');assert.equal(materials-materialDisposals,0,'owned water material leaked');
+assert.equal(geometries-geometryDisposals,permanentGeometry,'owned landmark/sign geometry leaked');let sea=0;n.world.roads.group.traverse(o=>{if(o.userData.ownedMaterial)sea++});assert(sea<=1);assert.equal(materials-materialDisposals,sea,'owned water material leaked');
 assert.equal(reports.length,0,JSON.stringify(reports));assert(get('fatal').classList.contains('hidden'));assert(store.has('taichung3d-station-v1'));
 n.metroView.dispose();disposeGroup(n.metroEntrances);n.debug.dispose();assert.equal(n.debug.layers.size,0);assert(overlayObjects.every(o=>o.parent===null));
 console.log('PASS station slice bootstrap, UI controls, pause/blur/resume, inventory, 30 mode switches, single loop and fixed listener count.');

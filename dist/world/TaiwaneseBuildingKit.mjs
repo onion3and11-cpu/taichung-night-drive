@@ -2,6 +2,7 @@ import {Builder} from './Geometry.mjs';
 import {streetProp} from './StreetProps.mjs';
 import {groundHeight} from './StreetDesign.mjs';
 import {buildBack} from './Backstreets.mjs';
+import {buildWild} from './WestPlaces.mjs';
 
 // Sampled by eye from old-town Taichung: glazed cream, jade, rose and tea-brown tile, station brick.
 export const FACADES={tile:['#e6dcc4','#a9bfae','#d9b3a0','#b98f6c','#cfd3c8','#8fa7a3','#e0c79a'],brick:['#c99983','#bd8a74','#d0a68a','#b88f7d'],plaster:['#e2d6bd','#cdbfa3','#d9c3a8','#b9c2b4','#e6ddcd'],stone:['#cfc6b2','#bdb7a6','#d6cbb5']};
@@ -84,4 +85,4 @@ export function buildStreetHouse(b,v,level){const type=BUILDING_TYPES[v.variant]
   else{b.cylinder(v.x,h+2,v.z,.07,4,.07,'#b4bbae');b.box(v.x,h+3,v.z,3,.04,.04,'#b4bbae')}
  }
 }
-export function buildStreetChunk(chunk,assets,level,heightAt=groundHeight){const b=new Builder(assets);for(const v of chunk.buildings)buildStreetHouse(b,v,level);for(const v of chunk.backs||[])buildBack(b,v,level);for(const p of chunk.props)if(level<2){b.baseY=heightAt(p.x,p.z);streetProp(b,p,level)}b.baseY=0;return b.finish();}
+export function buildStreetChunk(chunk,assets,level,heightAt=groundHeight){const b=new Builder(assets);for(const v of chunk.buildings)buildStreetHouse(b,v,level);for(const v of chunk.backs||[])buildBack(b,v,level);for(const v of chunk.wild||[])buildWild(b,v,level);for(const p of chunk.props)if(level<2){b.baseY=heightAt(p.x,p.z);streetProp(b,p,level)}b.baseY=0;return b.finish();}

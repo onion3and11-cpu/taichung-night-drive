@@ -13,22 +13,24 @@ export class Pursuit{
  get alert(){return this.game.specialActors.alert}
  get level(){return this.alert.level}
  mine(v){return v.active&&!v.owned&&v.crew>0&&v.hp>0}
- recycle(v){Object.assign(v,{active:false,x:-1000,z:-1000,speed:0,crew:0,occupied:false,knock:null,ai:null,burnt:false,burn:undefined,wrecked:false})}
+ recycle(v){Object.assign(v,{active:false,x:-1000,z:-1000,speed:0,crew:0,hold:0,occupied:false,knock:null,ai:null,burnt:false,burn:undefined,wrecked:false})}
  dispatch(){const g=this.game,p=g.player,region=g.region?.id,v=this.cars.find(v=>!v.active&&!v.owned);if(!v)return false;
   const spots=[];for(const l of g.trafficManager.graph.lanes){if(g.config.regionAt&&g.config.regionAt(l.start.x,l.start.z)?.id!==region)continue;for(const t of [.2,.5,.8]){const q={x:l.start.x+(l.end.x-l.start.x)*t,z:l.start.z+(l.end.z-l.start.z)*t,yaw:l.yaw},d=distance(q,p);if(d<55||d>210||g.pedestrianManager.inView(q)||!fits(q.x,q.z,q.yaw,'car',g.boxes)||g.vehicles.some(o=>o.active!==false&&distance(o,q)<9))continue;spots.push({...q,score:Math.abs(d-105)+g.random()*45})}}
   spots.sort((a,b)=>a.score-b.score);const s=spots[0];if(!s)return false;
   Object.assign(v,{active:true,x:s.x,z:s.z,px:s.x,pz:s.z,yaw:s.yaw,pyaw:s.yaw,speed:8,hp:100,crew:this.level>=4?2:1,occupied:true,impact:0,ai:null,knock:null,burnt:false,burn:undefined,wrecked:false,away:0,color:'#e6e9e6'});return true}
+ // Two cars across the road ahead of the player, with a gap at the kerb for anyone brave enough.
+ roadblock(){const g=this.game,p=g.player,free=this.cars.filter(v=>!v.active&&!v.owned).slice(0,2);if(free.length<2)return false;const dir={x:Math.sin(p.yaw),z:Math.cos(p.yaw)},spot=g.trafficManager.graph.lanes.filter(l=>l.length>20).map(l=>{const q={x:l.start.x+(l.end.x-l.start.x)*.5,z:l.start.z+(l.end.z-l.start.z)*.5},dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);return{l,q,d,a:(dx*dir.x+dz*dir.z)/Math.max(1,d),same:l.dx*dir.x+l.dz*dir.z}}).filter(o=>o.d>115&&o.d<215&&o.a>.93&&o.same>.8&&!g.pedestrianManager.inView(o.q)).sort((a,b)=>b.a-a.a)[0];if(!spot)return false;const {l,q}=spot,nx=-l.dz,nz=l.dx,side=l.road.lanes>2?5:Math.min(3,l.road.width*.24),mid={x:q.x-nx*side,z:q.z-nz*side},yaw=l.yaw+Math.PI/2;let n=0;for(const k of [-1,1]){const s={x:mid.x+nx*k*2.75,z:mid.z+nz*k*2.75,yaw:yaw+k*.12};if(!fits(s.x,s.z,s.yaw,'car',g.boxes)||g.vehicles.some(o=>o.active!==false&&distance(o,s)<4.6))continue;const v=free[n++];Object.assign(v,{active:true,x:s.x,z:s.z,px:s.x,pz:s.z,yaw:s.yaw,pyaw:s.yaw,speed:0,hp:100,crew:1,occupied:true,impact:0,ai:null,knock:null,burnt:false,burn:undefined,wrecked:false,away:0,color:'#e6e9e6',hold:22})}if(n)g.emit('roadblock','');return n>0}
  deploy(v){const g=this.game;let out=0;for(const side of [1,-1]){if(v.crew<=0)break;const e=this.officers.find(e=>!e.active);if(!e)break;const q={x:v.x+Math.cos(v.yaw)*side*1.9,z:v.z-Math.sin(v.yaw)*side*1.9};if(!fits(q.x,q.z,0,'foot',g.boxes)||g.entities.some(o=>o.active&&o.hp>0&&distance(o,q)<.9)||g.vehicles.some(o=>o!==v&&o.active!==false&&bodiesOverlap(q,'foot',o,o.type)))continue;
    e.visit=(e.visit||0)+1;enlist(e,this.level>=4?(out?'armed':'mobile'):this.level>=3?'armed':'patrol',e.id+'#'+e.visit);Object.assign(e,{...q,px:q.x,pz:q.z,yaw:v.yaw,active:true,hp:e.maxHp,state:'CHASE',cool:.9,stun:0,windup:0,path:[],repath:0,speed:0,down:0,fly:null,floor:0,lastSeen:{x:g.player.x,z:g.player.z},car:v.id});v.crew--;out++}
   if(v.crew<=0){v.occupied=false;v.speed=0}return out}
  step(dt){const g=this.game,p=g.player,level=this.level,a=this.alert,limit=Math.min(CARS[level],g.quality===0?3:5);
   this.timer-=dt;const lost=g.clock-Math.max(a.lastSeen,a.lastReport)>2.5;if(level&&this.timer<=0){this.timer=INTERVAL[level];if(!lost&&this.cars.filter(v=>this.mine(v)).length<limit)this.dispatch()}
-  if(!level)this.timer=Math.min(this.timer,1.2);
+  if(!level)this.timer=Math.min(this.timer,1.2);this.blockTimer=(this.blockTimer??14)-dt;if(level>=3&&!lost&&p.vehicle&&!(p.height>3)&&Math.abs(p.speed)>9&&this.blockTimer<=0){this.blockTimer=26-level*3;this.roadblock()}
   const boxed=!p.vehicle||Math.abs(p.speed)<3;
   for(const v of this.cars){if(!v.active||v.owned)continue;const d=distance(v,p),hidden=!g.pedestrianManager.inView(v);
    if(v.wrecked&&v.crew>0){if(d<45)this.deploy(v);if(d>=45||v.crew>0){v.crew=0;v.occupied=false}}
    if(v.crew<=0||v.hp<=0||v.wrecked){v.speed*=Math.exp(-dt*3);if(d>95&&hidden)this.recycle(v);continue}
-   v.occupied=true;const visible=d<(g.combat?.umbrella&&p.weapon==='umbrella'&&!p.vehicle?24:lost?42:62)&&visibleLine(v,p,g.boxes)&&!g.street.gadgets.hidden(v,p);
+   v.occupied=true;if(v.hold>0){v.hold-=dt;v.speed=0;if(d<14&&boxed||d>150&&hidden||!level)v.hold=0;else{if(d<75&&visibleLine(v,p,g.boxes)){a.lastSeen=g.clock;a.lastKnown={x:p.x,z:p.z}}continue}}const visible=d<(g.combat?.umbrella&&p.weapon==='umbrella'&&!p.vehicle?24:lost?42:62)&&visibleLine(v,p,g.boxes)&&!g.street.gadgets.hidden(v,p);
    if(!level){v.away=(v.away||0)+dt;const n=this.awayGoal(v);driveTo(g,v,n,dt,{max:11});if(d>90&&hidden||v.away>45&&hidden)this.recycle(v);continue}
    if(visible&&!g.dead){a.lastSeen=g.clock;a.lastKnown={x:p.x,z:p.z}}
    if(d>230&&hidden){this.recycle(v);continue}
@@ -47,7 +49,7 @@ export class Pursuit{
  stand(e){Object.assign(e,{active:false,x:-1000,z:-1000,hp:e.maxHp,down:0,windup:0,speed:0})}
  // At low alert the officers restrain rather than shoot. Moving away breaks the hold.
  capture(dt,level){const g=this.game,p=g.player;let held=false;
-  if(level&&!g.dead&&(level<=3||p.vehicle)){const reach=p.vehicle?3.4:2.1,still=Math.abs(p.speed)<(p.vehicle?1.2:4.5);if(still&&g.clock-(g.street.lastFight??-9)>1.2)held=g.entities.some(e=>e.active&&e.role==='police'&&e.hp>0&&e.stun<=0&&distance(e,p)<reach&&visibleLine(e,p,g.boxes)&&!g.street.gadgets.hidden(e,p))}
+  if(level&&!g.dead&&(level<=3||p.vehicle)&&(p.height||0)<1.5&&!p.swim){const reach=p.vehicle?3.4:2.1,still=Math.abs(p.speed)<(p.vehicle?1.2:4.5);if(still&&g.clock-(g.street.lastFight??-9)>1.2)held=g.entities.some(e=>e.active&&e.role==='police'&&e.hp>0&&e.stun<=0&&distance(e,p)<reach&&visibleLine(e,p,g.boxes)&&!g.street.gadgets.hidden(e,p))}
   this.arrest=held?this.arrest+dt/(p.vehicle?2.4:1.7):Math.max(0,this.arrest-dt*1.5);if(this.arrest>=1){this.arrest=0;g.street.busted()}}
  reset(){for(const v of this.cars)if(!v.owned&&v.active)this.recycle(v);for(const e of this.officers)this.stand(e);this.arrest=0;this.timer=2}
 }

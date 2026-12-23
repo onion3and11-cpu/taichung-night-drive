@@ -1,5 +1,6 @@
 import * as T from '../three.module.js';
 import {clamp} from '../core.mjs';
+import {lift} from '../data/west.mjs';
 // Hand-keyed colour script for central Taichung: pale mornings, amber dusk, teal night.
 const K=[
  {t:0,top:'#07121d',mid:'#12273a',low:'#2c3a45',sun:'#9db8d8',si:.55,hs:'#7f9fbd',hg:'#6b5a50',hi:1.25,env:.62,exp:1.42,fog:'#1b2c39',n:1,el:.9,az:-.7},
@@ -38,7 +39,7 @@ export class Atmosphere{
   if(gloom>0){const grey=A.set(k.n>.5?'#22303a':'#9fb0b6').lerp(B.set(k.n>.5?'#1a262e':'#75868e'),rain);for(const c of ['top','mid','low','fog'])k[c].lerp(grey,gloom*(.5+rain*.22));k.si*=1-gloom*(.55+rain*.2)}k.hi*=1-rain*.34*(1-k.n);k.env*=1-rain*.35*(1-k.n);k.exp*=1-rain*.10*(1-k.n);
   if(flash>.02){A.set('#c9dcff');for(const c of ['top','mid','low'])k[c].lerp(A,flash*.55);k.fog.lerp(A,flash*.3);k.hs.lerp(A,flash);k.hi+=flash*3.2}
   const ce=Math.cos(k.el);this.sunDir.set(Math.sin(k.az)*ce,Math.sin(k.el),-Math.cos(k.az)*ce).normalize();m.top.value.copy(k.top);m.mid.value.copy(k.mid);m.low.value.copy(k.low);m.night.value=k.n*(1-gloom);m.dark.value=k.n;m.clock.value=game.clock;m.cover.value=.42+gloom*.3+rain*.23;
-  e.sun.shadow.normalBias=.45;e.sun.shadow.bias=-.0009;e.sun.color.copy(k.sun);e.sun.intensity=k.si;e.sun.position.set(p.x+this.sunDir.x*120,Math.max(20,this.sunDir.y*120),p.z+this.sunDir.z*120);e.sun.target.position.set(p.x,0,p.z);e.hemi.color.copy(k.hs);e.hemi.groundColor.copy(k.hg);e.hemi.intensity=k.hi*(this.pmrem?1:2.1);
+  e.sun.shadow.normalBias=.45;e.sun.shadow.bias=-.0009;e.sun.color.copy(k.sun);e.sun.intensity=k.si;const land=lift(p.x,p.z)+(p.height>6?p.height*.8:0);e.sun.position.set(p.x+this.sunDir.x*120,land+Math.max(20,this.sunDir.y*120),p.z+this.sunDir.z*120);e.sun.target.position.set(p.x,land,p.z);e.hemi.color.copy(k.hs);e.hemi.groundColor.copy(k.hg);e.hemi.intensity=k.hi*(this.pmrem?1:2.1);
   this.scene.background?.copy?.(k.fog);this.scene.fog.color.copy(k.fog);this.scene.fog.density=.0017+rain*.0017;e.rain.visible=false;this.renderer.toneMappingExposure=k.exp;this.night=k.n;
   const a=this.assets,on=k.n;if(a.art){a.art.wind.value=game.clock;a.art.lit.value=.04+on*1.1;a.art.shop.value=.42+on*.95;const u=a.roadMaterial.userData.wet;if(u)u.value=Math.max(this.wetness,on*.22)}a.roadMaterial.color.set(on>.5?'#6f757b':'#7a7a78');a.roadMaterial.roughness=.96;
   a.signMaterial.emissiveIntensity=.06+on*.62;for(const[id,mat]of a.materials)if(id.endsWith('glow')&&mat.emissive)mat.emissiveIntensity=.05+on*1.25;for(const l of e.lights)if(l.intensity)l.intensity=150*on;

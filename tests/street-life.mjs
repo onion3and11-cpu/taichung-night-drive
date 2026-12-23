@@ -1,4 +1,4 @@
-// Streets, side activities, thrown bodies and boarding: everything new in V6.0 that can be checked without a screen.
+// Streets, side activities, thrown bodies and boarding: the V6.0 systems, on the V7.0 map, that can be checked without a screen.
 import assert from 'node:assert/strict';
 import {STREET_CONFIG as CONFIG} from '../dist/data/street.mjs';
 import {createRegionalLayout,regionalGround} from '../dist/world/RegionalWorld.mjs';
@@ -15,9 +15,9 @@ const fresh=(raw=null,seed=11)=>{const g=new CityGame(boxes,raw,seeded(seed),con
 {const open=(p,t='foot',yaw=0)=>fits(p.x,p.z,yaw,t,boxes);
  for(const [k,p]of Object.entries(GIVERS))assert(open(p),'giver '+k);assert(open(GARAGE,'car',Math.PI/2));for(const s of Object.values(SIDE))if(s.at)assert(open(s.at),s.title);
  for(const p of [...DROPS,...CIRCUIT])assert(open(p,'car')||open(p,'car',Math.PI/2),'drop '+p.x+','+p.z);
- for(const m of STORY)for(const s of m.steps){if(s.at)assert(open(s.at),m.id+' '+s.at.x+','+s.at.z);for(const p of s.points||[])assert(open(p,'car')||open(p,'car',Math.PI/2),m.id+' point '+p.x+','+p.z);if(s.t==='car')assert(open(s,'car',s.yaw),m.id+' car')}
+ for(const m of STORY)for(const s of m.steps){if(s.at)assert(open(s.at),m.id+' '+s.at.x+','+s.at.z);for(const p of (s.points||[]).filter(p=>!p.h))assert(open(p,'car')||open(p,'car',Math.PI/2),m.id+' point '+p.x+','+p.z);if(s.t==='car')assert(open(s,'car',s.yaw),m.id+' car')}
  const road=(p)=>CONFIG.roads.find(r=>r[r.axis==='x'?'start':'start']!==undefined&&p[r.axis]>=r.start&&p[r.axis]<=r.end&&Math.abs(p[r.axis==='x'?'z':'x']-r.fixed)<=r.width/2);
- for(const r of RAMPS){const s=Math.sin(r.yaw),c=Math.cos(r.yaw);assert(road(r),r.id+' is on a road');for(let t=-46;t<=52;t+=2)assert(open({x:r.x+s*t,z:r.z+c*t},'car',r.yaw),r.id+' blocked at '+t);for(const n of game0().trafficManager.graph.nodes)if(n.roads.length>1)assert(distance(n,r)>24,r.id+' too close to a junction '+Math.round(distance(n,r)))}
+ for(const r of RAMPS){const s=Math.sin(r.yaw),c=Math.cos(r.yaw);assert(CONFIG.roadTest(r),r.id+' is on a road');for(let t=-46;t<=52;t+=2)assert(open({x:r.x+s*t,z:r.z+c*t},'car',r.yaw),r.id+' blocked at '+t);for(const n of game0().trafficManager.graph.nodes)if(n.roads.length>1)assert(distance(n,r)>24,r.id+' too close to a junction '+Math.round(distance(n,r)))}
  for(const t of TRAPS)assert(road(t)||CONFIG.roads.some(r=>Math.abs(t[r.axis==='x'?'z':'x']-r.fixed)<=r.width/2+4&&t[r.axis]>r.start&&t[r.axis]<r.end),t.id);
  const rows=layout.props.filter(p=>p.parked);assert(rows.length>250,'rows of scooters '+rows.length);
  const backs=[...layout.chunks.values()].flatMap(c=>c.backs||[]);assert(backs.length>2500);const g=game0();for(const n of g.pedestrianManager.nodes)assert(open(n));

@@ -3,9 +3,9 @@ import {distance,clamp,angleDelta,fits} from '../core.mjs';
 // Things to do between jobs: ramps, speed cameras and boxes of sun cakes. Positions are checked by tests/street-life.mjs.
 const ramp=(id,name,x,z,yaw)=>({id,name,x,z,yaw,w:3.1,l:7.2,h:1.55});
 const E=Math.PI/2,N=Math.PI,S=0,W=-Math.PI/2;
-export const RAMPS=[ramp('r1','臺灣大道往西',-200,100,W),ramp('r2','三民路南下',-545,150,S),ramp('r3','五權路北上',-730,-90,N),ramp('r4','二段大跳',-980,100,W),ramp('r5','七期長坡',-1260,100,W),ramp('r6','河南路南下',-1570,20,S),ramp('r7','西屯路往東',-1240,-150,E),ramp('r8','精武路往東',-640,-215,E),ramp('r9','英才路南下',-900,-330,S),ramp('r10','惠來路北上',-1335,-240,N)];
+export const RAMPS=[ramp('r1','臺灣大道往西',-200,100,W),ramp('r2','三民路南下',-545,150,S),ramp('r3','五權路北上',-730,-90,N),ramp('r4','二段大跳',-980,100,W),ramp('r5','七期長坡',-1260,100,W),ramp('r6','河南路南下',-1570,20,S),ramp('r7','西屯路往東',-1240,-150,E),ramp('r8','精武路往東',-640,-215,E),ramp('r9','英才路南下',-900,-330,S),ramp('r10','惠來路北上',-1335,-240,N),ramp('r11','大肚山西坡',-3560,100,W),ramp('r12','臨港路南下',-4330,330,S),ramp('r13','機場跑道',-3180,-600,N),ramp('r14','碼頭跳水',-4676,-152,W)];
 const trap=(id,name,x,z,yaw,limit)=>({id,name,x,z,yaw,limit});
-export const TRAPS=[trap('t1','臺灣大道一段',-420,111.6,W,60),trap('t2','三民路',-553.6,60,S,60),trap('t3','五權路',-738.6,-330,S,60),trap('t4','臺灣大道二段',-820,112.6,W,70),trap('t5','公益路',-1010,219.6,W,60),trap('t6','惠來路',-1345.6,-60,S,70),trap('t7','西屯路',-1000,-140.6,E,70),trap('t8','河南路',-1560.6,-330,N,70)];
+export const TRAPS=[trap('t1','臺灣大道一段',-420,111.6,W,60),trap('t2','三民路',-553.6,60,S,60),trap('t3','五權路',-738.6,-330,S,60),trap('t4','臺灣大道二段',-820,112.6,W,70),trap('t5','公益路',-1010,219.6,W,60),trap('t6','惠來路',-1345.6,-60,S,70),trap('t7','西屯路',-1000,-140.6,E,70),trap('t8','河南路',-1560.6,-330,N,70),trap('t9','臺灣大道下坡',-2420,111.6,E,80),trap('t10','臨港路',-4342,-300,S,80)];
 export const CAKES=30,JUMP_CASH=250,CAKE_CASH=100;
 const kmh=v=>Math.round(Math.abs(v)*3.6);
 // Spread the boxes evenly: each next one is the walkable point farthest from those already chosen.

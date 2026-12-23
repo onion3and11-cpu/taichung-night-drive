@@ -2,7 +2,18 @@
 
 Original browser-based Taichung sandbox, single-player with optional shared play. Buildless ES modules with vendored Three.js 0.170.0. The site is served from `dist/`.
 
-## Version 6.0 — Street life, chase camera, second story part and shared play (current)
+## Version 7.0 — Over the hill to the coast (current)
+
+- Map: `dist/data/west.mjs`, `dist/world/WestLayout.mjs`, `WestRoads.mjs`, `WestPlaces.mjs`. From x -1690 to -5350: Tunghai, Dadu hill, an airfield, Shalu, the harbour, Wuqi fishing harbour and Gaomei. 13 straight and 12 curved roads. The game was about 1.7 km wide; it is now about 5.4 km.
+- Height: the simulation stays on a flat plane. `lift(x,z)` raises only the picture (`dist/world/Lift.mjs` patches the vertex shaders; the same formula exists in JS for the camera, lights and labels). Slopes change speed.
+- `dist/street/Craft.mjs`: helicopters, a light plane, speedboats, swimming, parachute, standing on roofs, cars that sink. `dist/street/Chopper.mjs`: police helicopter from three stars. `Pursuit.mjs`: roadblocks.
+- `dist/street/Business.mjs`: seven properties with income and a bed, shop hold-ups. `dist/street/Garage.mjs`, `dist/ui/GarageUI.mjs`: paint, engine, tyres, armour, nitro.
+- `dist/street/story.mjs`: chapters 15 to 20, hill races, a course of rings in the air.
+- `dist/world/FarCity.mjs`: the city seen from the hill and the air.
+- Map screen: drag and zoom.
+- `node tests/open-sky.mjs`. Story test: `node tests/street-missions.mjs` plays all 20 chapters.
+
+## Version 6.0 — Street life, chase camera, second story part and shared play (previous)
 
 - `dist/player/CameraController.mjs`: low chase and over-the-shoulder camera; distance and lens open up with speed; reverse looks back; portrait screens stand further off.
 - `dist/street/Impact.mjs`, `Systems.mjs`: people are thrown by cars and blasts, land, lie and get up; riders come off bikes above about 40 km/h. `CityGame.boarding` rests the controls while `EntityView.boarding` plays the walk, the door and the seat (only when `game.animate` is set, as `main.mjs` does).

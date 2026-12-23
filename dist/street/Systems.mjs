@@ -1,6 +1,6 @@
 import {distance,fits,clamp,angleDelta,bodiesOverlap,sweepMove,visibleLine} from '../core.mjs';
 import {ITEMS} from '../simulation.mjs';
-import {MODELS,modelOf,trafficModel,paintFor} from './Models.mjs';
+import {MODELS,modelOf,tuned,trafficModel,paintFor} from './Models.mjs';
 import {Pursuit} from './Pursuit.mjs';
 import {Missions} from './Missions.mjs';
 import {GARAGE} from './story.mjs';
@@ -8,6 +8,10 @@ import {Gadgets} from './Gadgets.mjs';
 import {Growth} from './Growth.mjs';
 import {Parked} from './Parked.mjs';
 import {Extras} from './Extras.mjs';
+import {Craft} from './Craft.mjs';
+import {Chopper} from './Chopper.mjs';
+import {Business} from './Business.mjs';
+import {Garage} from './Garage.mjs';
 import {launch,flight,bail,launchPlayer} from './Impact.mjs';
 
 export const DRIVEBY=new Set(['pistol','heavyPistol','revolver','compact','smg','microSmg']);
@@ -15,15 +19,15 @@ const HOME={bike0:{x:23,z:144,yaw:0},car0:{x:49,z:145,yaw:-Math.PI/2}};
 
 // Everything that turns the city into an action sandbox. All collections have a fixed size.
 export class StreetSystems{
- constructor(game,saved){this.game=game;this.lastFight=-10;this.hurtAt=-20;this.drops=Array.from({length:12},()=>({active:false,x:0,z:0,cash:0,life:0}));this.pursuit=new Pursuit(game);this.gadgets=new Gadgets(game);this.growth=new Growth(game,saved?.skills);this.missions=new Missions(game,saved);this.parked=new Parked(game);this.extras=new Extras(game,saved?.extras);this.smoke=0;this.honk=0;this.shake=0;this.skid=0;
+ constructor(game,saved){this.game=game;this.lastFight=-10;this.hurtAt=-20;this.drops=Array.from({length:12},()=>({active:false,x:0,z:0,cash:0,life:0}));this.pursuit=new Pursuit(game);this.gadgets=new Gadgets(game);this.craft=new Craft(game);this.chopper=new Chopper(game);this.business=new Business(game,saved?.business);this.garage=new Garage(game);this.growth=new Growth(game,saved?.skills);this.missions=new Missions(game,saved);this.parked=new Parked(game);this.extras=new Extras(game,saved?.extras);this.smoke=0;this.honk=0;this.shake=0;this.skid=0;
   for(const v of game.vehicles)this.dress(v);
  }
- serialize(){return{...this.missions.serialize(),skills:this.growth.serialize(),extras:this.extras.serialize()}}
+ serialize(){return{...this.missions.serialize(),skills:this.growth.serialize(),extras:this.extras.serialize(),business:this.business.serialize()}}
  dress(v){if(!MODELS[v.model]||MODELS[v.model].type!==v.type)v.model=v.type==='bike'?'scooter':'sedan';if(!v.color)v.color=v.id==='bike0'?'#c2a25e':v.id==='car0'?'#5e8790':paintFor(v.model,this.game.random)}
  // ---- wanted level -------------------------------------------------------------
  setHeat(level,exact=false){const a=this.game.specialActors.alert,p=this.game.player;if(!exact&&a.level>=level)return;a.heat=level?level*30-2:0;a.level=level;a.lastReport=a.lastSeen=this.game.clock;a.lastKnown={x:p.x,z:p.z};this.pursuit.timer=Math.min(this.pursuit.timer,1.2)}
  busted(){const g=this.game,p=g.player;if(g.dead)return;const fine=Math.min(1500,Math.round(p.money*.15)+50);p.money=Math.max(0,p.money-fine);p.armor=0;this.missions.reset('被警方帶走');g.emit('busted','',{fine});g.outcome='busted';g.dead=3;g.reload=0;g.attack=null;p.speed=0}
- afterRescue(){const g=this.game;this.gadgets.reset();this.pursuit.reset();this.hurtAt=g.clock;const v=g.vehicles.find(v=>v.id==='bike0');if(v&&g.player.vehicle!==v.id)this.home(v);g.outcome=null}
+ afterRescue(){const g=this.game;this.gadgets.reset();this.pursuit.reset();this.chopper.reset();this.hurtAt=g.clock;const v=g.vehicles.find(v=>v.id==='bike0');if(v&&g.player.vehicle!==v.id)this.home(v);g.outcome=null}
  home(v){const g=this.game,h=HOME[v.id];if(!h)return false;const spots=[h];for(let r=3;r<18;r+=2.5)for(let i=0;i<10;i++)spots.push({x:h.x+Math.sin(i*.63)*r,z:h.z+Math.cos(i*.63)*r,yaw:h.yaw});const q=spots.find(q=>fits(q.x,q.z,q.yaw,v.type,g.boxes)&&!g.vehicles.some(o=>o!==v&&o.active!==false&&bodiesOverlap(q,v.type,o,o.type,.3))&&!bodiesOverlap(q,v.type,g.player,'foot',.4));if(!q)return false;Object.assign(v,{...q,px:q.x,pz:q.z,speed:0,hp:100,burnt:false,burn:undefined,knock:null,wrecked:false,brokenReported:false,occupied:false,active:true});return true}
  // ---- carjacking ----------------------------------------------------------------
  prepareEntry(){const g=this.game,p=g.player;if(p.vehicle||g.dead)return;const v=g.vehicles.filter(v=>v.active!==false&&!v.burnt&&v.traffic&&!v.owned&&Math.abs(v.speed)<9&&distance(v,p)<4.3).sort((a,b)=>distance(a,p)-distance(b,p))[0];if(!v)return;const parked=g.vehicles.some(o=>o!==v&&o.active!==false&&!o.occupied&&!o.traffic&&!o.burnt&&distance(o,p)<distance(v,p));if(parked)return;v.speed=0;this.jacked=v.wrecked?null:v}
@@ -40,7 +44,7 @@ export class StreetSystems{
  shove(o,nx,nz,speed,spin=0){const m=modelOf(o).mass;o.knock=o.knock||{x:0,z:0,spin:0};o.knock.x+=nx*speed/m;o.knock.z+=nz*speed/m;o.knock.spin=clamp(o.knock.spin+spin,-3,3)}
  // Crashes disable ordinary cars; only gunfire, fire or a chase target can reach zero.
  crashDamage(o,amount){if(o.driver){this.damageVehicle(o,amount);return}if(o.hp<=8)return;this.damageVehicle(o,Math.min(o.hp*modelOf(o).tough-8*modelOf(o).tough,amount));if(o.hp<=8.5&&(o.traffic||o.police))o.wrecked=true}
- damageVehicle(o,amount){if(o.burnt)return;if(o.id===this.game.player.vehicle)amount*=this.growth.dent;o.hp=Math.max(0,o.hp-amount/modelOf(o).tough)}
+ damageVehicle(o,amount){if(o.burnt)return;if(o.id===this.game.player.vehicle)amount*=this.growth.dent;o.hp=Math.max(0,o.hp-amount/tuned(o).tough)}
  contact(v,o,speed,before){const g=this.game,p=g.player;p.x=before.x;p.z=before.z;const d=Math.max(.01,distance(p,o)),nx=(o.x-p.x)/d,nz=(o.z-p.z)/d;
   if(g.vehicleCollision(p,o)){sweepMove(p,-nx*2.4/60,-nz*2.4/60,g.boxes,v.type)}
   const fx=Math.sin(p.yaw)*Math.sign(p.speed||1),fz=Math.cos(p.yaw)*Math.sign(p.speed||1),align=Math.max(0,fx*nx+fz*nz),closing=Math.max(0,speed*align-(Math.sin(o.yaw)*nx+Math.cos(o.yaw)*nz)*o.speed),mv=modelOf(v).mass,mo=modelOf(o).mass;
@@ -64,9 +68,9 @@ export class StreetSystems{
  // ---- fire -----------------------------------------------------------------------
  fire(dt){const g=this.game,c=g.getCombat();this.smoke-=dt;const puff=this.smoke<=0;if(puff)this.smoke=.13;
   for(const v of g.vehicles){if(v.active===false)continue;if(v.burnt){v.speed=0;if(puff&&distance(v,g.player)<90&&(v.ash=(v.ash||0)+.13)<14)c.effect('smoke',{x:v.x,y:1.2,z:v.z},{x:.3,y:2.1,z:.1},1.1);continue}
-   if(v.hp<30&&v.hp>0&&puff&&distance(v,g.player)<90)c.effect('smoke',{x:v.x+Math.sin(v.yaw)*1.5,y:1.1,z:v.z+Math.cos(v.yaw)*1.5},{x:0,y:1.6,z:0},.8);
-   if(v.hp<=0){v.burn=(v.burn??3.6)-dt;if(puff){c.effect('fire',{x:v.x+Math.sin(v.yaw)*(v.type==='car'?1.4:.3),y:1,z:v.z+Math.cos(v.yaw)*(v.type==='car'?1.4:.3)},{x:0,y:1.8,z:0},.5)}if(v.burn<=0)this.explode(v)}}}
- explode(v){if(v.burnt)return;const g=this.game,c=g.getCombat(),p=g.player;v.burnt=true;v.hp=0;v.speed=0;v.ash=0;v.occupied=false;v.crew=0;v.burntAt=g.clock;c.effect('blast',{x:v.x,y:1.1,z:v.z},{x:0,y:1,z:0},.75);for(let i=0;i<5;i++)c.effect('sparks',{x:v.x,y:1.4,z:v.z},{x:(g.random()-.5)*14,y:3+g.random()*4,z:(g.random()-.5)*14},.8);
+   if(v.hp<30&&v.hp>0&&puff&&distance(v,g.player)<90)c.effect('smoke',{x:v.x+Math.sin(v.yaw)*1.5,y:1.1+(v.h||0),z:v.z+Math.cos(v.yaw)*1.5},{x:0,y:1.6,z:0},.8);
+   if(v.hp<=0){v.burn=(v.burn??3.6)-dt;if(v.craft&&(v.loose||v.id===g.player.vehicle)){if(puff)c.effect('fire',{x:v.x,y:1.4+(v.h||0),z:v.z},{x:0,y:1.8,z:0},.5);continue}if(puff){c.effect('fire',{x:v.x+Math.sin(v.yaw)*(v.type==='car'?1.4:.3),y:1+(v.h||0),z:v.z+Math.cos(v.yaw)*(v.type==='car'?1.4:.3)},{x:0,y:1.8,z:0},.5)}if(v.burn<=0)this.explode(v)}}}
+ explode(v){if(v.burnt)return;const g=this.game,c=g.getCombat(),p=g.player;v.burnt=true;v.hp=0;v.speed=0;v.ash=0;v.occupied=false;v.crew=0;v.burntAt=g.clock;const H=v.h||0;c.effect('blast',{x:v.x,y:1.1+H,z:v.z},{x:0,y:1,z:0},.75);for(let i=0;i<5;i++)c.effect('sparks',{x:v.x,y:1.4+H,z:v.z},{x:(g.random()-.5)*14,y:3+g.random()*4,z:(g.random()-.5)*14},.8);
   const d=distance(p,v);if(p.vehicle===v.id){p.vehicle=null;p.inv=0;p.armor=0;g.hurt(999)}else if(d<7.5){p.inv=0;if(p.vehicle)this.damageVehicle(g.activeVehicle(),45*(1-d/9));g.hurt(95*(1-d/8.5));if(!p.vehicle&&!g.dead&&d<6)launchPlayer(g,p.x-v.x,p.z-v.z,10*(1-d/9))}
   for(const e of g.entities)if(e.active&&e.hp>0&&distance(e,v)<7){const k=1-distance(e,v)/9;c.damage(e,190*k,{silent:true});launch(e,e.x-v.x,e.z-v.z,9*k+2,5.5*k+1.5,e.hp>0?2.4:0)}
   for(const o of g.vehicles)if(o!==v&&o.active!==false&&!o.burnt&&distance(o,v)<6.5){const k=Math.max(.1,distance(o,v));if(o.id!==p.vehicle){this.shove(o,(o.x-v.x)/k,(o.z-v.z)/k,7,(g.random()-.5)*2);this.damageVehicle(o,60);if(o.traffic)o.wrecked=true}}
@@ -85,18 +89,19 @@ export class StreetSystems{
   const aim=targets.map(t=>({t,d:distance(t,p),a:Math.abs(angleDelta(yaw,Math.atan2(t.x-p.x,t.z-p.z)))})).filter(o=>o.d<Math.min(60,w.range)&&o.a<.62&&visibleLine(p,o.t,g.boxes)).sort((a,b)=>a.d*(1+a.a*2)-b.d*(1+b.a*2))[0];
   p.ammo--;g.cool=w.cool*1.15;g.stashAmmo();const at=aim?{x:aim.t.x,y:aim.t.kind?1.15:.9,z:aim.t.z}:{x:p.x+Math.sin(yaw)*50,y:1.1,z:p.z+Math.cos(yaw)*50};const sp=aim?.02:.01,dir={x:at.x-origin.x+(g.random()-.5)*sp*(aim?.d||50),y:at.y-origin.y,z:at.z-origin.z+(g.random()-.5)*sp*(aim?.d||50)};const hit=c.trace(origin,dir,w.range,{ignoreVehicle:own});c.effect('trace',{x:origin.x+Math.sin(yaw)*1.2,y:1.3,z:origin.z+Math.cos(yaw)*1.2},hit.point,.2);c.effect('flash',{x:origin.x+Math.sin(yaw)*1.1,y:1.3,z:origin.z+Math.cos(yaw)*1.1},hit.point,.08);if(hit.kind!=='air')c.effect('spark',hit.point,hit.point,.2);
   if(hit.target?.kind)g.damageEntity(hit.target,w.damage,{point:hit.point,direction:dir});else if(hit.target){this.bullet(hit.target,w.damage)}c.alarm(p,34);if(g.witness(p)||g.specialActors.alert.level)g.specialActors.report(9,p);this.lastFight=g.clock;g.emit('shot','',{weapon:p.weapon});return true}
- bullet(v,damage){this.damageVehicle(v,damage*.42);if(v.crew>0)this.game.crime(14,this.game.player)}
+ bullet(v,damage){if(v===this.chopper.v){this.chopper.hit(damage);return}this.damageVehicle(v,damage*.42);if(v.crew>0)this.game.crime(14,this.game.player)}
  horn(){const g=this.game,p=g.player;if(!p.vehicle||this.honk>0)return;this.honk=.5;g.emit('horn','');for(const e of g.pedestrianManager.pool)if(e.active&&e.hp>0&&distance(e,p)<16){e.flee=Math.max(e.flee||0,1.6);e.threat={x:p.x,z:p.z};e.wait=0}}
  drop(e){const s=this.drops.find(d=>!d.active);if(!s||!fits(e.x,e.z,0,'foot',this.game.boxes))return;Object.assign(s,{active:true,x:e.x,z:e.z,cash:20+Math.floor(this.game.random()*9)*10+(e.boss?800:0),life:60})}
- respray(){const g=this.game,p=g.player,v=g.activeVehicle();if(!v||distance(p,GARAGE)>9)return false;if(Math.abs(p.speed)>3)return false;const a=g.specialActors.alert,level=a.level;if(!level&&v.hp>=99)return false;const cost=level?200*level:80;if(level&&g.entities.concat(g.vehicles).some(e=>e.active&&(e.role==='police'&&e.hp>0||e.crew>0)&&distance(e,p)<45&&visibleLine(e,p,g.boxes))){g.emit('toast','警方還看得到你，先離開他們的視線。');return true}if(p.money<cost){g.emit('toast','需要 NT$'+cost+'。');return true}p.money-=cost;v.hp=100;v.brokenReported=false;v.burn=undefined;if(level){v.color=v.model==='taxi'||v.model==='cruiser'?v.color:paintFor('sedan',g.random);g.specialActors.reset()}g.emit('toast',level?'換色完成，警方認不出你了。-NT$'+cost:'修好了。-NT$'+cost);g.emit('save','');return true}
- garagePrompt(){const g=this.game,p=g.player,v=g.activeVehicle();if(!v||distance(p,GARAGE)>9||Math.abs(p.speed)>3)return null;const l=g.specialActors.alert.level;return l?'烤漆換色、解除通緝 · NT$'+200*l:v.hp<99?'修車 · NT$80':null}
+ respray(){const g=this.game,p=g.player,v=g.activeVehicle();if(!v||v.craft||distance(p,GARAGE)>9)return false;if(Math.abs(p.speed)>3)return false;const a=g.specialActors.alert,level=a.level;if(!level&&v.hp>=99)return false;const cost=level?200*level:80;if(level&&g.entities.concat(g.vehicles).some(e=>e.active&&(e.role==='police'&&e.hp>0||e.crew>0)&&distance(e,p)<45&&visibleLine(e,p,g.boxes))){g.emit('toast','警方還看得到你，先離開他們的視線。');return true}if(p.money<cost){g.emit('toast','需要 NT$'+cost+'。');return true}p.money-=cost;v.hp=100;v.brokenReported=false;v.burn=undefined;if(level){v.color=v.model==='taxi'||v.model==='cruiser'?v.color:paintFor('sedan',g.random);g.specialActors.reset()}g.emit('toast',level?'換色完成，警方認不出你了。-NT$'+cost:'修好了。-NT$'+cost);g.emit('save','');return true}
+ garagePrompt(){const g=this.game,p=g.player,v=g.activeVehicle();if(!v||distance(p,GARAGE)>9||Math.abs(p.speed)>3)return null;const l=g.specialActors.alert.level;return v.craft?null:l?'烤漆換色、解除通緝 · NT$'+200*l:v.hp<99?'修車 · NT$80':'改裝、換色'}
  get stamps(){const all=this.game.landmarks.filter(l=>l.city||l.id==='station');return{all,got:all.filter(l=>this.game.player.visited.includes(l.name)).length}}
  stamp(l){const s=this.stamps;if(!l.city&&l.id!=='station')return;if(s.got===s.all.length){this.game.player.money+=3000;this.game.emit('mission-pass','',{title:'走遍臺中',reward:3000,note:s.all.length+' 個城市印記全部到手'})}else this.game.emit('cash','城市印記 '+s.got+' / '+s.all.length+' · +NT$200')}
- prompt(){return this.missions.prompt()||this.garagePrompt()}
- interact(){return(this.game.specialActors.alert.level?this.respray():false)||this.missions.interact()||this.respray()}
+ prompt(){return this.missions.prompt()||this.garagePrompt()||this.business.prompt()}
+ workshop(){const g=this.game,v=this.garage.car();if(!v||Math.abs(g.player.speed)>3||g.specialActors.alert.level)return false;g.emit('garage-menu','');return true}
+ interact(){return(this.game.specialActors.alert.level?this.respray():false)||this.missions.interact()||this.respray()||this.workshop()||this.business.interact()}
  step(dt,input={}){const g=this.game,p=g.player;this.honk=Math.max(0,this.honk-dt);this.shake=Math.max(0,this.shake-dt*1.9);
-  if(g.dead&&!p.vehicle&&!p.fly&&!(p.floor>0)&&!p.laid){p.laid=true;launch(p,-Math.sin(p.yaw),-Math.cos(p.yaw),1.4,1.6,99)}else if(!g.dead)p.laid=false;this.physics(dt);this.fire(dt);this.parked.step(dt);if(!g.dead)this.extras.step(dt);if(g.boarding&&(g.boarding.t+=dt)>g.boarding.dur+.1)g.boarding=null;this.gadgets.step(dt);this.growth.step(dt);if(!g.dead){this.pursuit.step(dt);this.missions.step(dt)}else for(const v of this.pursuit.cars)v.speed=0;
-  const v=g.activeVehicle();if(v&&input.driveby&&g.cool<=0&&g.reload<=0&&!g.dead)this.driveby();this.skid=v&&v.type==='car'&&Math.abs(v.slip||0)>.16&&Math.abs(p.speed)>6?Math.min(1,Math.abs(v.slip)*2):0;
+  if(g.dead&&!p.vehicle&&!p.fly&&!(p.floor>0)&&!p.laid&&!p.roof&&!p.swim&&!p.chute){p.laid=true;launch(p,-Math.sin(p.yaw),-Math.cos(p.yaw),1.4,1.6,99)}else if(!g.dead)p.laid=false;this.physics(dt);this.fire(dt);this.parked.step(dt);if(!g.dead)this.extras.step(dt);if(g.boarding&&(g.boarding.t+=dt)>g.boarding.dur+.1)g.boarding=null;this.gadgets.step(dt);this.growth.step(dt);this.craft.step(dt);if(!g.dead){this.pursuit.step(dt);this.chopper.step(dt);this.business.step(dt);this.missions.step(dt)}else for(const v of this.pursuit.cars)v.speed=0;
+  const v=g.activeVehicle();if(v&&!v.craft&&input.driveby&&g.cool<=0&&g.reload<=0&&!g.dead)this.driveby();this.skid=v&&v.type==='car'&&Math.abs(v.slip||0)>.16&&Math.abs(p.speed)>6?Math.min(1,Math.abs(v.slip)*2):0;
   const rest=this.growth.regen;if(p.hp<rest&&!g.dead&&g.clock-this.hurtAt>9)p.hp=Math.min(rest,p.hp+dt*4);
   for(const d of this.drops){if(!d.active)continue;d.life-=dt;if(d.life<=0)d.active=false;else if(distance(d,p)<(p.vehicle?2.4:1.5)&&!g.dead){d.active=false;p.money+=d.cash;g.emit('cash','+NT$'+d.cash)}}
   if(this.waypoint&&(distance(p,this.waypoint)<11||g.region?.id!=='central')){this.waypoint=null;g.emit('checkpoint','');g.emit('toast','到了。')}this.sweep=(this.sweep||0)-dt;if(this.sweep<=0){this.sweep=1.5;this.recycle()}

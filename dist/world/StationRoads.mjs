@@ -3,13 +3,16 @@ import {Builder} from './Geometry.mjs';
 import {SLICE_ROADS,SLICE_BOUNDS,SLICE_CONFIG} from '../data/stationSlice.mjs';
 import {roadPoint} from '../data/roads.mjs';
 import {buildRoadGraph,signalPhase} from './RoadGraph.mjs';
+import {pathAt} from '../data/west.mjs';
 import {ROAD_Y,roadIntervals,roadMarkings,roadSurfaceCells} from './StreetDesign.mjs';
 
-function surface(cells,y,material){const positions=[],uvs=[];for(const c of cells)for(const [x,z]of [[c.x0,c.z0],[c.x0,c.z1],[c.x1,c.z1],[c.x0,c.z0],[c.x1,c.z1],[c.x1,c.z0]]){positions.push(x,y,z);uvs.push(x/8,z/8)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));g.computeVertexNormals();const mesh=new T.Mesh(g,material);mesh.receiveShadow=true;mesh.userData.ownedGeometry=true;return mesh}
+// On the hill the asphalt needs enough points to follow the slope.
+const fine=cells=>cells.flatMap(c=>{if(c.x0>-2140)return[c];const nx=Math.ceil((c.x1-c.x0)/8),nz=Math.ceil((c.z1-c.z0)/12),out=[];for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)out.push({x0:c.x0+(c.x1-c.x0)*i/nx,x1:c.x0+(c.x1-c.x0)*(i+1)/nx,z0:c.z0+(c.z1-c.z0)*j/nz,z1:c.z0+(c.z1-c.z0)*(j+1)/nz});return out});
+function surface(cells,y,material){cells=fine(cells);const positions=[],uvs=[];for(const c of cells)for(const [x,z]of [[c.x0,c.z0],[c.x0,c.z1],[c.x1,c.z1],[c.x0,c.z0],[c.x1,c.z1],[c.x1,c.z0]]){positions.push(x,y,z);uvs.push(x/8,z/8)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));g.computeVertexNormals();const mesh=new T.Mesh(g,material);mesh.receiveShadow=true;mesh.userData.ownedGeometry=true;return mesh}
 // One builder per 200 m tile. Three.js can then cull each tile, and far tiles are hidden outright.
 class Tiles{constructor(assets){this.assets=assets;this.map=new Map()}at(x,z){const k=Math.floor(x/200)+':'+Math.floor(z/200);let t=this.map.get(k);if(!t)this.map.set(k,t={b:new Builder(this.assets),x:Math.floor(x/200)*200+100,z:Math.floor(z/200)*200+100});return t.b}
  box(x,y,z,w,h,d,...r){// Long centre lines are cut at tile edges.
-  const yaw=r[2]||0;if(!yaw&&(w>200||d>200)){const along=w>d,L=along?w:d,n=Math.ceil(L/100),s=L/n;for(let i=0;i<n;i++){const o=-L/2+s*(i+.5);this.at(along?x+o:x,along?z:z+o).box(along?x+o:x,y,along?z:z+o,along?s:w,h,along?d:s,...r)}return}this.at(x,z).box(x,y,z,w,h,d,...r)}
+  const yaw=r[2]||0;const hill=x-w/2<-2140&&x+w/2>-4000&&!yaw&&(w>12||d>16);if(hill||!yaw&&(w>200||d>200)){const along=w>d,L=along?w:d,n=Math.ceil(L/(hill?9:100)),s=L/n;for(let i=0;i<n;i++){const o=-L/2+s*(i+.5);this.at(along?x+o:x,along?z:z+o).box(along?x+o:x,y,along?z:z+o,along?s:w,h,along?d:s,...r)}return}this.at(x,z).box(x,y,z,w,h,d,...r)}
  cylinder(x,y,z,...r){this.at(x,z).cylinder(x,y,z,...r)}label(t,x,y,z,...r){this.at(x,z).label(t,x,y,z,...r)}
  finish(){const g=new T.Group();this.tiles=[...this.map.values()].map(t=>{const o=t.b.finish();g.add(o);return{o,x:t.x,z:t.z}});return g}}
 // The nearest crossings carry the full signal model; farther ones keep a plain box with the same lamps.
@@ -24,7 +27,7 @@ export function buildStationRoads(assets,config=SLICE_CONFIG){const roads=config
  for(const p of design.reflectors){b.box(p.x,ROAD_Y+.012,p.z,.13,.024,.17,'#b29c67');b.box(p.x,ROAD_Y+.026,p.z,.085,.003,.09,'#e3d4a4','glow')}
  for(const r of roads)for(const [a,end]of roadIntervals(r,0,roads))for(let t=a;t<end-.1;t+=2){const length=Math.min(1.96,end-t),mid=t+length/2;for(const side of [-1,1]){
   const p=roadPoint(r,mid);p[r.axis==='x'?'z':'x']+=side*(r.width/2+.12);
-  const crossing=design.crosswalks.some(c=>c.road===r.id&&Math.abs(c.t-mid)<2);const height=crossing?.055:.14;
+  if(r.west&&pathAt(p.x,p.z,.6))continue;const crossing=design.crosswalks.some(c=>c.road===r.id&&Math.abs(c.t-mid)<2);const height=crossing?.055:.14;
   b.box(p.x,height/2,p.z,r.axis==='x'?length:.24,height,r.axis==='z'?length:.24,'#c2bba8','stone');
   if(!crossing&&Math.floor(t/4)%2===0)b.box(p.x,height+.002,p.z,r.axis==='x'?length:.24,.004,r.axis==='z'?length:.24,'#a95b47');
   if(Math.floor(t)%12<2){const q=roadPoint(r,mid);q[r.axis==='x'?'z':'x']+=side*(r.width/2-.32);b.box(q.x,ROAD_Y+.001,q.z,r.axis==='x'?.72:.42,.002,r.axis==='z'?.72:.42,'#263738');for(let k=-.25;k<.3;k+=.1){const v={...q};v[r.axis]+=k;b.box(v.x,ROAD_Y+.005,v.z,r.axis==='x'?.035:.36,.006,r.axis==='z'?.035:.36,'#768177')}}
@@ -35,8 +38,8 @@ export function buildStationRoads(assets,config=SLICE_CONFIG){const roads=config
    b.label(h.name,x,4.95,z,4.6,s<0?0:Math.PI,.85);b.label(v.name,x,4.05,z,3.8,s<0?0:Math.PI,.7);
   }
  }
- const bounds=config.bounds||SLICE_BOUNDS;for(const x of [bounds.minX+1,bounds.maxX-1])b.box(x,1.1,(bounds.minZ+bounds.maxZ)/2,.7,2.2,bounds.maxZ-bounds.minZ,'#858b7e','brick');for(const z of [bounds.minZ+1,bounds.maxZ-1])b.box((bounds.minX+bounds.maxX)/2,1.1,z,bounds.maxX-bounds.minX-2,2.2,.7,'#858b7e','brick');
- for(const r of roads)for(const t of [r.start+1,r.end-1]){if(roads.some(other=>other!==r&&other.axis!==r.axis&&Math.abs(other.fixed-t)<3&&r.fixed>=other.start&&r.fixed<=other.end))continue;const p=roadPoint(r,t);b.box(p.x,.5,p.z,r.axis==='x'?.6:r.width,1,r.axis==='z'?.6:r.width,'#b99b73');for(let across=-r.width/2+1;across<r.width/2;across+=2){const q={...p};q[r.axis==='x'?'z':'x']+=across;b.box(q.x,.75,q.z,r.axis==='x'?.65:1,.15,r.axis==='z'?.65:1,'#d7caaa','glow')}b.label('路段暫停開放',p.x,1.65,p.z,7,0,.8);}
+ const bounds=config.cityBounds||config.bounds||SLICE_BOUNDS;for(const x of config.cityBounds?[bounds.maxX-1]:[bounds.minX+1,bounds.maxX-1])b.box(x,1.1,(bounds.minZ+bounds.maxZ)/2,.7,2.2,bounds.maxZ-bounds.minZ,'#858b7e','brick');for(const z of [bounds.minZ+1,bounds.maxZ-1])b.box((bounds.minX+bounds.maxX)/2,1.1,z,bounds.maxX-bounds.minX-2,2.2,.7,'#858b7e','brick');
+ for(const r of roads)for(const t of [r.start+1,r.end-1]){if(roads.some(other=>other!==r&&other.axis!==r.axis&&Math.abs(other.fixed-t)<3&&r.fixed>=other.start&&r.fixed<=other.end)||(config.paths||[]).some(q=>[q.points[0],q.points.at(-1)].some(k=>Math.abs(k[r.axis]-t)<3&&k[r.axis==='x'?'z':'x']===r.fixed))||roads.some(o=>o!==r&&o.axis===r.axis&&o.fixed===r.fixed&&(Math.abs(o.start-t)<3||Math.abs(o.end-t)<3)))continue;const p=roadPoint(r,t);b.box(p.x,.5,p.z,r.axis==='x'?.6:r.width,1,r.axis==='z'?.6:r.width,'#b99b73');for(let across=-r.width/2+1;across<r.width/2;across+=2){const q={...p};q[r.axis==='x'?'z':'x']+=across;b.box(q.x,.75,q.z,r.axis==='x'?.65:1,.15,r.axis==='z'?.65:1,'#d7caaa','glow')}b.label('路段暫停開放',p.x,1.65,p.z,7,0,.8);}
  group.add(b.finish());const signals=[];for(const axis of ['x','z']){const red=signalBuilders[axis].red.finish(),green=signalBuilders[axis].green.finish();group.add(red,green);signals.push({axis,red,green})}
  const models=assets.art?new SignalModels(assets,corners):null;if(models)group.add(models.group);
  return{group,graph,design,update(time,p,view=420){if(p&&models)models.update(p);if(p&&b.tiles)for(const t of b.tiles)t.o.visible=Math.hypot(t.x-p.x,t.z-p.z)<view+140;for(const s of signals){const green=signalPhase(s.axis,time);s.red.visible=!green;s.green.visible=green}}};

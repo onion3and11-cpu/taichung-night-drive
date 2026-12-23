@@ -13,8 +13,10 @@ import {fillBlocks} from './Backstreets.mjs';
 import {buildStationRoads} from './StationRoads.mjs';
 import {buildRoadGraph} from './RoadGraph.mjs';
 import {groundHeight} from './StreetDesign.mjs';
+import {westGround} from './WestLayout.mjs';
+import {buildWestRoads} from './WestRoads.mjs';
 
-export function regionalGround(x,z,roads,boxes){const r=regionAt(x,z);if(r?.plaza&&Math.abs(x-r.plaza.x)<=r.plaza.w/2&&Math.abs(z-r.plaza.z)<=r.plaza.d/2)return .05;const h=groundHeight(x,z,roads,boxes);if(h<0&&r?.id==='central')for(const l of CITY_LANDMARKS){const y=lotSurface(l,x,z);if(y!==null)return y}return h}
+export function regionalGround(x,z,roads,boxes){const r=regionAt(x,z);if(r?.plaza&&Math.abs(x-r.plaza.x)<=r.plaza.w/2&&Math.abs(z-r.plaza.z)<=r.plaza.d/2)return .05;const h=groundHeight(x,z,roads,boxes);if(h<0&&x<-1900){const w=westGround(x,z);if(w!==null)return w}if(h<0&&r?.id==='central')for(const l of CITY_LANDMARKS){const y=lotSurface(l,x,z);if(y!==null)return y}return h}
 export function createRegionalLayout(){const layout=createStationLayout(DISTRICT_CONFIG),{buildings,props,boxes,chunks,shops}=layout;
  const add=(type,p)=>{const cx=Math.floor(p.x/64),cz=Math.floor(p.z/64),id=cx+':'+cz;if(!chunks.has(id))chunks.set(id,{id,x:cx*64+32,z:cz*64+32,buildings:[],props:[]});(chunks.get(id)[type]||(chunks.get(id)[type]=[])).push(p)};
  for(const region of REGIONAL_DISTRICTS){const {bounds,roads,offset,plaza}=region,reserved=[plaza,{x:offset+162,z:123,w:80,d:85}],local=[];
@@ -50,6 +52,6 @@ export function createRegionalLayout(){const layout=createStationLayout(DISTRICT
   for(const dx of [-81,81])boxes.push({x:x+dx,z:35,w:.6,d:16,h:1.05,camera:true,layer:'boundary'});
  }
  for(const s of TRANSIT_STATIONS)boxes.push(...metroParts(s).map(b=>({...b,y:(b.y||0)+.05,layer:b.layer==='metro'?'rail':b.layer})));
- Object.defineProperty(boxes,'regions',{value:REGIONS.map(r=>r.bounds)});return layout;
+ Object.defineProperty(boxes,'regions',{value:REGIONS.flatMap(r=>r.areas||[r.bounds])});Object.defineProperty(boxes,'extents',{value:REGIONS.map(r=>r.bounds)});return layout;
 }
-export function buildRegionalRoads(assets){const group=new T.Group(),parts=REGIONS.map(r=>{const part=buildStationRoads(assets,r);group.add(part.group);return{...part,id:r.id}}),graph=buildRoadGraph(REGIONS.flatMap(r=>r.roads));return{group,graph,design:{marks:parts.flatMap(r=>r.design.marks)},update(time,p,view){const id=regionAt(p?.x??23,p?.z??144)?.id;for(const r of parts){r.group.visible=r.id===id;if(r.group.visible)r.update(time,p,view)}},parts};}
+export function buildRegionalRoads(assets){const group=new T.Group(),parts=REGIONS.map(r=>{const part=buildStationRoads(assets,r);group.add(part.group);return{...part,id:r.id}}),graph=buildRoadGraph(REGIONS.flatMap(r=>r.roads),REGIONS.flatMap(r=>r.paths||[])),west=buildWestRoads(assets);group.add(west.group);return{group,graph,west,design:{marks:parts.flatMap(r=>r.design.marks)},update(time,p,view){const id=regionAt(p?.x??23,p?.z??144)?.id;for(const r of parts){r.group.visible=r.id===id;if(r.group.visible)r.update(time,p,view)}west.update(time,p,view,id==='central')},parts};}

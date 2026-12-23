@@ -16,8 +16,8 @@ export class MobileUI{
  set(id,label,show){const n=$(id);if(this.labels[id]!==label){this.labels[id]=label;n.textContent=label}n.classList.toggle('hidden',!show)}
  update(dt,mode){if(mode!=='mobile')return;this.timer-=dt;if(this.timer>0)return;this.timer=.1;const g=this.game,p=g.player,v=g.activeVehicle();
   // Only offer what the player can do from this exact spot.
-  const near=!v&&!g.dead&&g.vehicles.find(o=>o.active!==false&&!o.burnt&&!o.occupied&&Math.abs(o.speed)<9&&distance(o,p)<4.1&&footPathClear(p,o,g.boxes));
-  this.set('mobileVehicle',v?'下車':near?.traffic&&!near.wrecked?'攔下這台車':'上車',v?Math.abs(p.speed)<1.5&&!g.dead:!!near);
+  const craft=g.street?.craft,ship=!v&&!g.dead?craft?.near():null,near=!v&&!g.dead&&(ship||g.vehicles.find(o=>o.active!==false&&!o.burnt&&!o.occupied&&Math.abs(o.speed)<9&&distance(o,p)<4.1&&footPathClear(p,o,g.boxes)));
+  const high=v?.craft&&v.model!=='boat'&&(v.h||0)-craft.floor(v,(v.h||0)+.5,1)>3;this.set('mobileVehicle',v?v.model==='boat'?'下船':high?'跳傘':v.craft?'離開':'下車':ship?ship.model==='boat'?'上船':'登機':near?.traffic&&!near.wrecked?'攔下這台車':'上車',v?!g.dead&&(v.craft||Math.abs(p.speed)<1.5):!!near);this.set('mobileJump',p.chute==='free'?'開傘':p.swim?'游泳中':'跳',p.chute!=='open'&&!p.swim);
   const prompt=$('prompt').classList.contains('hidden')?'':$('prompt').textContent.replace(/^(點互動|E)[\s　]*/,'');this.set('mobileInteract',prompt,!!prompt&&!g.dead);
   const item=ITEMS[p.weapon],gun=item.kind==='gun',text=item.name+'|'+(g.reload>0?'換彈中':gun?p.ammo+' / '+p.reserve:item.kind==='melee'?'近戰':item.kind==='tool'?'':g.inventory[p.weapon].count+' 件');if(text!==this.weapon){this.weapon=text;const[a,b]=text.split('|');$('mobileWeapon').innerHTML=icon(p.weapon,64)+'<b>'+a+'</b><small>'+b+'</small>'}
   $('mobileReload').classList.toggle('hidden',!gun);$('mobileAim').classList.toggle('hidden',!['gun','melee'].includes(item.kind));$('mobileUse').classList.toggle('low',gun&&p.ammo===0)}

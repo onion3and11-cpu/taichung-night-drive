@@ -1,4 +1,5 @@
 import * as T from '../three.module.js';
+import {LIFT_GLSL} from '../world/Lift.mjs';
 // Compact HDR pipeline: contact shading, bloom, filmic tone and a restrained print-like grade.
 const vs='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const pass=(fs,uniforms)=>new T.ShaderMaterial({vertexShader:vs,fragmentShader:'varying vec2 u;\n'+fs,uniforms,depthTest:false,depthWrite:false,toneMapped:false});
@@ -12,10 +13,10 @@ export class Post{
   this.down=pass('uniform sampler2D t;uniform vec2 px;void main(){vec3 c=texture2D(t,u).rgb*.25;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,i==0||i==2?-1.:1.);c+=texture2D(t,u+o*px*1.4).rgb*.1875;}gl_FragColor=vec4(c,1.);}',{t:v(),px:{value:new T.Vector2()}});
   this.up=pass('uniform sampler2D t,base;uniform vec2 px;void main(){vec3 c=vec3(0.);for(int i=0;i<8;i++){float a=float(i)*.7854;c+=texture2D(t,u+vec2(cos(a),sin(a))*px*1.5).rgb;}gl_FragColor=vec4(texture2D(base,u).rgb+c*.125*.82,1.);}',{t:v(),base:v(),px:{value:new T.Vector2()}});
   // Wet ground mirrors what is already on the screen: signs, lamps, cars and sky. Anything outside the picture falls back to the sky colour.
-  this.wet=pass(`uniform sampler2D t,depth;uniform vec2 px;uniform vec4 lens;uniform mat4 iv;uniform vec3 skyLow,skyMid;uniform float wet,rain,time,steps;
+  this.wet=pass(LIFT_GLSL+`uniform sampler2D t,depth;uniform vec2 px;uniform vec4 lens;uniform mat4 iv;uniform vec3 skyLow,skyMid;uniform float wet,rain,time,steps;
    float z(vec2 p){float d=texture2D(depth,p).x*2.-1.;return 2.*lens.x*lens.y/(lens.y+lens.x-d*(lens.y-lens.x));}vec3 P(vec2 p){float k=z(p);return vec3((p*2.-1.)*lens.zw*k,-k);}
    float h(vec2 p){return fract(sin(dot(p,vec2(12.98,78.23)))*43758.5);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-   void main(){gl_FragColor=vec4(0.);vec3 p=P(u);if(-p.z>150.)return;vec3 a=P(u+vec2(px.x,0.))-p,b=p-P(u-vec2(px.x,0.)),c=P(u+vec2(0.,px.y))-p,d=p-P(u-vec2(0.,px.y));vec3 g=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));mat3 R=mat3(iv);vec3 w=(iv*vec4(p,1.)).xyz;if((R*g).y<.9||w.y>.42)return;
+   void main(){gl_FragColor=vec4(0.);if(texture2D(t,u).a<.5)return;vec3 p=P(u);if(-p.z>150.)return;vec3 a=P(u+vec2(px.x,0.))-p,b=p-P(u-vec2(px.x,0.)),c=P(u+vec2(0.,px.y))-p,d=p-P(u-vec2(0.,px.y));vec3 g=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));mat3 R=mat3(iv);vec3 w=(iv*vec4(p,1.)).xyz;w.y-=landLift(w.xz);if((R*g).y<.9||w.y>.42)return;
     float pool=smoothstep(.42,.66,n2(w.xz*.23)*.6+n2(w.xz*.71+9.)*.3+n2(w.xz*2.3)*.1),j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))),near=smoothstep(45.,6.,-p.z);
     vec2 r=(vec2(n2(w.xz*5.+time*2.3),n2(w.xz*5.+31.-time*2.))-.5)*(.012+rain*.055)*near+(vec2(n2(w.xz*1.7),n2(w.xz*1.7+11.))-.5)*.022*(1.-pool*.8);vec3 n=normalize(vec3(r.x,1.,r.y))*R,v=normalize(p);n=normalize(n+v*(j-.5)*mix(.05,.014,pool));vec3 q=reflect(v,n);if((R*q).y<.01)return;
     float s=.18+(-p.z)*.01,len=s*(.4+j),grow=steps>20.?1.185:1.31,last=0.,hit=0.;vec2 e=u;vec3 col=vec3(0.);

@@ -41,7 +41,7 @@ export class SpecialActors{
   }
  }
  report(amount,at,force=false){const g=this.game;if(!force&&!g.entities.some(e=>e.active&&e.hp>0&&e.role!=='team'&&distance(e,at)<85&&(e.role==='police'||visibleLine(e,at,g.boxes))))return;
-  const a=this.alert,old=a.level;if(g.street){if(g.street.missions.quiet&&amount<=12&&!force&&!a.level)return;amount*=.62}a.heat=clamp(a.heat+amount,0,g.config.street?150:90);a.level=g.config.street&&a.heat<13?0:Math.ceil(a.heat/30);a.lastReport=g.clock;a.lastKnown={x:at.x,z:at.z};if(a.level!==old)g.emit('toast',!a.level?'':a.level===1?'有人報警，巡邏車正在過來。':'警方追捕：'+a.level+' 級警戒');
+  const a=this.alert,old=a.level;if(g.street){const quiet=g.street.missions.quiet&&!force;if(quiet&&amount<=30&&!a.level)return;amount*=.62;if(quiet)amount=clamp(75-a.heat,0,amount)}a.heat=clamp(a.heat+amount,0,g.config.street?150:90);a.level=g.config.street&&a.heat<13?0:Math.ceil(a.heat/30);a.lastReport=g.clock;a.lastKnown={x:at.x,z:at.z};if(a.level!==old)g.emit('toast',!a.level?'':a.level===1?'有人報警，巡邏車正在過來。':'警方追捕：'+a.level+' 級警戒');
  }
  onHurt(e){if(e.role==='guard')e.flee=8;if(this.game.street)this.game.street.lastFight=this.game.clock;if(e.role==='team'){e.aggro=Math.max(e.aggro,18);if(e.mission)for(const o of this.game.street.missions.crew)if(o.active&&o.hp>0)o.aggro=999;e.lastSeen={x:this.game.player.x,z:this.game.player.z};return}this.report(e.role==='police'?65:34,this.game.player,e.role==='police')}
  reset(){Object.assign(this.alert,{heat:0,level:0,lastReport:-100,lastSeen:-100,lastKnown:null});for(const e of this.pool){e.aggro=0;e.windup=0;e.path=[];e.repath=0;e.cool=2;e.state=e.hp?'PATROL':'DOWN'}}
