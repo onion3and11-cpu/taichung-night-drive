@@ -15,7 +15,7 @@ export const LINES=RAIL_SPECS.map(L=>{const half={hsr:96,tra:80,metro:58}[L.car]
  for(const s of stops)for(let i=Math.max(0,s.at-Math.floor(half/BAY)+1);i<=Math.min(m-1,s.at+Math.floor(half/BAY)-1);i++){if(s.dir==='x')P[i].z=s.z;else P[i].x=s.x}
  for(let i=0;i<m;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(m-1,i+1)];P[i].yaw=Math.atan2(b.x-a.x,b.z-a.z)}
  // Under the ground between two underground stops, with ramps either side.
- const y=new Float64Array(m).fill(LEVEL),deep=new Uint8Array(m);stops.forEach((s,i)=>{if(!s.under)return;const nx=stops[i+1],pv=stops[i-1],to=nx?.under?nx.at:s.at+Math.ceil(half/BAY),from=pv?.under?pv.at:s.at-Math.ceil(half/BAY);for(let k=Math.max(0,from);k<=Math.min(m-1,to);k++)deep[k]=1});
+ const y=new Float64Array(m).fill(LEVEL),deep=new Uint8Array(m);stops.forEach((s,i)=>{if(!s.under)return;const nx=stops[i+1],pv=stops[i-1],to=nx?.under?nx.at:s.at+Math.ceil(half/BAY),from=pv?.under?pv.at:s.at-Math.ceil(half/BAY)-(s.early||0);for(let k=Math.max(0,from);k<=Math.min(m-1,to);k++)deep[k]=1});
  for(let i=0;i<m;i++)y[i]=deep[i]?DEEP:LEVEL;for(let pass=0;pass<2;pass++)for(let q=0;q<m;q++){const i=pass?m-1-q:q,j=pass?i+1:i-1;if(j<0||j>=m||deep[i])continue;y[i]=Math.min(y[i],y[j]+.95)}
  const cum=[0];for(let i=1;i<m;i++)cum.push(cum[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].z-P[i-1].z));P.forEach((p,i)=>{p.y=y[i];p.s=cum[i]});
  return{...L,points:P,length:cum[m-1],stops:stops.map((s,order)=>({id:L.id+'-'+s.id,key:s.id,name:s.name,line:L.id,order,s:cum[s.at],x:P[s.at].x,z:P[s.at].z,yaw:P[s.at].yaw,dir:s.dir,under:!!s.under,town:s.town||'taichung',y:y[s.at]}))}});
