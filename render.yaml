@@ -11,6 +11,9 @@ services:
     envVars:
       - key: TRUST_PROXY
         value: "1"
+      # Lets the GitHub Pages copy of the game use this server, so the large files do not count against this plan.
+      - key: ALLOW_ORIGIN
+        value: https://onion3and11-cpu.github.io
     # disk:
     #   name: night-data
     #   mountPath: /data

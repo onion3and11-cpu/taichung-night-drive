@@ -6,9 +6,11 @@ import {paintFor} from './Models.mjs';
 const MODELS=['sedan','sedan','coupe','van','sedan','taxi','sedan','coupe'];
 const hash=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s)};
 export class Parked{
- constructor(game){this.game=game;this.timer=0;this.first=true;const roads=game.config.roads||[];
+ constructor(game){this.game=game;this.timer=0;this.first=true;const roads=game.config.home?.roads||game.config.roads||[];
   this.slots=roadMarkings(roads).parking.filter(p=>hash(p.x,p.z)<.72&&fits(p.x,p.z,p.yaw,'car',game.boxes)&&(!game.config.regionAt||game.config.regionAt(p.x,p.z)));
+  this.areas=[];
   this.pool=Array.from({length:14},(_,i)=>{const id='park'+i,old=game.vehicles.find(v=>v.id===id);if(old)return Object.assign(old,{parked:true});const v={id,type:'car',x:-1000,z:-1000,yaw:0,speed:0,hp:100,owned:false,traffic:false,active:false,occupied:false,impact:0,parked:true};game.vehicles.push(v);return v})}
+ addSlots(list){this.slots.push(...list.filter(p=>hash(p.x,p.z)<.6&&fits(p.x,p.z,p.yaw,'car',this.game.boxes)))}
  stow(v){Object.assign(v,{active:false,x:-1000,z:-1000,speed:0,hp:100,owned:false,occupied:false,burnt:false,burn:undefined,wrecked:false,knock:null,slip:0,slot:null,brokenReported:false,alarm:0})}
  step(dt){const g=this.game,p=g.player;for(const v of this.pool)if(v.alarm>0){v.alarm-=dt;v.beep=(v.beep||0)-dt;if(v.beep<=0){v.beep=.55;if(distance(v,p)<70)g.emit('car-alarm','',{distance:distance(v,p)})}}
   this.timer-=dt;if(this.timer>0)return;this.timer=.9;const limit=(g.config.parked||[4,7,10])[g.quality],view=v=>g.pedestrianManager.inView(v);

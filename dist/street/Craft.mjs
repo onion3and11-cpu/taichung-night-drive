@@ -1,5 +1,5 @@
 import {distance,clamp,fits,sweepMove,angleDelta} from '../core.mjs';
-import {waterAt} from '../data/west.mjs';
+import {waterAt,lift} from '../data/west.mjs';
 import {MODELS} from './Models.mjs';
 
 // Things that leave the street: a helicopter, a light plane, speedboats, a parachute, swimming, and standing on a roof.
@@ -10,6 +10,12 @@ export const CRAFT=[
  {id:'plane0',model:'plane',color:'#e8b23a',x:-3188,z:-450,yaw:Math.PI},
  {id:'boat0',model:'boat',color:'#efe9da',x:-4722,z:-198.2,yaw:W},{id:'boat1',model:'boat',color:'#c8402f',x:-4768,z:-222.2,yaw:W},{id:'boat2',model:'boat',color:'#2f6b57',x:-4880,z:-1035.6,yaw:W}
 ];
+// First water in a direction, a boat's length from the shore.
+const berth=(x,z,dx,dz,max=900)=>{for(let t=0;t<max;t+=4)if(waterAt(x+dx*t,z+dz*t)&&waterAt(x+dx*(t+14),z+dz*(t+14)))return{x:x+dx*(t+9),z:z+dz*(t+9),yaw:Math.atan2(dx,dz)};return null};
+const tie=(id,color,...q)=>{const b=berth(...q);return b?[{id,model:'boat',color,...b}]:[]};
+CRAFT.push({id:'heli2',model:'heli',color:'#f1ede2',x:6960,z:-7700,yaw:0},{id:'heli3',model:'heli',color:'#3f6f9d',x:7260,z:2020,yaw:0},{id:'heli4',model:'heli',color:'#d9a441',x:3560,z:10620,yaw:0},{id:'heli5',model:'heli',color:'#c8402f',x:-3190,z:12165,yaw:Math.PI},{id:'heli6',model:'heli',color:'#2f7f6b',x:1090,z:5462,yaw:0},{id:'heli7',model:'heli',color:'#f1ede2',x:-9060,z:4876,yaw:Math.PI},
+ {id:'plane1',model:'plane',color:'#3f6f9d',x:4030,z:-7300,yaw:-W},{id:'plane2',model:'plane',color:'#c8402f',x:-9230,z:5250,yaw:-W},
+ ...tie('boat3','#e8b23a',8466,-7700,0,-1),...tie('boat4','#efe9da',1500,3020,0,-1),...tie('boat5','#2f6b57',960,16390,0,1),...tie('boat6','#c8402f',-3480,12000,-1,0),...tie('boat7','#efe9da',-4210,9250,-1,0),...tie('boat8','#3f6f9d',-9060,5140,0,1),...tie('boat9','#d9a441',6350,11390,0,1),...tie('boat10','#efe9da',7560,2280,1,0),...tie('boat11','#2f6b57',5920,-8000,-1,0),...tie('boat12','#c8402f',3760,10900,1,0));
 export const CEILING=190;
 export class Craft{
  constructor(game){this.game=game;this.list=CRAFT.map(c=>{const v={id:c.id,type:'car',craft:true,home:c,x:c.x,z:c.z,yaw:c.yaw,px:c.x,pz:c.z,pyaw:c.yaw,model:c.model,color:c.color,speed:0,hp:100,owned:false,gift:true,traffic:false,active:true,occupied:false,impact:0,h:0};game.vehicles.push(v);return v});this.warned=0}
@@ -17,12 +23,16 @@ export class Craft{
  get mine(){const v=this.game.activeVehicle();return v?.craft?v:null}
  // While the player is up high, anything lower than their feet is not in the way. People and cars on the street keep the usual rules.
  free(on){const b=this.game.boxes,p=this.game.player;b.swim=on;b.level=on&&p.height>1.3?p.height:0}
+ // Room above the ground: more over the sea than over a summit, but always enough to clear a town.
+ top(p){return Math.max(CEILING*.5,430-Math.max(0,lift(p.x,p.z)))}
+ // Flying keeps its height above the sea, so the ground can come up to meet it.
+ level(h0,crash){const p=this.game.player,d=lift(p.x,p.z)-h0;if(!d||p.height<2.5)return;p.height-=d;if(p.height<1){p.height=1;crash?.()}}
  boxes(x,z,r){const b=this.game.boxes;return b.query?b.query(x,z,r):b}
  // Highest thing to stand on under a point, not above `height`.
  floor(q,height=q.height||0,r=.3){let top=0;if(height<1)return 0;for(const b of this.boxes(q.x,q.z,r)){if(b.layer==='arcade-floor'||b.layer==='rail'||b.layer==='column'||b.layer==='boundary'||b.layer==='prop'||b.w<1&&b.d<1)continue;if(Math.abs(q.x-b.x)>b.w/2+r||Math.abs(q.z-b.z)>b.d/2+r)continue;const t=(b.y||0)+b.h;if(t>top&&t<=height+.45)top=t}return top}
  // Does a body between two heights touch anything solid here?
  hits(x,z,r,h0,h1){for(const b of this.boxes(x,z,r)){if(b.layer==='arcade-floor')continue;if(b.solid===false&&b.layer!=='ceiling')continue;if(Math.abs(x-b.x)>b.w/2+r||Math.abs(z-b.z)>b.d/2+r)continue;const y=b.y||0;if(y+b.h>h0+.3&&y<h1)return b}return null}
- inside(x,z){const a=this.game.boxes.regions;return!a||a.some(b=>x>=b.minX+3&&x<=b.maxX-3&&z>=b.minZ+3&&z<=b.maxZ-3)}
+ inside(x,z){const e=this.game.boxes.bounds;if(e&&(x<e.minX+60||x>e.maxX-60||z<e.minZ+60||z>e.maxZ-60))return false;const a=this.game.boxes.regions;return!a||a.some(b=>x>=b.minX+3&&x<=b.maxX-3&&z>=b.minZ+3&&z<=b.maxZ-3)}
  near(){const p=this.game.player;if(p.vehicle||this.game.dead)return null;return this.list.filter(v=>v.active&&!v.occupied&&!v.burnt&&!v.loose&&Math.abs((v.h||0)-(p.height||0))<2&&distance(v,p)<(v.model==='boat'?4.4:4.8)).sort((a,b)=>distance(a,p)-distance(b,p))[0]||null}
  enter(v){const g=this.game,p=g.player;if(!v)return false;Object.assign(v,{occupied:true,rotor:v.rotor||0,vx:0,vz:0,vy:0,throttle:0,pitch:0,steer:0,slip:0,knock:null});Object.assign(p,{vehicle:v.id,x:v.x,z:v.z,yaw:v.yaw,px:v.x,pz:v.z,pyaw:v.yaw,speed:0,height:v.h||0,ph:v.h||0,vy:0,fly:null,floor:0,tilt:0,chute:null,swim:false,roof:false});g.getCombat().clear();g.attack=null;g.reload=0;g.emit('board','',{model:v.model});return true}
  // Step out on something solid, slide into the water, or jump and use the parachute.
@@ -34,12 +44,12 @@ export class Craft{
  release(v){const p=this.game.player;Object.assign(v,{x:p.x,z:p.z,yaw:p.yaw,h:p.height,speed:0,occupied:false});p.vehicle=null;this.game.getCombat().clear()}
  // ---- driving ------------------------------------------------------------------
  takes(v){return!!v?.craft}
- drive(v,dt,input){const g=this.game,p=g.player,kind=this.kind(v),clean=x=>clamp(Number.isFinite(x)?x:0,-1,1),stick=input.stick&&kind!=='boat'?input.stick:null,turn=clean(stick?stick.t:input.turn),fwd=clean(stick?stick.f:input.forward),up=clean((input.up?1:0)-(input.down?1:0));const speed=kind==='boat'?this.boat(v,dt,fwd,turn,input):kind==='wing'?this.plane(v,dt,fwd,turn,up):this.heli(v,dt,fwd,turn,up);v.h=p.height;v.vy=v.vy||0;p.vy=0;g.syncVehicle();return speed}
+ drive(v,dt,input){const g=this.game,p=g.player,kind=this.kind(v),clean=x=>clamp(Number.isFinite(x)?x:0,-1,1),stick=input.stick&&kind!=='boat'?input.stick:null,turn=clean(stick?stick.t:input.turn),fwd=clean(stick?stick.f:input.forward),up=clean((input.up?1:0)-(input.down?1:0));const h0=lift(p.x,p.z),speed=kind==='boat'?this.boat(v,dt,fwd,turn,input):kind==='wing'?this.plane(v,dt,fwd,turn,up):this.heli(v,dt,fwd,turn,up);if(kind!=='boat'&&p.vehicle===v.id)this.level(h0,()=>{if(kind==='wing'&&Math.abs(speed)>14&&!waterAt(p.x,p.z)&&lift(p.x+Math.sin(p.yaw)*8,p.z+Math.cos(p.yaw)*8)-lift(p.x,p.z)>2.4){v.hp=0;g.street.explode(v)}else if(Math.abs(p.speed)>12){this.bump(v,8);p.speed*=.6;p.height=2}});v.h=p.height;v.vy=v.vy||0;p.vy=0;g.syncVehicle();return speed}
  // Horizontal move with walls, other craft and the edge of the map.
  slide(v,dx,dz,r,tall){const g=this.game,p=g.player,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.8));for(let i=0;i<n;i++){const x=p.x+dx/n,z=p.z+dz/n;if(!this.inside(x,z)){if(g.clock-this.warned>6){this.warned=g.clock;g.emit('toast','再過去就離開臺中了。')}return'edge'}if(this.hits(x,z,r,p.height,p.height+tall))return'wall';if(g.vehicles.some(o=>o!==v&&o.active!==false&&Math.abs((o.h||0)-p.height)<2.4&&Math.hypot(o.x-x,o.z-z)<r+1.4&&Math.hypot(o.x-x,o.z-z)<distance(o,p)))return'wall';p.x=x;p.z=z}return null}
  bump(v,speed){const g=this.game,p=g.player;if(speed<3)return;v.hp=Math.max(0,v.hp-speed*speed*.16);g.street.impactFx(p.x,p.z,speed);g.street.shake=Math.min(1,speed/14);g.emit('crash','',{power:speed})}
  heli(v,dt,fwd,turn,up){const g=this.game,p=g.player,m=MODELS.heli,floor=this.floor(p,p.height,1.1),dead=v.hp<=0;v.rotor=clamp((v.rotor||0)+(dead?-dt*.12:dt/1.7),0,1);const air=p.height>floor+.06,ready=v.rotor>.92;
-  const want=dead?-15:!ready?Math.min(0,-2):up*(up>0?11:10);v.vy=(v.vy||0)+clamp(want-(v.vy||0),-15*dt,11*dt);if(p.height>CEILING-12&&v.vy>0)v.vy*=clamp((CEILING-p.height)/12,0,1);
+  const want=dead?-15:!ready?Math.min(0,-2):up*(up>0?11:10);v.vy=(v.vy||0)+clamp(want-(v.vy||0),-15*dt,11*dt);if(p.height>this.top(p)-12&&v.vy>0)v.vy*=clamp((this.top(p)-p.height)/12,0,1);
   let next=p.height+v.vy*dt;if(next<=floor){if(v.vy<-6.5)this.bump(v,-v.vy*1.25);if(v.vy<-1.2)g.emit('land','',{power:-v.vy});next=floor;v.vy=0}if(next>p.height&&this.hits(p.x,p.z,1.3,p.height+3,next+3.4)){next=p.height;v.vy=0}p.height=Math.max(0,next);
   v.steer=(v.steer||0)+(turn-(v.steer||0))*(1-Math.exp(-dt*5));p.turnRate=air?-v.steer*1.35:0;if(dead&&air)p.turnRate=4.6;p.yaw=angleDelta(0,p.yaw+p.turnRate*dt);
   const sp=air&&ready&&!dead?fwd*(fwd>0?m.max:m.max*.35):0,tx=Math.sin(p.yaw)*sp,tz=Math.cos(p.yaw)*sp,ax=tx-(v.vx||0),az=tz-(v.vz||0),L=Math.hypot(ax,az)||1,rate=(fwd?m.accel:air?6.5:22)*dt,k=Math.min(1,rate/L);v.vx=(v.vx||0)+ax*k;v.vz=(v.vz||0)+az*k;const s=Math.hypot(v.vx,v.vz);
@@ -48,7 +58,7 @@ export class Craft{
   if(dead&&p.height<=floor+.05||dead&&v.rotor<=0)g.street.explode(v);v.lean=(v.lean||0)+(clamp(p.speed/m.max,-.4,1)*.30+(sp-p.speed)/m.max*.10-(v.lean||0))*(1-Math.exp(-dt*3));return Math.min(s,3)}
  plane(v,dt,fwd,turn,up){const g=this.game,p=g.player,m=MODELS.plane,floor=this.floor(p,p.height,1),air=p.height>floor+.08,dead=v.hp<=0;v.rotor=clamp((v.rotor||0)+dt/1.2,0,1);v.throttle=clamp((v.throttle||0)+fwd*dt*.55,0,1);if(dead)v.throttle=0;
   const brake=!air&&fwd<0&&v.throttle<=0?14:0,target=v.throttle*m.max;p.speed+=clamp(target-p.speed,-(2.6+brake)*dt,m.accel*dt);v.pitch=(v.pitch||0)+((air||p.speed>21?up*.46:Math.min(0,up)*.0)-(v.pitch||0))*(1-Math.exp(-dt*2.1));if(air)p.speed-=Math.sin(v.pitch)*8.5*dt;p.speed=clamp(p.speed,0,m.max*1.12);
-  v.steer=(v.steer||0)+(turn-(v.steer||0))*(1-Math.exp(-dt*2.6));p.turnRate=-v.steer*(air?.62:clamp(p.speed/7,0,1)*.8);p.yaw=angleDelta(0,p.yaw+p.turnRate*dt);const stall=p.speed<20;v.stall=air&&stall;let vy=air?p.speed*Math.sin(v.pitch)-(stall?(20-p.speed)*.9:0)-(dead?9:0):p.speed>23&&v.pitch>.08?2.2:0;if(p.height>CEILING-20)vy*=vy>0?clamp((CEILING-p.height)/20,0,1):1;v.vy=(v.vy||0)+(vy-(v.vy||0))*(1-Math.exp(-dt*3));
+  v.steer=(v.steer||0)+(turn-(v.steer||0))*(1-Math.exp(-dt*2.6));p.turnRate=-v.steer*(air?.62:clamp(p.speed/7,0,1)*.8);p.yaw=angleDelta(0,p.yaw+p.turnRate*dt);const stall=p.speed<20;v.stall=air&&stall;let vy=air?p.speed*Math.sin(v.pitch)-(stall?(20-p.speed)*.9:0)-(dead?9:0):p.speed>23&&v.pitch>.08?2.2:0;if(p.height>this.top(p)-20)vy*=vy>0?clamp((this.top(p)-p.height)/20,0,1):1;v.vy=(v.vy||0)+(vy-(v.vy||0))*(1-Math.exp(-dt*3));
   let next=p.height+v.vy*dt;const under=this.floor(p,Math.max(p.height,next),1);if(next<=under){if(air){if(v.vy<-6.5||Math.abs(v.steer)>.75&&p.speed>16||waterAt(p.x,p.z))v.hp=0;else if(v.vy<-1)g.emit('land','',{power:-v.vy})}next=under;v.vy=0;if(v.pitch<0)v.pitch=0;if(dead||v.hp<=0){p.height=under;g.street.explode(v);return p.speed}}p.height=Math.max(0,next);
   const dx=Math.sin(p.yaw)*p.speed*Math.cos(v.pitch)*dt,dz=Math.cos(p.yaw)*p.speed*Math.cos(v.pitch)*dt,hit=p.speed>.02&&this.slide(v,dx,dz,1.9,2.2);if(hit==='wall'){if(p.speed>13){v.hp=0;g.street.explode(v);return p.speed}this.bump(v,p.speed);p.speed*=-.2}else if(hit){p.yaw=angleDelta(0,p.yaw+2.4*dt);v.pitch=Math.max(v.pitch,0)}
   if(waterAt(p.x,p.z)&&p.height<.2)v.hp=Math.max(0,v.hp-dt*50);v.lean=v.steer;return p.speed}
@@ -58,10 +68,10 @@ export class Craft{
   if(!this.inside(x,z)){p.speed*=.9;if(g.clock-this.warned>6){this.warned=g.clock;g.emit('toast','外海浪太大，回頭吧。')}}else if(ok(x,z,p.yaw)&&!g.vehicles.some(o=>o!==v&&o.active!==false&&Math.hypot(o.x-x,o.z-z)<3.6&&Math.hypot(o.x-x,o.z-z)<distance(o,p))){p.x=x;p.z=z}else{if(Math.abs(s)>6)this.bump(v,Math.abs(s)*.55);p.speed*=-.3}
   p.height=0;v.vy=0;if(dead){v.sunk=(v.sunk||0)+dt;if(v.sunk>2.4){this.release(v);v.burnt=true;v.burntAt=g.clock;g.hurt(20)}}v.lean=v.steer;return Math.abs(s)}
  // ---- on foot, but not on the ground --------------------------------------------
- fall(dt,input){const g=this.game,p=g.player,floor=this.floor(p,p.height+.05,.22);if(!p.chute&&!p.roof&&p.height<1.5&&floor<=0)return false;if(p.roof&&p.height<=floor+.05&&!(p.vy>0)){p.height=floor;p.vy=0;if(floor<=.01)p.roof=false;return true}
+ fall(dt,input){const g=this.game,p=g.player,h0=lift(p.x,p.z),floor=this.floor(p,p.height+.05,.22);if(!p.chute&&!p.roof&&p.height<1.5&&floor<=0)return false;if(p.roof&&p.height<=floor+.05&&!(p.vy>0)){p.height=floor;p.vy=0;if(floor<=.01)p.roof=false;return true}
   if(p.chute==='free'){if((input.brake&&p.vy<-3)||p.height-floor<24&&p.vy<-4){p.chute='open';g.emit('chute','')}}
   const open=p.chute==='open';p.vy=open?p.vy+(-(input.aim||input.sprint?7.5:4.1)-p.vy)*(1-Math.exp(-dt*3.2)):Math.max(-46,p.vy-14*dt);if(p.chute){const yaw=p.yaw,sp=open?7.4:4,k=1-Math.exp(-dt*(open?1.6:.5));p.airX=(p.airX||0)+(Math.sin(yaw)*sp-(p.airX||0))*k;p.airZ=(p.airZ||0)+(Math.cos(yaw)*sp-(p.airZ||0))*k;for(const[x,z]of[[p.airX*dt,0],[0,p.airZ*dt]])if(!this.hits(p.x+x,p.z+z,.45,p.height,p.height+1.8)&&this.inside(p.x+x,p.z+z)){p.x+=x;p.z+=z}else if(x)p.airX*=-.2;else p.airZ*=-.2}
-  const to=p.height+p.vy*dt,land=this.floor(p,p.height+.05,.22);if(to<=land){const v=-p.vy,wet=land<=0&&waterAt(p.x,p.z),was=p.chute;p.height=land;p.vy=0;p.roof=land>1;p.chute=null;p.airX=p.airZ=0;g.emit(wet?'splash':'land','',{power:v});if(was)g.emit('touchdown','',{x:p.x,z:p.z,h:land});if(v>12&&!wet){p.inv=0;g.hurt((v-10)*(v>25?9:4.5))}}else p.height=to;return true}
+  if(p.chute)this.level(h0);const to=p.height+p.vy*dt,land=this.floor(p,p.height+.05,.22);if(to<=land){const v=-p.vy,wet=land<=0&&waterAt(p.x,p.z),was=p.chute;p.height=land;p.vy=0;p.roof=land>1;p.chute=null;p.airX=p.airZ=0;g.emit(wet?'splash':'land','',{power:v});if(was)g.emit('touchdown','',{x:p.x,z:p.z,h:land});if(v>12&&!wet){p.inv=0;g.hurt((v-10)*(v>25?9:4.5))}}else p.height=to;return true}
  // ---- every step ------------------------------------------------------------------
  step(dt){const g=this.game,p=g.player,v=g.activeVehicle(),wet=waterAt(p.x,p.z)&&(p.height||0)<.35;const swim=!v&&wet&&!g.dead;if(swim&&!p.swim){g.emit('splash','',{power:4});g.getCombat().clear()}p.swim=swim;
   // An ordinary car or scooter that leaves the quay goes down in a couple of seconds.

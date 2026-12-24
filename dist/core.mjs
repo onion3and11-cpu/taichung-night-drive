@@ -8,7 +8,7 @@ export const PLACES=[
 {name:'逢甲夜市',x:310,z:16,kind:'nightmarket',food:'珍珠奶茶',desc:'燈火亮起，夜市才正要開始。'}];
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export function blocked(x,z,boxes,r=.7){const bounds=boxes.bounds||{minX:-34,minZ:-34,maxX:394,maxZ:394};if(!Number.isFinite(x)||!Number.isFinite(z)||x<bounds.minX+r||z<bounds.minZ+r||x>bounds.maxX-r||z>bounds.maxZ-r)return true;if(boxes.regions&&!boxes.regions.some(b=>x>=b.minX+r&&x<=b.maxX-r&&z>=b.minZ+r&&z<=b.maxZ-r))return true;if(boxes.water&&!boxes.swim&&x<-4690&&boxes.water(x,z))return true;const nearby=boxes.query?boxes.query(x,z,r):boxes,level=boxes.level||0;for(const b of nearby)if(b.solid!==false&&!(level&&(b.y||0)+b.h<=level+.35)&&x>b.x-b.w/2-r&&x<b.x+b.w/2+r&&z>b.z-b.d/2-r&&z<b.z+b.d/2+r)return true;return false}
+export function blocked(x,z,boxes,r=.7){const bounds=boxes.bounds||{minX:-34,minZ:-34,maxX:394,maxZ:394};if(!Number.isFinite(x)||!Number.isFinite(z)||x<bounds.minX+r||z<bounds.minZ+r||x>bounds.maxX-r||z>bounds.maxZ-r)return true;if(boxes.regions&&!boxes.regions.some(b=>x>=b.minX+r&&x<=b.maxX-r&&z>=b.minZ+r&&z<=b.maxZ-r))return true;if(boxes.water&&!boxes.swim&&boxes.water(x,z))return true;const nearby=boxes.query?boxes.query(x,z,r):boxes,level=boxes.level||0;for(const b of nearby)if(b.solid!==false&&!(level&&(b.y||0)+b.h<=level+.35)&&x>b.x-b.w/2-r&&x<b.x+b.w/2+r&&z>b.z-b.d/2-r&&z<b.z+b.d/2+r)return true;return false}
 export function move(o,dx,dz,boxes,r=.7){const ox=o.x,oz=o.z,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.2));for(let i=0;i<n;i++){if(!blocked(o.x+dx/n,o.z,boxes,r))o.x+=dx/n;if(!blocked(o.x,o.z+dz/n,boxes,r))o.z+=dz/n;}return Math.hypot(o.x-ox,o.z-oz)}
 export function clearLine(a,b,boxes){return visibleLine(a,b,boxes)}
 export function nearestNode(p){let best=0,d=Infinity;ROADS.forEach((x,i)=>ROADS.forEach((z,j)=>{const v=Math.hypot(x-p.x,z-p.z);if(v<d){d=v;best=i*5+j}}));return best}
@@ -29,13 +29,15 @@ export function segmentHitsBox(a,b,box,r=0){
 export function segmentCandidates(a,b,boxes,padding=0){return boxes.line?boxes.line(a,b,padding):boxes.query?boxes.query((a.x+b.x)/2,(a.z+b.z)/2,Math.max(Math.abs(b.x-a.x),Math.abs(b.z-a.z))/2+padding):boxes}
 export function visibleLine(a,b,obstacles){for(const o of segmentCandidates(a,b,obstacles,.04))if(o.sight!==false&&segmentHitsBox(a,b,o,.04))return false;return true}
 export const actorRadius=e=>Math.max(.43,.43*(e?.bodyWidth||1),.34*(e?.bodyDepth||1));
+// `radius` of a vehicle is its half length when it is longer than a car (bus, refuse truck).
 export function samplesAt(x,z,yaw,type='foot',radius=.43){
+ if(type==='car'&&radius>1.6){const n=Math.ceil(radius/1.5);return Array.from({length:n*2+1},(_,i)=>{const t=(i-n)*radius/n;return{x:x+Math.sin(yaw)*t,z:z+Math.cos(yaw)*t,r:1.12}})}
  const half=type==='car'?1.35:type==='bike'?.55:0,r=type==='car'?.98:type==='bike'?.46:radius;
  return (half?[-half,0,half]:[0]).map(t=>({x:x+Math.sin(yaw)*t,z:z+Math.cos(yaw)*t,r}));
 }
 const HALF={car:1.35,bike:.55},ROUND={car:.98,bike:.46};
-export function bodiesOverlap(a,aType,b,bType,padding=0){if(Math.abs((a.h??a.height??0)-(b.h??b.height??0))>2.6)return false;const ha=HALF[aType]||0,hb=HALF[bType]||0,r=(ROUND[aType]||actorRadius(a))+(ROUND[bType]||actorRadius(b))+padding,dx=a.x-b.x,dz=a.z-b.z,far=r+ha+hb;if(!(dx*dx+dz*dz<=far*far))return false;
- const as=Math.sin(a.yaw||0)*ha,ac=Math.cos(a.yaw||0)*ha,bs=Math.sin(b.yaw||0)*hb,bc=Math.cos(b.yaw||0)*hb,r2=r*r;for(let i=ha?-1:0;i<=(ha?1:0);i++)for(let j=hb?-1:0;j<=(hb?1:0);j++){const x=dx+as*i-bs*j,z=dz+ac*i-bc*j;if(x*x+z*z<r2)return true}return false}
+export function bodiesOverlap(a,aType,b,bType,padding=0){if(Math.abs((a.h??a.height??0)-(b.h??b.height??0))>2.6)return false;const ha=a.long||HALF[aType]||0,hb=b.long||HALF[bType]||0,r=(ROUND[aType]||actorRadius(a))+(ROUND[bType]||actorRadius(b))+padding,dx=a.x-b.x,dz=a.z-b.z,far=r+ha+hb;if(!(dx*dx+dz*dz<=far*far))return false;
+ const as=Math.sin(a.yaw||0)*ha,ac=Math.cos(a.yaw||0)*ha,bs=Math.sin(b.yaw||0)*hb,bc=Math.cos(b.yaw||0)*hb,r2=r*r,na=a.long?1/3:1,nb=b.long?1/3:1;for(let i=ha?-1:0;i<=(ha?1.01:0);i+=na)for(let j=hb?-1:0;j<=(hb?1.01:0);j+=nb){const x=dx+as*i-bs*j,z=dz+ac*i-bc*j;if(x*x+z*z<r2)return true}return false}
 export function footPathClear(a,b,boxes,r=actorRadius(a)){if(!fits(b.x,b.z,0,'foot',boxes,r))return false;for(const o of segmentCandidates(a,b,boxes,r))if(o.solid!==false&&segmentHitsBox(a,b,o,r))return false;return true}
 export function safeVehicleExit(player,vehicle,vehicles,boxes,actors=[]){
  const candidates=[],sideDistance=vehicle.type==='car'?1.7:1.1;
@@ -44,7 +46,7 @@ export function safeVehicleExit(player,vehicle,vehicles,boxes,actors=[]){
  return candidates.find(q=>footPathClear(player,q,boxes)&&!vehicles.some(v=>v.active!==false&&bodiesOverlap(q,'foot',v,v.type,.06))&&!actors.some(e=>e.active!==false&&e.hp>0&&bodiesOverlap(q,'foot',e,'foot',.08)));
 }
 export function fits(x,z,yaw,type,obstacles,radius=.43){if(type==='foot')return !blocked(x,z,obstacles,radius);return samplesAt(x,z,yaw,type,radius).every(p=>!blocked(p.x,p.z,obstacles,p.r))}
-export function sweepMove(o,dx,dz,obstacles,type='foot',radius=actorRadius(o)){
+export function sweepMove(o,dx,dz,obstacles,type='foot',radius=o?.long||actorRadius(o)){
  const count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.2)),ox=o.x,oz=o.z;let collision=false;
  for(let i=0;i<count;i++){
   if(fits(o.x+dx/count,o.z+dz/count,o.yaw||0,type,obstacles,radius)){o.x+=dx/count;o.z+=dz/count}

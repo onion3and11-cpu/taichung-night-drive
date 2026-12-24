@@ -2,7 +2,8 @@ import {ROAD_GRAPH,signalPhase} from '../world/RoadGraph.mjs';
 import {zoneAt} from '../data/zones.mjs';
 import {TRAFFIC} from '../data/traffic.mjs';
 import {distance,clamp,angleDelta,fits} from '../core.mjs';
-import {trafficModel,paintFor} from '../street/Models.mjs';
+import {trafficModel,paintFor,MODELS} from '../street/Models.mjs';
+import {islandReady} from '../art/Taiwan.mjs';
 
 function quadratic(a,b,c,t){const u=1-t;return{x:u*u*a.x+2*u*t*b.x+t*t*c.x,z:u*u*a.z+2*u*t*b.z+t*t*c.z}}
 export class TrafficManager{
@@ -10,7 +11,7 @@ export class TrafficManager{
  setPopulation(limit,dt){this.populationTimer-=dt;if(this.populationTimer>0)return;this.populationTimer=1;const player=this.game.player;
   for(const v of this.pool){if(v.owned||v.occupied)continue;if(v.active&&distance(v,player)>TRAFFIC.recycleDistance){v.active=false;this.release(v);v.x=v.z=-1000;v.speed=0}}
   let count=this.pool.filter(v=>v.active&&!v.owned).length;
-  for(const v of this.pool){if(count>=limit)break;if(v.active||v.owned)continue;const candidates=this.graph.lanes.filter(l=>{if(this.closedLoop&&(this.graph.nodes[l.from].out.length<2||this.graph.nodes[l.to].out.length<2))return false;const mid={x:(l.start.x+l.end.x)/2,z:(l.start.z+l.end.z)/2},d=distance(mid,player);return d>TRAFFIC.safeSpawnDistance&&d<230&&this.random()<(this.game.zoneAt(mid.x,mid.z).trafficDensity??.65)});if(!candidates.length)break;const lane=candidates[Math.floor(this.random()*candidates.length)],t=.15+this.random()*.55,p={x:lane.start.x+(lane.end.x-lane.start.x)*t,z:lane.start.z+(lane.end.z-lane.start.z)*t};if(this.game.vehicles.some(o=>o!==v&&o.active!==false&&distance(p,o)<12))continue;Object.assign(v,{...p,yaw:lane.yaw,speed:0,lane:lane.id,progress:t*lane.length,state:'drive',active:true,hp:100,blocked:0,turn:null});if(this.game.config?.street){v.model=trafficModel(v.type,this.random,v.x<-2200);v.color=paintFor(v.model,this.random);v.wrecked=v.burnt=false;v.burn=undefined;v.px=v.x;v.pz=v.z}count++;}
+  for(const v of this.pool){if(count>=limit)break;if(v.active||v.owned)continue;const candidates=(this.graph.lanesNear?.(player,235)||this.graph.lanes).filter(l=>{if(this.closedLoop&&(this.graph.nodes[l.from].out.length<2||this.graph.nodes[l.to].out.length<2))return false;const mid={x:(l.start.x+l.end.x)/2,z:(l.start.z+l.end.z)/2},d=distance(mid,player);return d>TRAFFIC.safeSpawnDistance&&d<230&&this.random()<(this.game.zoneAt(mid.x,mid.z).trafficDensity??.65)});if(!candidates.length)break;const lane=candidates[Math.floor(this.random()*candidates.length)],t=.15+this.random()*.55,p={x:lane.start.x+(lane.end.x-lane.start.x)*t,z:lane.start.z+(lane.end.z-lane.start.z)*t};if(this.game.vehicles.some(o=>o!==v&&o.active!==false&&distance(p,o)<12))continue;Object.assign(v,{...p,yaw:lane.yaw,speed:0,lane:lane.id,progress:t*lane.length,state:'drive',active:true,hp:100,blocked:0,turn:null});if(this.game.config?.street){v.model=trafficModel(v.type,this.random,this.game.zoneAt(v.x,v.z).wild||v.x<-2200&&v.x>-5400&&Math.abs(v.z)<1200,islandReady());if(lane.road.freeway&&v.model==='bicycle')v.model='scooter';v.long=MODELS[v.model].long;v.color=paintFor(v.model,this.random);v.wrecked=v.burnt=false;v.burn=undefined;v.px=v.x;v.pz=v.z}count++;}
   if(count>limit)for(const v of [...this.pool].sort((a,b)=>distance(b,player)-distance(a,player))){if(count<=limit)break;if(v.active&&!v.owned&&distance(v,player)>80){v.active=false;this.release(v);v.x=v.z=-1000;count--}}
  }
  release(v){for(const [id,owner]of this.reservations)if(owner===v.id)this.reservations.delete(id)}
@@ -18,10 +19,10 @@ export class TrafficManager{
  step(dt){const p=this.game.player,game=this.game;
   for(const v of this.pool){v.impact=Math.max(0,(v.impact||0)-dt);if(v.owned||v.occupied){this.release(v);continue}if(!v.active||v.hp<=0||v.wrecked){this.release(v);v.speed=0;continue;}
    const lane=this.graph.lanes[v.lane];if(!lane)continue;const far=distance(v,p)>170;v.elapsed=(v.elapsed||0)+dt;if(far&&v.elapsed<.09)continue;const step=Math.min(v.elapsed,.1);v.elapsed=0;
-   let speed=(lane.road.speed||26)/3.6*(game.config?.street?1.35:1);const remaining=lane.length-v.progress;
+   let speed=(lane.road.speed||26)/3.6*(game.config?.street?1.35:1)*(v.long?.85:1);if(v.model==='bicycle')speed=Math.min(speed,5.2);const remaining=lane.length-v.progress;
    const free=this.graph.nodes[lane.to].signal===false;if(v.state==='drive'&&remaining<20&&lane.next===undefined){const green=free||signalPhase(lane.road.axis,game.clock),busy=this.reservations.has(lane.to)&&this.reservations.get(lane.to)!==v.id;if(!green||busy)speed=Math.min(speed,Math.sqrt(Math.max(0,remaining-.8)*2*TRAFFIC.braking));}
    const forward={x:Math.sin(v.yaw),z:Math.cos(v.yaw)};const obstacles=game.vehicles.filter(o=>o!==v&&o.active!==false&&!(o.h>2.5)).concat(!p.vehicle?[p]:[],game.entities.filter(e=>e.active!==false&&e.hp>0&&e.state==='CROSS_ROAD'));
-   let gap=Infinity;for(const o of obstacles){const dx=o.x-v.x,dz=o.z-v.z,along=dx*forward.x+dz*forward.z,side=Math.abs(dx*forward.z-dz*forward.x);if(along>0&&side<2.4)gap=Math.min(gap,along)}speed=Math.min(speed,Math.sqrt(Math.max(0,gap-TRAFFIC.minGap)*2*TRAFFIC.braking));
+   let gap=Infinity;for(const o of obstacles){const dx=o.x-v.x,dz=o.z-v.z,along=dx*forward.x+dz*forward.z,side=Math.abs(dx*forward.z-dz*forward.x);if(along>0&&side<2.4)gap=Math.min(gap,along-(o.long?o.long-1.2:0)-(v.long?v.long-1.2:0))}speed=Math.min(speed,Math.sqrt(Math.max(0,gap-TRAFFIC.minGap)*2*TRAFFIC.braking));
    v.speed=Math.max(0,v.speed+clamp(speed-v.speed,-TRAFFIC.braking*step,TRAFFIC.acceleration*step));if(gap<TRAFFIC.minGap+.2)v.speed=0;
    const before={x:v.x,z:v.z,yaw:v.yaw,lane:v.lane,progress:v.progress,state:v.state,turn:v.turn?{...v.turn}:null};
    if(v.state==='turn'){

@@ -1,0 +1,14 @@
+import {rise} from '../data/land.mjs';
+// Sounds that belong to places: trains, the sea, and the refuse truck that plays Beethoven down every street in the country.
+const TUNE=[[659,1],[622,1],[659,1],[622,1],[659,1],[494,1],[587,1],[523,1],[440,3],[262,1],[330,1],[440,1],[494,3],[330,1],[415,1],[494,1],[523,3],[330,1]];
+export class WorldSound{
+ constructor(audio){this.audio=audio;this.note=0;this.next=0;this.click=0;this.sea=0;this.seaTimer=0}
+ make(a){const loop=(type,f,q)=>{const n=a.createBufferSource(),b=a.createBiquadFilter(),g=a.createGain();n.buffer=this.audio.noise.buffer;n.loop=true;b.type=type;b.frequency.value=f;if(b.Q)b.Q.value=q;g.gain.value=0;n.connect(b).connect(g).connect(this.audio.master);n.start();return{b,g,n}};this.rumble=loop('lowpass',160,.7);this.wheel=loop('bandpass',900,1.1);this.wave=loop('lowpass',620,.4);this.a=a}
+ tone(f,len,level,wave='triangle',at=0){const a=this.a,t=a.currentTime+at,o=a.createOscillator(),g=a.createGain();o.type=wave;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(level,t+.012);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(this.audio.master);o.onended=()=>{o.disconnect();g.disconnect()};o.start(t);o.stop(t+len+.03)}
+ event(type){if(!this.audio.enabled||!this.a)return;if(type==='train-chime'){for(const[i,f]of[784,659,523].entries())this.tone(f,.42,1.1,'sine',i*.24)}else if(type==='lantern')for(const[i,f]of[392,523,659].entries())this.tone(f,.9,.35,'sine',i*.16)}
+ update(game,rail,paused,dt){const A=this.audio,a=A.context;if(!a||!A.noise?.buffer||typeof a.createBiquadFilter!=='function')return;if(!this.rumble){try{this.make(a)}catch{return}}const t=a.currentTime,on=A.enabled&&!paused,p=game.player,m=game.metro?.motion,set=(g,v)=>g.gain.setTargetAtTime(on?v:0,t,.12);
+  const v=m?.v||0,near=m?0:Math.max(0,1-Math.max(0,(rail?.nearest??999)-12)/150)**2;set(this.rumble.g,m?.25+Math.min(1.8,v*.045):near*3.2);set(this.wheel.g,m?Math.min(.55,v*.012):near*1.0);this.wheel.b.frequency.setTargetAtTime(500+v*16,t,.2);
+  if(on&&m&&v>2){this.click-=v*dt;if(this.click<=0){this.click=20.5;this.tone(95,.05,.5,'square');this.tone(88,.05,.4,'square',Math.min(.2,2.3/v))}}
+  this.seaTimer-=dt;if(this.seaTimer<=0){this.seaTimer=.7;let d=9;for(const[r,k]of[[0,0],[40,1],[90,2],[160,3]])for(let i=0;i<6&&d>k;i++)if(rise(p.x+Math.cos(i*1.047)*r,p.z+Math.sin(i*1.047)*r)<-1)d=k;this.sea=d<4?1-d/4:0}set(this.wave.g,this.sea*(1.3+.9*Math.sin(t*.55)));
+  const truck=on&&!m&&game.vehicles.reduce((b,v)=>{if(v.model!=='garbage'||v.active===false||v.burnt)return b;const d=v.id===p.vehicle?4:Math.hypot(v.x-p.x,v.z-p.z);return d<b?d:b},95);if(truck&&truck<95&&t>=this.next){const[f,n]=TUNE[this.note++%TUNE.length];this.next=t+n*.21;this.tone(f*2,.26+n*.12,.95*(1-truck/95)**1.4,'triangle');this.tone(f*4,.18,.25*(1-truck/95)**1.4,'sine')}}
+}

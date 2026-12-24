@@ -1,3 +1,4 @@
+import {stand,islandReady} from '../art/Taiwan.mjs';
 import * as T from '../three.module.js';
 import {Builder,tree,parkLamp} from './Geometry.mjs';
 import {worldSurface} from '../art/Surfaces.mjs';
@@ -10,10 +11,10 @@ const BOX=['#a8483a','#2f5f7a','#c98a35','#3f7a63','#8b8f8c','#d8d3c4'],HULLS=['
 let lawn=null;const lawnMaterial=a=>{if(lawn)return lawn;lawn=new T.MeshStandardMaterial({color:'#6b7d42',roughness:.96});worldSurface(lawn,a.art.maps.plaster,{scale:.4,bump:.012,grime:0});const f=lawn.onBeforeCompile;lawn.onBeforeCompile=s=>{f(s);s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>','#include <opaque_fragment>\n gl_FragColor.a=.3;')};lawn.customProgramCacheKey=()=>'lawn';return lawn};
 const own=(b,g,m,x,y,z,yaw=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.y=yaw;o.castShadow=o.receiveShadow=true;o.userData.ownedGeometry=true;b.group.add(o);return o};
 export function buildWild(b,o,level){const x=o.x,z=o.z;
- if(o.kind==='tree'){if(level<2&&b.assets.art)artTree(b,x,z,o.s,'#64785e',Math.max(1,level),o.k);else if(level<2)tree(b,x,z,o.s,'#64785e',1);else{b.part('trunk',x,2*o.s,z,.34,4*o.s,.34,'#6f6250','cloth');b.part('leafB',x,4.7*o.s,z,5.6*o.s,4.2*o.s,5.6*o.s,'#64803f','leaf',o.s*7)}return}
+ if(o.k==='pine'){if(islandReady())stand(b,'pine',x,0,z,o.s*7,o.s);return}if(o.kind==='tree'){if(level<2&&b.assets.art)artTree(b,x,z,o.s,'#64785e',Math.max(1,level),o.k);else if(level<2)tree(b,x,z,o.s,'#64785e',1);else{b.part('trunk',x,2*o.s,z,.34,4*o.s,.34,'#6f6250','cloth');b.part('leafB',x,4.7*o.s,z,5.6*o.s,4.2*o.s,5.6*o.s,'#64803f','leaf',o.s*7)}return}
  if(level===2)return;
- if(o.kind==='bush'){b.part('leafB',x,.42*o.s,z,2.3*o.s,1.5*o.s,2.1*o.s,o.s>1.1?'#7d8c49':'#64803f','leaf',o.s*9);return}
- if(o.kind==='rock'){b.part('ball',x,.1,z,1.6*o.s,1.1*o.s,1.2*o.s,'#8c877a','plaster',o.s*5);return}
+ if(o.kind==='bush'){b.part('leafB',x,.22*o.s,z,2.3*o.s,1.5*o.s,2.1*o.s,o.s>1.1?'#7d8c49':'#64803f','leaf',o.s*9);return}
+ if(o.kind==='rock'){b.part('ball',x,-.05,z,1.6*o.s,1.1*o.s,1.2*o.s,'#8c877a','plaster',o.s*5);return}
  if(o.kind==='shed'){const c=['#5f8f7b','#93604c','#4f7390','#8f938b','#a9843f'][o.tone];b.box(x,1.35,z,o.w,2.9,o.d,c,'metal');b.box(x,2.95,z,o.w+.9,.14,o.d+.9,'#8f938b','metal');b.box(x,1.1,z+o.d/2+.05,1.6,2.2,.08,'#3b4340');b.box(x+o.w*.3,1.6,z+o.d/2+.05,1.1,.8,.06,'#e3bd7c','glow');b.cylinder(x-o.w/2-1.1,.9,z,1.5,1.9,1.5,'#4f7390','metal')}}
 export function shipHull(l,w,h){const s=new T.Shape(),a=l/2;s.moveTo(-w/2,-a+4);s.quadraticCurveTo(-w/2,-a,-w*.32,-a);s.lineTo(w*.32,-a);s.quadraticCurveTo(w/2,-a,w/2,-a+4);s.lineTo(w/2,a-w*1.1);s.quadraticCurveTo(w/2,a-w*.25,0,a);s.quadraticCurveTo(-w/2,a-w*.25,-w/2,a-w*1.1);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:10});g.rotateX(Math.PI/2);g.translate(0,h,0);return g}
 function container(b,x,y,z,c,yaw=0,long=12.2){b.box(x,y+1.28,z,long,2.56,2.44,BOX[c],'metal',yaw);const s=Math.sin(yaw),k=Math.cos(yaw);for(const e of [-1,1]){b.box(x+e*(long/2+.02)*k,y+1.28,z-e*(long/2+.02)*s,.05,2.3,2.2,'#6f7572','metal',yaw)}}

@@ -1,9 +1,10 @@
 import {Builder,tree,lamp} from './Geometry.mjs';
 import {buildStation} from './StationLandmark.mjs';
 import {buildCityLandmark} from './CityLandmarks.mjs';
-import {REGIONAL_DISTRICTS} from '../data/regions.mjs';
+import {buildSight} from './Island.mjs';
+const REGIONAL_DISTRICTS=[];
 
-export function buildRegionalLandmark(l,assets){if(l.id==='station')return buildStation(l,assets);if(l.city)return buildCityLandmark(l,assets);if(l.kind==='metroStation')return buildMetroStation(l,assets);const b=new Builder(assets),x=l.modelX,z=l.modelZ,r=REGIONAL_DISTRICTS.find(r=>r.id===l.variant);
+export function buildRegionalLandmark(l,assets){if(l.kind==='sight')return buildSight(l,assets);if(l.id==='station')return buildStation(l,assets);if(l.city)return buildCityLandmark(l,assets);if(l.kind==='metroStation')return buildMetroStation(l,assets);const b=new Builder(assets),x=l.modelX,z=l.modelZ,r=REGIONAL_DISTRICTS.find(r=>r.id===l.variant);
  if(l.kind==='regionalStation'){
   const modern=l.variant==='wuri',fengyuan=l.variant==='fengyuan',wall=modern?'#c7cdc3':fengyuan?'#afa99b':'#c4c1ab';
   b.box(x,7,z,100,14,30,wall,'stone');

@@ -12,8 +12,15 @@ node server/server.mjs
 
 要讓外面的人連進來，需要 HTTPS 網址。最省事的做法是用雲端服務：
 
-- **Render**：把整份放進 GitHub 倉庫，在 Render 選 New > Blueprint，它會讀 `render.yaml`。免費方案沒人玩時會休眠，重新啟動後排行和雲端進度會消失；付費方案加上硬碟就會保留。
-- **其他支援 Docker 的主機**（Fly.io、Railway、NAS）：用附的 `Dockerfile`。把 `/data` 接到會保留的硬碟。
+- **Render（推薦，免費、不用信用卡）**：
+  1. 打開 <https://render.com/deploy?repo=https://github.com/onion3and11-cpu/taichung-night-drive>，用 GitHub 帳號登入。
+  2. 它會自己讀 `render.yaml`，按「Apply」或「Deploy」，等幾分鐘。
+  3. 完成後會給一個 `https://…….onrender.com` 網址，打開就能玩，朋友用同一個網址就會碰面。
+  4. 之後每次推送到 GitHub，它會自己更新。
+
+  免費方案的限制：15 分鐘沒人玩會睡著，下一個人打開要等約一分鐘；重新啟動後排行和雲端進度會消失；每月流量有上限。付費方案加上硬碟就會保留。
+  想省流量，把 `dist/index.html` 裡的 `night-server` 填成這個 onrender.com 網址再推上 GitHub，大家玩 GitHub Pages 的網址，伺服器只負責連線。
+- **其他支援 Docker 的主機**（Fly.io、Railway、NAS，多半要信用卡）：用附的 `Dockerfile`。把 `/data` 接到會保留的硬碟。
 - **自己的主機**：前面放 Nginx 或 Caddy 提供 HTTPS，記得轉送 WebSocket（路徑 `/live`），並設定 `TRUST_PROXY=1`。
 
 | 設定 | 用途 | 預設 |

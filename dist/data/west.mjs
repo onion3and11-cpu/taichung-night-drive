@@ -1,12 +1,15 @@
 // The west of the map: over Dadu Hill and down to the harbour. Real place names inspire an original, compressed layout.
 // Everything is simulated on a flat plane. lift() is the height of the land, added only when things are drawn (world/Lift.mjs).
 const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+import {rise,wetness} from './land.mjs';
 export const HILL=62,SHORE=-4700,SEA=-1.6;
 export const beach=z=>1-smooth(-330,-250,z);
 // Keep this in step with LIFT_GLSL in world/Lift.mjs.
-export function lift(x,z){if(x>-2140)return 0;const w=26*Math.sin(z*.0061+.6)+14*Math.sin(z*.0173),a=1-smooth(-2720,-2200,x+w),b=smooth(-3960,-3420,x+.8*w),top=a*b;
+// The hill as first drawn; blended into the island's height map when that map was made.
+export function oldLift(x,z){if(x>-2140)return 0;const w=26*Math.sin(z*.0061+.6)+14*Math.sin(z*.0173),a=1-smooth(-2720,-2200,x+w),b=smooth(-3960,-3420,x+.8*w),top=a*b;
  let h=HILL*top*(1-.72*smooth(400,760,z));if(top>0)h+=top*smooth(-420,-250,z)*(3.4*Math.sin(x*.013)*Math.sin(z*.011+1)+1.2*Math.sin(x*.031+z*.027));
  if(x<SHORE)h+=SEA*smooth(0,1,(SHORE-x)/(6+104*beach(z)));return h}
+export function lift(x,z){if(x<-4640&&z>-1150&&z<900)return x<SHORE?SEA*smooth(0,1,(SHORE-x)/(6+104*beach(z))):0;if(x>-1720&&x<98&&z>-496&&z<310)return 0;return rise(x,z)}
 export const WEST_BOUNDS={minX:-5350,maxX:-1690,minZ:-1150,maxZ:900};
 const road=(id,name,axis,fixed,start,end,width=16,extra={})=>({id,name,axis,fixed,start,end,width,sidewalk:width>=20?4.4:3.8,lanes:width>=24?4:2,type:width>=24?'boulevard':'street',speed:32,west:true,...extra});
 export const WEST_ROADS=[
@@ -32,7 +35,7 @@ const RAW=[
  curve('linhai','臨海路',16,42,[[-4560,560],[-4550,640],[-4492,706],[-4408,724],[-4330,700]])
 ];
 // Centripetal Catmull-Rom, cut into even steps so that lanes, kerbs and lamps can follow it.
-function spline(c,step=20){const P=[{x:2*c[0].x-c[1].x,z:2*c[0].z-c[1].z},...c,{x:2*c.at(-1).x-c.at(-2).x,z:2*c.at(-1).z-c.at(-2).z}],dense=[];
+export function spline(c,step=20){const P=[{x:2*c[0].x-c[1].x,z:2*c[0].z-c[1].z},...c,{x:2*c.at(-1).x-c.at(-2).x,z:2*c.at(-1).z-c.at(-2).z}],dense=[];
  for(let i=1;i<P.length-2;i++){const p=P.slice(i-1,i+3),t=[0];for(let k=1;k<4;k++)t.push(t[k-1]+Math.sqrt(Math.max(1e-6,Math.hypot(p[k].x-p[k-1].x,p[k].z-p[k-1].z))));const mix=(a,b,ta,tb,u)=>({x:(a.x*(tb-u)+b.x*(u-ta))/(tb-ta),z:(a.z*(tb-u)+b.z*(u-ta))/(tb-ta)});
   for(let k=0;k<24;k++){const u=t[1]+(t[2]-t[1])*k/24,a=mix(p[0],p[1],t[0],t[1],u),b=mix(p[1],p[2],t[1],t[2],u),d=mix(p[2],p[3],t[2],t[3],u);dense.push(mix(mix(a,b,t[0],t[2],u),mix(b,d,t[1],t[3],u),t[1],t[2],u))}}
  dense.push({...c.at(-1)});const L=[0];for(let i=1;i<dense.length;i++)L.push(L[i-1]+Math.hypot(dense[i].x-dense[i-1].x,dense[i].z-dense[i-1].z));const total=L.at(-1),n=Math.max(2,Math.round(total/step)),out=[];
@@ -53,7 +56,7 @@ export function pathAt(x,z,extra=0){if(x>-1930||x<-4700)return null;let best=nul
 export const fallow=(x,z)=>{const a=Math.floor(x/84),b=Math.floor(z/58);return((a*3+b*5)%7+7)%7<2};
 export const pathClear=(x,z,gap)=>!pathAt(x,z,Math.min(8,gap));
 // Water you can float on. Piers and the boardwalk stand above it.
-export function waterAt(x,z){if(x>SHORE)return false;if(onPad(x,z))return false;return x<SHORE-(beach(z)>.5?58:3)}
+export function waterAt(x,z){if(!(x<-4640&&z>-1150&&z<900))return islandWater(x,z);if(x>SHORE)return false;if(onPad(x,z))return false;return x<SHORE-(beach(z)>.5?58:3)}
 export const PIER=1.72;
 const spot=(id,name,x,z,modelX,modelZ,w,d,kind,desc,story,food=null)=>({id,name,x,z,modelX,modelZ,w,d,kind,desc,story,food,city:true,west:true});
 export const WEST_LANDMARKS=[
@@ -75,3 +78,7 @@ export const WEST_ZONES=[
 export const westZoneAt=(x,z)=>x>-1720?null:WEST_ZONES.find(a=>x>=a.bounds[0]&&x<=a.bounds[1]&&z>=a.bounds[2]&&z<=a.bounds[3])||WEST_ZONES[4];
 export const WEST_SIGNS=['山頂咖啡','工業區便當','海風茶舖','沙田米糕','港邊快炒','漁會直賣','貨櫃汽修','鎮南五金','肉圓老店','西濱機車行','燈塔旅社','風車冰店'];
 export const WEST_SPAWNS=[{id:'fuke',x:-1937,z:60,yaw:0},{id:'lookout',x:-2660,z:-322,yaw:Math.PI/2},{id:'airfield',x:-3000,z:-740,yaw:-Math.PI/2},{id:'shalu',x:-4046,z:60,yaw:0},{id:'port',x:-4585,z:190,yaw:-Math.PI/2},{id:'fishing',x:-4680,z:-216,yaw:-Math.PI/2},{id:'wetland',x:-4672,z:-1070,yaw:-Math.PI/2}];
+
+// Sea, lakes and rivers beyond the harbour. Bridges and town streets stay dry; the list of dry places is filled in by the road data.
+export const dry=[];
+export function islandWater(x,z){if(x>-4640&&x<98&&z>-1150&&z<900)return false;const h=rise(x,z);if(h<-.95)return!dry.some(f=>f(x,z));return wetness(x,z)>.5&&!dry.some(f=>f(x,z))}

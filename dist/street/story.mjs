@@ -9,6 +9,10 @@ export const CAST={
  hai:{name:'海嫂',role:'梧棲漁港',coat:'#2f6f86',color:'#7fc4e8',mark:'海'},
  xiao:{name:'小沈',role:'合昇開發',color:'#e6a8c8'},
  coach:{name:'總教頭',role:'夜行九局隊',color:'#ff7a68'},
+ mei:{name:'阿美姐',role:'環島客運司機',coat:'#7a5fa0',color:'#c8b0ea',mark:'美'},
+ bao:{name:'阿寶',role:'花蓮衝浪店',coat:'#3f8f86',color:'#8fe0cf',mark:'寶'},
+ chen:{name:'陳伯',role:'旗津修船廠',coat:'#6b5a45',color:'#e0c39a',mark:'陳'},
+ chun:{name:'阿春婆',role:'第七十五戶',color:'#f2c9b0'},
  you:{name:'阿夜',role:'你',color:'#f4ecd6'},
  radio:{name:'警用頻道',role:'',color:'#8ec6e4'}
 };
@@ -17,7 +21,10 @@ export const GIVERS={
  ye:{x:-404,z:114.6,yaw:Math.PI},
  man:{x:-652,z:114.6,yaw:Math.PI},
  de:{x:-1400,z:-409.6,yaw:0},
- hai:{x:-4691,z:-211,yaw:Math.PI/2}
+ hai:{x:-4691,z:-211,yaw:Math.PI/2},
+ mei:{x:6330,z:-7201.3,yaw:Math.PI},
+ bao:{x:7160,z:2237.7,yaw:Math.PI},
+ chen:{x:-3300,z:12106.7,yaw:Math.PI}
 };
 export const GARAGE={x:-44,z:106,name:'霞姐機車行'};
 const taxi='#e2ac34';
@@ -195,7 +202,46 @@ export const STORY=[
   {t:'say',lines:[['radio','不明小飛機進入市區上空。地面單位待命。'],['man','不用降落。跳下來，大家都在公園等你。飛機會自己掉進空地，我算過了。'],['you','你算數一向很差。']]},
   {t:'land',at:{x:-226,z:-46},r:85,chute:true,name:'臺中公園',text:'飛到臺中公園上空，跳傘降落'},
   {t:'cool',level:0},{t:'time',value:6.1},
-  {t:'say',lines:[['hai','我從海線帶了早餐來。有人從天上掉下來，配什麼都好吃。'],['ye','地契都在。七十四戶，一張沒少。'],['de','所以飛機可以再開一次嗎？'],['xia','先睡覺。車我幫你停好了。'],['man','各位聽眾，早安。這裡是臺中，從山到海，都還在。']]}],ending:'全劇終'}
+  {t:'say',lines:[['hai','我從海線帶了早餐來。有人從天上掉下來，配什麼都好吃。'],['ye','地契都在。七十四戶，一張沒少。'],['de','所以飛機可以再開一次嗎？'],['xia','先睡覺。車我幫你停好了。'],['man','各位聽眾，早安。這裡是臺中，從山到海，都還在。']]}],ending:'全劇終'},
+ // ---- Round the island: the seventy-fifth deed.
+ {id:'deed',giver:'man',no:'二十一',title:'第七十五戶',brief:'還有一張地契沒有主人。屋主阿春婆搬去了臺北。',reward:8000,quiet:true,steps:[
+  {t:'say',lines:[['man','七十四戶都還了。保險箱裡還有第七十五張。'],['man','阿春婆，以前在第二市場賣麵。十年前跟著客運公司的車隊搬去臺北。'],['you','寄過去不就好了。'],['man','她不收信。合昇也在找她。所以，你去。']]},
+  {t:'go',at:{x:6330,z:-7206},r:16,name:'臺北車站',text:'到臺北車站找客運司機阿美姐（開國道，或搭高鐵、臺鐵）'},
+  {t:'say',lines:[['mei','找阿春婆？她上個月還坐我的車。先說你是哪一邊的。'],['you','還東西的那一邊。'],['mei','那你慢了一步。信義路那邊有一群穿西裝的，也在問同一個名字。']]},
+  {t:'go',at:{x:7470,z:-6926},r:15,name:'臺北 101',text:'到臺北 101 樓下看看是誰'},
+  {t:'foes',list:[{x:7462,z:-6930,kind:'closer'},{x:7478,z:-6929,kind:'runner'},{x:7470,z:-6922,kind:'captain'}],text:'請他們別再問了',wait:true},
+  {t:'say',lines:[['you','他們手上有張照片。阿春婆站在溫泉前面。'],['man','礁溪。她每年冬天都去泡腳。']]}]},
+ {id:'bus',giver:'mei',no:'二十二',title:'末班客運',brief:'阿美姐的車要去宜蘭，可是她手受傷。你來開。',reward:9000,quiet:true,steps:[
+  {t:'say',lines:[['mei','末班車要進宜蘭，我手扭到了。你會開大車嗎？'],['you','車而已，長一點。'],['mei','過雪山隧道記得開大燈。後面那兩台跑車，從昨天就跟著我。']]},
+  {t:'car',key:'bus',model:'bus',color:'#7a5fa0',x:6352,z:-7206.6,yaw:Math.PI/2},
+  {t:'enter',key:'bus',name:'環島客運',text:'坐上客運'},
+  {t:'tail',list:[{model:'coupe',color:'#2b2f33',at:{x:6240,z:-7211}},{model:'coupe',color:'#2b2f33',at:{x:6225,z:-7221}}]},
+  {t:'deliver',key:'bus',at:{x:8640,z:-5600},r:15,name:'礁溪溫泉',text:'把客運開到礁溪'},
+  {t:'say',lines:[['mei','乘客說，這是他們坐過最快的末班車。'],['mei','阿春婆不在。櫃檯說她往花蓮去了，說要看海。']]}]},
+ {id:'cliff',giver:'bao',no:'二十三',title:'清水斷崖上空',brief:'阿寶說她往太魯閣走了。公路坍方，只能用飛的。',reward:10000,quiet:true,steps:[
+  {t:'say',lines:[['bao','那個阿婆？她教我煮麵，然後說要去看峽谷。'],['bao','蘇花公路落石，車過不去。鎮北邊有一台觀光直升機，老闆欠我錢。'],['you','我好像每到一個地方，都有人欠人錢。']]},
+  {t:'board',craft:'heli3',name:'觀光直升機',text:'坐上鎮北的直升機'},
+  {t:'race',points:[{x:7560,z:1500,h:60},{x:7820,z:760,h:80},{x:7930,z:80,h:90},{x:8180,z:-620,h:96},{x:8420,z:-1300,h:96},{x:8060,z:-1200,h:120}],r:34,air:true,needs:'heli3',name:'光圈',text:'沿著斷崖往北飛'},
+  {t:'land',at:{x:7560,z:-1010},r:46,needs:'heli3',name:'太魯閣口',text:'在太魯閣口降落'},
+  {t:'foes',list:[{x:7540,z:-1000,kind:'closer'},{x:7552,z:-992,kind:'pitcher'},{x:7532,z:-988,kind:'slugger'}],text:'擊退攔路的人',wait:true},
+  {t:'say',lines:[['you','她的帽子掉在牌樓下面。旁邊有張船票，高雄旗津。'],['bao','阿婆走得比落石還快。']]}]},
+ {id:'harbor',giver:'chen',no:'二十四',title:'旗津的船',brief:'合昇的人要把她的老房子契約從海上運走。',reward:11000,quiet:true,steps:[
+  {t:'say',lines:[['chen','她昨天來過，付了十年前的麵錢。我說不用，她說帳要清。'],['chen','那艘黑船看到沒有？他們要把舊合約載去小琉球換船。'],['you','借一艘比它快的。'],['chen','左邊那艘，我昨天才修好。應該修好了。']]},
+  {t:'board',craft:'boat6',name:'陳伯的快艇',text:'坐上港邊的快艇'},
+  {t:'race',points:[{x:-4180,z:12240},{x:-4020,z:12700},{x:-3560,z:13080},{x:-3060,z:13340}],r:13,time:150,needs:'boat6',name:'浮筒',text:'跟著浮筒追上去，把箱子撈起來'},
+  {t:'heat',level:3},
+  {t:'say',lines:[['radio','高雄港外海，可疑快艇高速行駛。'],['you','箱子裡全是舊合約。最上面那張，寫著阿春婆三個字，手印還是紅的。']]},
+  {t:'evade',cap:3,text:'甩開警方'},
+  {t:'say',lines:[['chen','阿美打電話來，說阿婆上了往南的車。再往南，就沒有路了。']]}]},
+ {id:'south',giver:'mei',no:'二十五',at:{x:-3004.3,z:11880,yaw:-Math.PI/2},title:'國境之南',brief:'阿春婆在鵝鑾鼻。合昇最後的人也在路上。',reward:30000,quiet:true,steps:[
+  {t:'say',lines:[['mei','她說要去看燈塔，看完就回家。她沒說家在哪裡。'],['ye','我把車開下來了。計程車，油滿的，錶我拆掉了。'],['you','你從臺中開過來？'],['ye','跟團。']]},
+  {t:'car',key:'cab',model:'taxi',color:'#e2ac34',x:-3030.4,z:11893,yaw:0,hp:200},
+  {t:'enter',key:'cab',name:'老葉的計程車',text:'坐上老葉的計程車'},
+  {t:'heat',level:1},
+  {t:'deliver',key:'cab',at:{x:1300,z:16694},r:13,cap:1,name:'鵝鑾鼻',text:'開到鵝鑾鼻'},
+  {t:'cool',level:0},{t:'time',value:5.4},
+  {t:'go',at:{x:1312,z:16728},r:7,name:'燈塔',text:'走到燈塔下'},
+  {t:'say',lines:[['chun','你追了整個臺灣，就為了一張紙？'],['you','是您的房子。'],['chun','房子不是紙。房子是有人回來吃飯。……你吃飽了沒有？'],['you','還沒。'],['chun','那走吧。繼光街現在幾點開門？'],['man','各位聽眾，早安。第七十五戶，今天回家。']]}],ending:'環島篇　完'}
 ];
 export const SIDE={
  courier:{id:'courier',title:'深夜外送',color:'#9fd29a',mark:'送',at:{x:-200,z:114.6},brief:'連送三單。越快，小費越多。'},

@@ -1,8 +1,20 @@
 # 臺中夜行 3D
 
-Original browser-based Taichung sandbox, single-player with optional shared play. Buildless ES modules with vendored Three.js 0.170.0. The site is served from `dist/`.
+Original browser-based open-world game that starts in Taichung and covers a reduced Taiwan, single-player with optional shared play. Buildless ES modules with vendored Three.js 0.170.0. The site is served from `dist/`.
 
-## Version 7.0 — Over the hill to the coast (current)
+## Version 8.0 — Round the island (current)
+
+- Map: `dist/data/geo.mjs` (coastline, 34 towns, roads, railways as longitude and latitude, reduced), `routes.mjs`, `sights.mjs`. The main island is about 14 km by 25 km in game metres, roughly one fifteenth of the real one. Taichung keeps its own streets and its old coordinates.
+- Land: `dist/art/landData.mjs` holds a 24 m height grid with rivers, lakes and ground cover. `dist/data/land.mjs` reads it in JS and in the vertex shaders, so the picture, camera and labels agree. The simulation itself is still a flat plane.
+- `dist/world/TownLayout.mjs` lays out a town when the player comes near; `Island.mjs` streams roads, bridges, tunnels, woods and sights; `Terrain.mjs` draws the ground and the sea.
+- `dist/transit/`: `Rail.mjs` is one timetable for all trains, `RailView.mjs` draws tracks, stations and trains, `MetroSystem.mjs` moves the passenger along the real track. Three views: window, carriage, outside. The old separate carriage scene is gone.
+- `dist/art/Taiwan.mjs`, `taiwanData.mjs`: landmarks, stations, rolling stock and vehicles modelled in Blender (`blender/tw_*.py`). Loaded after the game has started.
+- `dist/street/Journey.mjs`: a stamp for each of 22 counties, long-haul deliveries, sky lanterns, hot springs. `story.mjs`: chapters 21 to 25.
+- New vehicles: city bus, refuse truck, small pickup, electric scooter, bicycle, and more boats and aircraft round the island.
+- Places, station names and lines follow public information from 2026; distances, streets, buildings and timetables are reduced for play. Trains and vehicles carry no real operator marks.
+- `node tests/island.mjs`. Story test: `node tests/street-missions.mjs` plays all 25 chapters.
+
+## Version 7.0 — Over the hill to the coast (previous)
 
 - Map: `dist/data/west.mjs`, `dist/world/WestLayout.mjs`, `WestRoads.mjs`, `WestPlaces.mjs`. From x -1690 to -5350: Tunghai, Dadu hill, an airfield, Shalu, the harbour, Wuqi fishing harbour and Gaomei. 13 straight and 12 curved roads. The game was about 1.7 km wide; it is now about 5.4 km.
 - Height: the simulation stays on a flat plane. `lift(x,z)` raises only the picture (`dist/world/Lift.mjs` patches the vertex shaders; the same formula exists in JS for the camera, lights and labels). Slopes change speed.

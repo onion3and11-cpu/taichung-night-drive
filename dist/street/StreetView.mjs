@@ -64,4 +64,4 @@ export class StreetView{
  dispose(){this.extras?.dispose();this.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});this.glow.dispose();this.beam.dispose();this.signTexture.dispose();this.group.removeFromParent()}
 }
 // The three contacts stand at their marker while their chapter is available.
-export function contactsFor(game){const m=game.street?.missions;if(!m||m.active||game.region?.id!=='central')return[];const n=m.next;return n?[{...GIVERS[n.giver],...CAST[n.giver],id:n.giver}]:[]}
+export function contactsFor(game){const m=game.street?.missions;if(!m||m.active||game.region?.id!=='central')return[];const n=m.next;return n?[{...GIVERS[n.giver],...n.at,...CAST[n.giver],id:n.giver}]:[]}

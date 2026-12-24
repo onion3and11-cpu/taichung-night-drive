@@ -1,3 +1,4 @@
+import {Journey} from './Journey.mjs';
 import {distance,fits,clamp,angleDelta,bodiesOverlap,sweepMove,visibleLine} from '../core.mjs';
 import {ITEMS} from '../simulation.mjs';
 import {MODELS,modelOf,tuned,trafficModel,paintFor} from './Models.mjs';
@@ -19,10 +20,10 @@ const HOME={bike0:{x:23,z:144,yaw:0},car0:{x:49,z:145,yaw:-Math.PI/2}};
 
 // Everything that turns the city into an action sandbox. All collections have a fixed size.
 export class StreetSystems{
- constructor(game,saved){this.game=game;this.lastFight=-10;this.hurtAt=-20;this.drops=Array.from({length:12},()=>({active:false,x:0,z:0,cash:0,life:0}));this.pursuit=new Pursuit(game);this.gadgets=new Gadgets(game);this.craft=new Craft(game);this.chopper=new Chopper(game);this.business=new Business(game,saved?.business);this.garage=new Garage(game);this.growth=new Growth(game,saved?.skills);this.missions=new Missions(game,saved);this.parked=new Parked(game);this.extras=new Extras(game,saved?.extras);this.smoke=0;this.honk=0;this.shake=0;this.skid=0;
+ constructor(game,saved){this.game=game;this.lastFight=-10;this.hurtAt=-20;this.drops=Array.from({length:12},()=>({active:false,x:0,z:0,cash:0,life:0}));this.pursuit=new Pursuit(game);this.gadgets=new Gadgets(game);this.craft=new Craft(game);this.chopper=new Chopper(game);this.business=new Business(game,saved?.business);this.garage=new Garage(game);this.growth=new Growth(game,saved?.skills);this.missions=new Missions(game,saved);this.journey=new Journey(game,saved?.journey);this.parked=new Parked(game);this.extras=new Extras(game,saved?.extras);this.smoke=0;this.honk=0;this.shake=0;this.skid=0;
   for(const v of game.vehicles)this.dress(v);
  }
- serialize(){return{...this.missions.serialize(),skills:this.growth.serialize(),extras:this.extras.serialize(),business:this.business.serialize()}}
+ serialize(){return{...this.missions.serialize(),skills:this.growth.serialize(),extras:this.extras.serialize(),journey:this.journey.serialize(),business:this.business.serialize()}}
  dress(v){if(!MODELS[v.model]||MODELS[v.model].type!==v.type)v.model=v.type==='bike'?'scooter':'sedan';if(!v.color)v.color=v.id==='bike0'?'#c2a25e':v.id==='car0'?'#5e8790':paintFor(v.model,this.game.random)}
  // ---- wanted level -------------------------------------------------------------
  setHeat(level,exact=false){const a=this.game.specialActors.alert,p=this.game.player;if(!exact&&a.level>=level)return;a.heat=level?level*30-2:0;a.level=level;a.lastReport=a.lastSeen=this.game.clock;a.lastKnown={x:p.x,z:p.z};this.pursuit.timer=Math.min(this.pursuit.timer,1.2)}
@@ -95,11 +96,11 @@ export class StreetSystems{
  respray(){const g=this.game,p=g.player,v=g.activeVehicle();if(!v||v.craft||distance(p,GARAGE)>9)return false;if(Math.abs(p.speed)>3)return false;const a=g.specialActors.alert,level=a.level;if(!level&&v.hp>=99)return false;const cost=level?200*level:80;if(level&&g.entities.concat(g.vehicles).some(e=>e.active&&(e.role==='police'&&e.hp>0||e.crew>0)&&distance(e,p)<45&&visibleLine(e,p,g.boxes))){g.emit('toast','警方還看得到你，先離開他們的視線。');return true}if(p.money<cost){g.emit('toast','需要 NT$'+cost+'。');return true}p.money-=cost;v.hp=100;v.brokenReported=false;v.burn=undefined;if(level){v.color=v.model==='taxi'||v.model==='cruiser'?v.color:paintFor('sedan',g.random);g.specialActors.reset()}g.emit('toast',level?'換色完成，警方認不出你了。-NT$'+cost:'修好了。-NT$'+cost);g.emit('save','');return true}
  garagePrompt(){const g=this.game,p=g.player,v=g.activeVehicle();if(!v||distance(p,GARAGE)>9||Math.abs(p.speed)>3)return null;const l=g.specialActors.alert.level;return v.craft?null:l?'烤漆換色、解除通緝 · NT$'+200*l:v.hp<99?'修車 · NT$80':'改裝、換色'}
  get stamps(){const all=this.game.landmarks.filter(l=>l.city||l.id==='station');return{all,got:all.filter(l=>this.game.player.visited.includes(l.name)).length}}
- stamp(l){const s=this.stamps;if(!l.city&&l.id!=='station')return;if(s.got===s.all.length){this.game.player.money+=3000;this.game.emit('mission-pass','',{title:'走遍臺中',reward:3000,note:s.all.length+' 個城市印記全部到手'})}else this.game.emit('cash','城市印記 '+s.got+' / '+s.all.length+' · +NT$200')}
+ stamp(l){if(l.kind==='sight'){this.journey.stamp(l);return}const s=this.stamps;if(!l.city&&l.id!=='station')return;if(s.got===s.all.length){this.game.player.money+=3000;this.game.emit('mission-pass','',{title:'走遍臺中',reward:3000,note:s.all.length+' 個城市印記全部到手'})}else this.game.emit('cash','城市印記 '+s.got+' / '+s.all.length+' · +NT$200')}
  prompt(){return this.missions.prompt()||this.garagePrompt()||this.business.prompt()}
  workshop(){const g=this.game,v=this.garage.car();if(!v||Math.abs(g.player.speed)>3||g.specialActors.alert.level)return false;g.emit('garage-menu','');return true}
  interact(){return(this.game.specialActors.alert.level?this.respray():false)||this.missions.interact()||this.respray()||this.workshop()||this.business.interact()}
- step(dt,input={}){const g=this.game,p=g.player;this.honk=Math.max(0,this.honk-dt);this.shake=Math.max(0,this.shake-dt*1.9);
+ step(dt,input={}){const g=this.game,p=g.player;this.honk=Math.max(0,this.honk-dt);this.shake=Math.max(0,this.shake-dt*1.9);this.journey.step(dt);
   if(g.dead&&!p.vehicle&&!p.fly&&!(p.floor>0)&&!p.laid&&!p.roof&&!p.swim&&!p.chute){p.laid=true;launch(p,-Math.sin(p.yaw),-Math.cos(p.yaw),1.4,1.6,99)}else if(!g.dead)p.laid=false;this.physics(dt);this.fire(dt);this.parked.step(dt);if(!g.dead)this.extras.step(dt);if(g.boarding&&(g.boarding.t+=dt)>g.boarding.dur+.1)g.boarding=null;this.gadgets.step(dt);this.growth.step(dt);this.craft.step(dt);if(!g.dead){this.pursuit.step(dt);this.chopper.step(dt);this.business.step(dt);this.missions.step(dt)}else for(const v of this.pursuit.cars)v.speed=0;
   const v=g.activeVehicle();if(v&&!v.craft&&input.driveby&&g.cool<=0&&g.reload<=0&&!g.dead)this.driveby();this.skid=v&&v.type==='car'&&Math.abs(v.slip||0)>.16&&Math.abs(p.speed)>6?Math.min(1,Math.abs(v.slip)*2):0;
   const rest=this.growth.regen;if(p.hp<rest&&!g.dead&&g.clock-this.hurtAt>9)p.hp=Math.min(rest,p.hp+dt*4);

@@ -10,14 +10,16 @@ def light(kind, loc, energy, size=1, rot=None, color=(1, 1, 1)):
 def shot(name, eye, look, lens=50, w=1500, h=800, samples=48):
     sc = bpy.context.scene; c = bpy.data.cameras.new('c'); c.lens = lens; o = bpy.data.objects.new('c', c); sc.collection.objects.link(o); o.location = G(eye); o.rotation_euler = (G(look) - G(eye)).to_track_quat('-Z', 'Y').to_euler()
     sc.camera = o; sc.render.resolution_x = w; sc.render.resolution_y = h; sc.render.resolution_percentage = 100; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90; sc.render.filepath = os.path.join(W, name); bpy.ops.render.render(write_still=True)
+NEW = {'rail': 'build_rail', 'fleet': 'build_fleet', 'craft': 'build_craft', 'north': 'build_north', 'middle': 'build_middle', 'south': 'build_south', 'east': 'build_east', 'temples': 'build_temples', 'trees2': 'build_trees2', 'extra': 'build_extra', 'extra2': 'build_extra2', 'extra3': 'build_extra3'}
 SETS = ('windows', 'car', 'shops', 'trees', 'street', 'bikes', 'cars', 'station', 'landmarks', 'heads', 'hair', 'clothes', 'limbs', 'gear')
 words = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
     try:
-        for f in ('models.py', 'models2.py', 'models3.py', 'models4.py', 'people.py'):
+        TW = [w for w in words if w in NEW]
+        for f in ('models.py', 'models2.py', 'models3.py', 'models4.py', *(() if TW else ('people.py',)), 'tw_rail.py', 'tw_fleet.py', 'tw_marks.py', 'tw_extra.py'):
             p = os.path.join(W, f)
             if os.path.exists(p): exec(compile(open(p, encoding='utf8').read(), f, 'exec'))
-        sc = reset(); ONLY = [w for w in words if w in SETS] or list(SETS); QUICK = 'quick' in words
+        sc = reset(); ONLY = [w for w in words if w in SETS] or ([] if TW else list(SETS)); QUICK = 'quick' in words
         ground = Kit().box(0, -.05, 0, 90, .1, 90, '#8d8a82', bevel=0, seg=0).object('ground'); wall = Kit().box(0, 0, -.05, 40, 12, .1, '#cfc3a8', bevel=0, seg=0).object('wall'); floor = Kit().box(0, -.05, 0, 40, .1, 40, '#a39d8e', bevel=0, seg=0).object('floor'); back = Kit().box(0, 5, -.07, 40, 10, .1, '#cfc3a8', bevel=0, seg=0).object('back')
         def make(f, helpers=(), dist=.5, *a, bake=True, **kw):
             try:
@@ -49,9 +51,12 @@ with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
         if 'station' in ONLY and 'build_station' in globals(): build_station(make, ground)
         if 'landmarks' in ONLY and 'build_landmarks' in globals(): build_landmarks(make, ground)
         if any(w in ONLY for w in ('heads', 'hair', 'clothes', 'limbs', 'gear')) and 'build_people' in globals(): build_people(make, ONLY)
+        for w in TW:
+            MADE = set(os.listdir(W)); globals()[NEW[w]](make, ground); print('SET', w, round(time.time() - t0, 1))
         import zipfile, glob
-        with zipfile.ZipFile(os.path.join(W, 'all.zip'), 'w', zipfile.ZIP_STORED) as z:
-            for f in sorted(glob.glob(os.path.join(W, '*.npz'))): z.write(f, os.path.basename(f))
+        with zipfile.ZipFile(os.path.join(W, 'new.zip' if TW else 'all.zip'), 'w', zipfile.ZIP_STORED) as z:
+            for f in sorted(glob.glob(os.path.join(W, '*.npz'))):
+                if not TW or os.path.getmtime(f) > t0: z.write(f, os.path.basename(f))
         print('DONE', round(time.time() - t0, 1))
     except Exception: traceback.print_exc()
 open(os.path.join(W, 'log.txt'), 'w', encoding='utf8').write(log.getvalue()); print(log.getvalue()[-900:])

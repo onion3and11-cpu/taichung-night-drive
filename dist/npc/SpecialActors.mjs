@@ -24,7 +24,7 @@ export class SpecialActors{
  rally(e){const c=this.game.street?.missions.crew||[];return[...c,...this.pool].some(o=>o!==e&&o.active&&o.hp>0&&o.stats?.aura&&o.aggro>0&&distance(o,e)<o.stats.aura)?1.4:1}
  isNight(){return this.game.time>=19||this.game.time<6}
  inView(e){return this.game.pedestrianManager.inView(e)}
- spawn(e,initial){const g=this.game,nodes=g.pedestrianManager.nodes,anchor=initial&&(!g.config.regions||g.region?.id==='central')?e.anchor:g.player;
+ spawn(e,initial){const g=this.game,nodes=g.pedestrianManager.local?.(g.player)||g.pedestrianManager.nodes,anchor=initial&&(!g.config.regions||g.region?.id==='central')?e.anchor:g.player;
   const candidates=nodes.filter(n=>n.links.length&&(!g.config.regions||g.config.regionAt(n.x,n.z)?.id===g.region?.id)&&(g.player.vehicle||distance(n,g.player)>actorRadius(e)+actorRadius(g.player)+.1)&&fits(n.x,n.z,0,'foot',g.boxes,actorRadius(e))&&!g.entities.some(o=>o!==e&&o.active&&distance(n,o)<2)&&!g.vehicles.some(v=>v.active!==false&&distance(n,v)<4)&&(initial||(distance(n,g.player)>35&&distance(n,g.player)<110&&!this.inView(n)))).sort((a,b)=>Math.abs(distance(a,anchor)-(initial?0:60))-Math.abs(distance(b,anchor)-(initial?0:60)));
   const n=candidates[0];if(!n)return false;Object.assign(e,{x:n.x,z:n.z,px:n.x,pz:n.z,yaw:0,pyaw:0,active:true,node:n.id,target:null,wait:1,path:[],repath:0,speed:0,stun:0,cool:0,windup:0,kick:0,fly:null,floor:0});return true;
  }
@@ -55,7 +55,7 @@ export class SpecialActors{
   const moved=moveActor(g,e,sx,sz);e.speed=moved.distance/dt;if(moved.collision){e.path=[];e.repath=.3;e.target=null}
  }
  pursue(e,goal,dt,speed){if(!goal)return;const g=this.game;if(footPathClear(e,goal,g.boxes)){this.walk(e,goal,dt,speed);return}e.repath-=dt;if(e.repath<=0){e.path=roadRoute(e,goal,g.boxes,g.trafficManager.graph);e.repath=1.4}while(e.path.length&&distance(e,e.path[0])<.8)e.path.shift();this.walk(e,e.path[0]||(g.street?goal:undefined),dt,speed)}
- patrol(e,dt){const manager=this.game.pedestrianManager;e.wait=Math.max(0,e.wait-dt);if(e.wait>0){e.speed=0;return}let n=manager.byId.get(e.node);if(!n||distance(n,e)>12){n=[...manager.nodes].sort((a,b)=>distance(a,e)-distance(b,e))[0];e.node=n?.id;e.target=n?.id}if(!n)return;
+ patrol(e,dt){const manager=this.game.pedestrianManager;e.wait=Math.max(0,e.wait-dt);if(e.wait>0){e.speed=0;return}let n=manager.byId.get(e.node);if(!n||distance(n,e)>12){n=[...(manager.local?.(e)||manager.nodes)].sort((a,b)=>distance(a,e)-distance(b,e))[0];e.node=n?.id;e.target=n?.id}if(!n)return;
   if(e.target===null){const links=n.links.filter(l=>!l.cross);if(!links.length){e.wait=1;return}e.target=links[Math.floor(this.game.random()*links.length)].to}
   const goal=manager.byId.get(e.target);if(!goal)return;if(distance(e,goal)<.45){e.node=e.target;e.target=null;e.wait=e.role==='guard'?3:1;return}this.pursue(e,goal,dt,e.role==='guard'?.9:1.25);
  }
@@ -76,6 +76,6 @@ export class SpecialActors{
   if(visible&&d<(st&&shoots?(gun&&street&&p.vehicle&&Math.abs(p.speed)<2?2.9:late?4:st.near):gun?(street&&p.vehicle&&Math.abs(p.speed)<2?2.9:15):police&&street?(p.vehicle?2.9:1.75):police&&this.alert.level===1?5:2.3)){e.speed=0;e.yaw=Math.atan2(p.x-e.x,p.z-e.z);return}
   this.pursue(e,goal,dt,pace);
   // Boxed in with nowhere to step: turn up a little way off, out of sight.
-  if(street){e.still=e.speed<.15?(e.still||0)+dt:0;if(e.still>4&&d>9&&(e.still=2)&&!this.inView(e)){const n=g.pedestrianManager.nodes.filter(n=>distance(n,e)<30&&distance(n,e)>2&&distance(n,p)>12&&fits(n.x,n.z,0,'foot',g.boxes,actorRadius(e))&&!g.entities.some(o=>o!==e&&o.active&&distance(o,n)<1.2)&&!g.vehicles.some(v=>v.active!==false&&distance(v,n)<3.2)).sort((a,b)=>distance(a,p)-distance(b,p))[0];if(n)Object.assign(e,{x:n.x,z:n.z,px:n.x,pz:n.z,path:[],repath:0})}}
+  if(street){e.still=e.speed<.15?(e.still||0)+dt:0;if(e.still>4&&d>9&&(e.still=2)&&!this.inView(e)){const n=(g.pedestrianManager.local?.(e)||g.pedestrianManager.nodes).filter(n=>distance(n,e)<30&&distance(n,e)>2&&distance(n,p)>12&&fits(n.x,n.z,0,'foot',g.boxes,actorRadius(e))&&!g.entities.some(o=>o!==e&&o.active&&distance(o,n)<1.2)&&!g.vehicles.some(v=>v.active!==false&&distance(v,n)<3.2)).sort((a,b)=>distance(a,p)-distance(b,p))[0];if(n)Object.assign(e,{x:n.x,z:n.z,px:n.x,pz:n.z,path:[],repath:0})}}
  }
 }

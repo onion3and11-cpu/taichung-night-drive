@@ -3,6 +3,7 @@ import {assignBody} from '../npc/ActorProfile.mjs';
 import {enlist} from '../data/characters.mjs';
 import {STORY,CAST,GIVERS,GARAGE,SIDE,DROPS,CIRCUIT,RACES,WANTED,HILL_RACES,AIR_COURSE} from './story.mjs';
 import {MODELS} from './Models.mjs';
+import {DESKS} from './Journey.mjs';
 import {driveTo} from './Driver.mjs';
 
 const flat=(g,p,q)=>distance(p,q);
@@ -69,9 +70,10 @@ export class Missions{
   if((s.t==='deliver')&&lvl&&s.key&&!a.hunters)text='先甩開警方，再'+s.text;if(s.t==='rivals')text=a.state.count>0?'準備':'第 '+this.place_()+' 名 · '+s.text;if(s.t==='wreck'){const n=s.keys.filter(k=>a.cars[k]?.hp>0&&!a.cars[k].burnt).length;text=s.text+'，還有 '+n+' 台'}if(s.t==='follow'&&a.state.near>.8)text='太近了，慢一點';else if(s.t==='follow'&&a.state.lost>1)text='快跟丟了，跟上去';if(s.t==='bring')text=this.game.activeVehicle()?.model===s.model?(lvl?'先甩開警方，再':'')+'開回霞姐機車行':s.text;return{title:a.def.title,text,time:a.time,elapsed:a.kind==='sprint'?a.elapsed:null}}
  fail(reason){const a=this.active;if(!a)return;this.lines=[];this.line=null;this.game.emit('mission-fail','',{title:a.def.title,reason});this.failed={def:a.def,kind:a.kind,until:this.game.clock+12,x:this.game.player.x,z:this.game.player.z};this.active=null;this.release(a)}
  cancel(){if(this.active){const a=this.active;this.active=null;this.lines=[];this.line=null;this.failed=null;this.release(a);this.game.emit('toast','已放棄「'+a.def.title+'」，隨時可以重新接。')}}
- retry(){const f=this.failed;if(!f||this.game.clock>f.until||this.active)return false;this.failed=null;const def=f.def;if(f.kind==='story')this.start(def);else if(f.kind==='courier')this.courier();else if(['sprint','race','order','hill','air'].includes(f.kind))this[f.kind]();else return false;return true}
+ retry(){const f=this.failed;if(!f||this.game.clock>f.until||this.active)return false;this.failed=null;const def=f.def;if(f.kind==='story')this.start(def);else if(f.kind==='courier')this.courier();else if(f.kind==='haul')this.start(def,'haul');else if(['sprint','race','order','hill','air'].includes(f.kind))this[f.kind]();else return false;return true}
  complete(){const a=this.active,g=this.game;this.active=null;const reward=typeof a.def.reward==='function'?a.def.reward(a):a.def.reward;g.player.money+=reward;
   let note='';if(a.kind==='story'&&!this.done.includes(a.def.id))this.done.push(a.def.id);if(a.kind==='courier'){this.deliveries+=3;note='累計 '+this.deliveries+' 單'}if(a.kind==='taxi'){this.fares++;note='累計 '+this.fares+' 趟'}
+  if(a.kind==='haul'){this.game.street.journey.hauls++;note='長途第 '+this.game.street.journey.hauls+' 趟'}
   if(a.kind==='race'){this.wins++;note='第 '+this.wins+' 勝'}if(a.kind==='order'){this.orders++;note='累計 '+this.orders+' 台'}
   if(a.kind==='hill'){this.hills++;note='山路第 '+this.hills+' 勝'}if(a.kind==='air'){const t=a.elapsed-(a.takeoff||0),record=!this.airBest||t<this.airBest;if(record)this.airBest=t;note=(record?'新紀錄 ':'本次 ')+t.toFixed(1)+' 秒'}
   if(a.kind==='sprint'){const t=a.elapsed,record=!this.best||t<this.best;if(record)this.best=t;note=(record?'新紀錄 ':'本次 ')+t.toFixed(1)+' 秒'}
@@ -84,6 +86,7 @@ export class Missions{
  courier(){const g=this.game,p=g.player,from=[...DROPS].filter(d=>distance(d,p)>70);const pts=[];let at=p;for(let i=0;i<3;i++){const c=from.filter(d=>!pts.includes(d)&&distance(d,at)>90&&distance(d,at)<420);const q=c[Math.floor(g.random()*c.length)]||from.find(d=>!pts.includes(d));pts.push(q);at=q}
   let length=distance(p,pts[0]);for(let i=1;i<3;i++)length+=distance(pts[i-1],pts[i]);const time=Math.round(35+length*1.35/9.5);
   return this.start({id:'courier',title:SIDE.courier.title,steps:[{t:'race',points:pts,time,stop:true,name:'送餐',text:'把餐點送到，停一下再走'}],reward:a=>240+Math.round((a.left||0)*6)},'courier')}
+ haul(){const j=this.game.street.journey,o=j.offer();if(!o)return false;const from=j.desk=o.desk?DESKS.find(d=>d.id===o.desk):DESKS[0];return this.start(j.job(from),'haul')}
  sprint(){return this.start({id:'sprint',title:SIDE.sprint.title,steps:[{t:'race',points:CIRCUIT,time:150,r:11,name:'檢查點',text:'通過所有檢查點'}],reward:a=>a.elapsed<70?700:a.elapsed<90?450:250},'sprint')}
  race(){const g=this.game,r=RACES[this.runs++%RACES.length],own=g.activeVehicle();if(own&&own.type==='car'){}const steps=[];if(!own||own.type!=='car'){steps.push({t:'car',key:'mine',model:'coupe',color:'#e8b23a',...r.start,yaw:r.yaw},{t:'enter',key:'mine',name:'比賽用車',text:'坐上黃色跑車'})}else steps.push({t:'go',at:r.start,r:4.5,name:'起跑線',text:'把車停到起跑線',stop:true});
   steps.push({t:'rivals',list:r.grid.map((at,i)=>({model:i===1?'sedan':'coupe',color:['#3f8f86','#a5485a','#7a5fa0'][i],at})),max:r.max+Math.min(3,this.wins*.4),yaw:r.yaw,points:r.points,r:13,name:'檢查點',text:'搶第一名'});return this.start({id:'race',title:r.title,steps,reward:600+Math.min(900,this.wins*60)},'race')}
@@ -93,14 +96,14 @@ export class Missions{
  taxi(){const g=this.game,p=g.player,v=g.activeVehicle();const near=DROPS.filter(d=>distance(d,p)>45&&distance(d,p)<260),a=near[Math.floor(g.random()*near.length)]||DROPS[0],far=DROPS.filter(d=>distance(d,a)>170&&distance(d,a)<760),b=far[Math.floor(g.random()*far.length)],km=distance(a,b)*1.3;
   const ok=this.start({id:'taxi',title:'夜班載客',steps:[{t:'deliver',key:'own',at:a,r:7,name:'乘客',text:'接乘客上車'},{t:'say',lines:[['ye',['車上一位，老葉收到。','客人趕時間，但別趕命。','這位是熟客，開穩一點。'][this.fares%3]]]},{t:'deliver',key:'own',at:b,r:7,time:Math.round(24+km/8.5),name:'目的地',text:'送乘客到目的地'}],reward:s=>Math.round(120+km*.9+(s.left||0)*4)},'taxi');if(ok)this.active.cars.own=v;return ok}
  // -------------------------------------------------------------------------------
- offers(){if(this.active||!this.central())return[];const out=[],n=this.next;if(n)out.push({kind:'story',def:n,...GIVERS[n.giver],mark:CAST[n.giver].mark,color:CAST[n.giver].color,name:CAST[n.giver].name+'：'+n.title});out.push({kind:'courier',...SIDE.courier.at,mark:'送',color:SIDE.courier.color,name:SIDE.courier.title},{kind:'sprint',...SIDE.sprint.at,mark:'賽',color:SIDE.sprint.color,name:SIDE.sprint.title},{kind:'race',...SIDE.race.at,mark:SIDE.race.mark,color:SIDE.race.color,name:SIDE.race.title},{kind:'order',...SIDE.order.at,mark:SIDE.order.mark,color:SIDE.order.color,name:SIDE.order.title});for(const k of ['hill','air'])out.push({kind:k,...SIDE[k].at,mark:SIDE[k].mark,color:SIDE[k].color,name:SIDE[k].title});return out}
+ offers(){if(this.active||!this.central())return[];const out=[],n=this.next;if(n)out.push({kind:'story',def:n,...GIVERS[n.giver],...n.at,mark:CAST[n.giver].mark,color:CAST[n.giver].color,name:CAST[n.giver].name+'：'+n.title});out.push({kind:'courier',...SIDE.courier.at,mark:'送',color:SIDE.courier.color,name:SIDE.courier.title},{kind:'sprint',...SIDE.sprint.at,mark:'賽',color:SIDE.sprint.color,name:SIDE.sprint.title},{kind:'race',...SIDE.race.at,mark:SIDE.race.mark,color:SIDE.race.color,name:SIDE.race.title},{kind:'order',...SIDE.order.at,mark:SIDE.order.mark,color:SIDE.order.color,name:SIDE.order.title});for(const k of ['hill','air'])out.push({kind:k,...SIDE[k].at,mark:SIDE[k].mark,color:SIDE[k].color,name:SIDE[k].title});const h=this.game.street?.journey?.offer();if(h)out.push(h);return out}
  near(){const p=this.game.player;return this.offers().find(o=>distance(o,p)<(p.vehicle?10:4.5))||null}
  prompt(){const g=this.game,p=g.player;if(this.failed&&g.clock<this.failed.until&&!g.dead&&this.failed.kind!=='taxi')return'重試「'+this.failed.def.title+'」';const o=this.near();if(o&&Math.abs(p.speed)<3)return g.specialActors.alert.level?'先甩開警方，才能接工作':(o.kind==='story'?'和'+CAST[o.def.giver].name+'說話':'開始'+o.name);
   const s=this.step_();if(s?.t==='pick'&&distance(p,s.at)<3&&!p.vehicle)return'拿起'+s.name;const v=g.activeVehicle();if(!this.active&&v?.model==='taxi'&&Math.abs(p.speed)<1.5&&this.central())return'開始載客';return null}
  interact(){const g=this.game,p=g.player;if(this.retry())return true;const o=this.near();if(o&&Math.abs(p.speed)<3){if(g.specialActors.alert.level){g.emit('toast','先甩開警方，才能接工作。');return true}if(o.kind==='story')this.startStory();else this[o.kind]();return true}
   if(!this.active&&g.activeVehicle()?.model==='taxi'&&Math.abs(p.speed)<1.5&&this.central()&&!g.specialActors.alert.level){this.taxi();return true}return false}
  flee(v,s,dt){const g=this.game,graph=g.trafficManager.graph,p=g.player;if(v.hp<=0||v.burnt){v.speed*=Math.exp(-dt*2.5);return}
-  const nodes=graph.nodes.filter(n=>g.config.regionAt?.(n.x,n.z)?.id==='central'&&n.roads.length>1);if(!v.goal||distance(v,v.goal)<13){const prev=v.goal;let options=[];if(prev)options=[...new Set(prev.out.map(id=>graph.lanes[id].to))].map(i=>graph.nodes[i]).filter(n=>n.roads.length>1&&n.id!==v.from);if(!options.length)options=nodes.filter(n=>n!==prev);options.sort((a,b)=>(distance(b,p)-distance(b,v)*.5)-(distance(a,p)-distance(a,v)*.5));v.from=prev?.id;v.goal=options[0]}
+  const nodes=(graph.nodesNear?.(v,900)||graph.nodes).filter(n=>n.roads.length>1&&n.out.length>1);if(!v.goal||distance(v,v.goal)<13){const prev=v.goal;let options=[];if(prev)options=[...new Set(prev.out.map(id=>graph.lanes[id].to))].map(i=>graph.nodes[i]).filter(n=>n.roads.length>1&&n.id!==v.from);if(!options.length)options=nodes.filter(n=>n!==prev);options.sort((a,b)=>(distance(b,p)-distance(b,v)*.5)-(distance(a,p)-distance(a,v)*.5));v.from=prev?.id;v.goal=options[0]}
   const d=distance(v,p),max=s.max*(d>110?.55:d>70?.8:v.hp<45?.85:1);driveTo(g,v,v.goal,dt,{max})}
  step(dt){const g=this.game,p=g.player;this.talk(dt);const a=this.active;
   for(const v of this.cars)if(v.leave&&v.active&&g.player.vehicle!==v.id&&distance(v,p)>95&&!g.pedestrianManager.inView(v))this.stow(v);
@@ -114,7 +117,7 @@ export class Missions{
   if(s.needs&&a.craft&&(a.craft.burnt||a.craft.hp<=0||p.vehicle!==a.craft.id&&a.craft.loose)){this.fail('報銷了，要重新來過');return}
   const car=s.key&&a.cars[s.key];if(car&&!['chase','pickAt','follow'].includes(s.t)&&(car.burnt||car.hp<=0)){this.fail('車子報銷了');return}
   const inCar=car&&p.vehicle===car.id,level=g.specialActors.alert.level;
-  if(s.t==='go'){if(distance(p,s.at)<s.r&&(!s.stop||Math.abs(p.speed)<2))this.advance()}
+  if(s.t==='go'){if(distance(p,s.at)<s.r&&(!s.stop||Math.abs(p.speed)<2)){a.left=a.time;this.advance()}}
   else if(s.t==='board'){if(p.vehicle===s.craft)this.advance();else if(a.craft?.burnt)this.fail('報銷了，要重新來過')}
   else if(s.t==='land'){const v=g.activeVehicle(),near=distance(p,s.at)<s.r;if(s.chute?!p.vehicle&&!p.chute&&!p.swim:v?v.craft&&p.height<g.street.craft.floor(p,p.height,1)+.2&&Math.abs(p.speed)<3:!p.chute){if(near&&!(p.height>1.2&&!s.chute&&!v))this.advance();else if(s.chute&&g.clock-a.state.since>3)this.fail('離公園太遠了')}}
   else if(s.t==='follow')this.follow_(car,s,dt)

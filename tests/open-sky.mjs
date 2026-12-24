@@ -15,7 +15,7 @@ const run=(g,s,input={},each)=>{const seen=[];for(let t=0;t<s;t+=DT){g.step(DT,t
 const foot=(g,x,z,h=0)=>{const v=g.activeVehicle();if(v)v.occupied=false;Object.assign(g.player,{vehicle:null,x,z,px:x,pz:z,height:h,ph:h,vy:0,speed:0,hp:100})};
 const seat=(g,id)=>{const v=g.vehicles.find(v=>v.id===id);foot(g,v.x+(v.model==='boat'?0:2.6),v.z);assert(g.street.craft.enter(v));return v};
 // --- the land: level in town, no steps on the way to the sea
-{for(const [x,z]of[[0,0],[-1400,200],[-2100,-300]])assert.equal(lift(x,z),0);let top=0;for(let x=-2100;x>-4690;x-=2){const a=lift(x,104),b=lift(x-2,104);assert(Math.abs(a-b)<.5,'step at '+x);top=Math.max(top,a)}assert(top>40,'a real hill '+top);assert(lift(-4900,0)<1);assert(waterAt(-5100,0)&&!waterAt(-3000,0))}
+{for(const [x,z]of[[0,0],[-1400,200],[-1600,-300]])assert.equal(lift(x,z),0);let top=0;for(let x=-2100;x>-4690;x-=2){const a=lift(x,104),b=lift(x-2,104);assert(Math.abs(a-b)<.5,'step at '+x);top=Math.max(top,a)}assert(top>40,'a real hill '+top);assert(lift(-4900,0)<1);assert(waterAt(-5100,0)&&!waterAt(-3000,0))}
 // --- helicopter: spool up, climb, cruise, come down, step out; jump and open the parachute
 {const g=fresh(),p=g.player,v=seat(g,'heli0'),x=p.x;run(g,12,{up:1,w:true});assert(p.height>25,'climbed '+p.height);run(g,6,{forward:1,gas:1,w:true,up:1});assert(p.height<200);
  const saved=fresh(g.serialize());assert(!(saved.player.height>1)&&fits(saved.player.x,saved.player.z,0,'foot',boxes)||saved.player.vehicle,'a save made in the air loads somewhere safe');
