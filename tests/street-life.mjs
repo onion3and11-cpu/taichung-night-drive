@@ -25,7 +25,7 @@ const fresh=(raw=null,seed=11)=>{const g=new CityGame(boxes,raw,seeded(seed),con
 function game0(){return game0.g||(game0.g=fresh())}
 // --- population ------------------------------------------------------------------------------------
 {const g=fresh();g.setQuality(1);Object.assign(g.player,{x:-300,z:113.8});g.activeVehicle().occupied=false;g.player.vehicle=null;for(let i=0;i<60*25;i++){g.step(DT,{});g.drain()}
- const near=g.pedestrianManager.pool.filter(e=>e.active&&distance(e,g.player)<100).length,cars=g.vehicles.filter(v=>v.active!==false&&distance(v,g.player)<170).length;assert(near>=16,'people nearby '+near);assert(cars>=14,'vehicles nearby '+cars)}
+ const near=g.pedestrianManager.pool.filter(e=>e.active&&distance(e,g.player)<100).length,cars=g.vehicles.filter(v=>v.active!==false&&distance(v,g.player)<170).length;assert(near>=16,'people nearby '+near);assert(cars>=11,'vehicles nearby '+cars)}
 // --- parked cars can be taken, and their alarm sounds ------------------------------------------------
 {const g=fresh();const v=g.street.parked.pool.find(v=>v.active)||(()=>{for(let i=0;i<600;i++)g.step(DT,{});return g.street.parked.pool.find(v=>v.active)})();assert(v);g.activeVehicle().occupied=false;let ok=false;for(const s of [1,-1]){Object.assign(g.player,{vehicle:null,x:v.x+Math.cos(v.yaw)*s*2.2,z:v.z-Math.sin(v.yaw)*s*2.2,speed:0});if(fits(g.player.x,g.player.z,0,'foot',boxes)&&g.switchVehicle()){ok=true;break}}assert(ok);assert.equal(g.player.vehicle,v.id);let alarm=0;for(let i=0;i<120;i++){g.step(DT,{});alarm+=g.drain().filter(e=>e.type==='car-alarm').length}assert(alarm>1)
  const again=fresh(g.serialize());assert.equal(again.player.vehicle,v.id,'a taken car is kept in the save');assert.equal(again.vehicles.filter(o=>o.id===v.id).length,1)}

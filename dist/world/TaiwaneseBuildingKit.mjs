@@ -1,4 +1,5 @@
 import {Builder} from './Geometry.mjs';
+import {solidify} from './Solid.mjs';
 import {streetProp} from './StreetProps.mjs';
 import {groundHeight} from './StreetDesign.mjs';
 import {buildBack} from './Backstreets.mjs';
@@ -85,4 +86,4 @@ export function buildStreetHouse(b,v,level){const type=BUILDING_TYPES[v.variant]
   else{b.cylinder(v.x,h+2,v.z,.07,4,.07,'#b4bbae');b.box(v.x,h+3,v.z,3,.04,.04,'#b4bbae')}
  }
 }
-export function buildStreetChunk(chunk,assets,level,heightAt=groundHeight){const b=new Builder(assets);for(const v of chunk.buildings)buildStreetHouse(b,v,level);for(const v of chunk.backs||[])buildBack(b,v,level);for(const v of chunk.wild||[])buildWild(b,v,level);for(const p of chunk.props)if(level<2){b.baseY=heightAt(p.x,p.z);streetProp(b,p,level)}b.baseY=0;return b.finish();}
+export function buildStreetChunk(chunk,assets,level,heightAt=groundHeight,solid=null){const b=new Builder(assets);for(const v of chunk.buildings)buildStreetHouse(b,v,level);for(const v of chunk.backs||[])buildBack(b,v,level);for(const v of chunk.wild||[])buildWild(b,v,level);for(const p of chunk.props)if(level<2){if(p.gone)continue;p.inst=null;b.prop=p.box?.light?p:null;b.baseY=heightAt(p.x,p.z);streetProp(b,p,level)}b.prop=null;b.baseY=0;if(level===0&&solid&&!chunk.solid&&b.assets.fineModels){chunk.solid=true;solidify(b,solid)}return b.finish();}

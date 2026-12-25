@@ -54,20 +54,20 @@ export const SIGHTS=[
  S('heartweir','七美雙心石滬','澎湖縣',{x:-8750,z:6880},24,20,[{m:'heartweir',z:20,x:10}],[0,-10],'退潮時海裡浮出兩顆心。','抓魚的石牆疊了三百年，後來大家都來這裡抓照片。',null,{...pad,soft:true}),
  S('juguang','莒光樓','金門縣',T('jincheng',-15,0),32,24,[{m:'islandtower'}],[0,18],'郵票上的那一棟。','風獅爺看著海，莒光樓看著風獅爺。','貢糖'),
  S('mazu','馬祖天后宮','連江縣',T('nangan',0,-30),26,34,[{m:'temple_small',z:-1}],[0,20],'海上來的神，住在海邊。','四、五月的夜裡，海會自己發藍光。','老酒麵線'),
- S('greenlight','綠島燈塔','臺東縣',{x:6150,z:11240},34,26,[{m:'lighthouse'}],[0,20],'白色燈塔守著黑潮。','夜裡只聽得到浪和機車。',null,pad),
+ S('greenlight','綠島燈塔','臺東縣',{x:6132,z:11240},34,26,[{m:'lighthouse'}],[0,20],'白色燈塔守著黑潮。','夜裡只聽得到浪和機車。',null,pad),
  S('tatala','蘭嶼拼板舟','臺東縣',{x:6900,z:15480},16,14,[{m:'tatala'}],[0,-12],'不用一根釘子的船。','飛魚來的季節，海是有規矩的。看，不要碰。',null,pad)
 ];
 const FAR={tp101:2600,kh85:2600,grandhotel:900,wheel:900,brickhall:500,memorial:500,bigbuddha:500,goldbuddha:900,airterminal:500,cienta:500,balloons:900,redfort:200,sanxiantai:500};for(const s of SIGHTS)s.far=FAR[s.id]||0;
 export const sightById=Object.fromEntries(SIGHTS.map(s=>[s.id,s]));
 export const COUNTIES=[...new Set(['臺中市',...SIGHTS.map(s=>s.county)])];
 // Short access lanes join the places outside town to the nearest road.
-const joinRoad=(s,ahead=null)=>{let d=1e9,b=null;const see=(p,k=0)=>{const x=p.x-s.x,z=p.z-s.z,e=Math.hypot(x,z)+k;if(e<d&&!(ahead&&x*ahead.x+z*ahead.z<-2)){d=e;b=p}};for(const r of ROUTES)for(let i=2;i<r.points.length-2;i++)if(!(r.tunnel&&i*20>r.tunnel[0]-60&&i*20<r.tunnel[1]+60))see(r.points[i]);
+const joinRoad=(s,ahead=null)=>{let d=1e9,b=null;const see=(p,k=0)=>{const x=p.x-s.x,z=p.z-s.z,e=Math.hypot(x,z)+k;if(e<d&&!(ahead&&x*ahead.x+z*ahead.z<-2)){d=e;b=p}};for(const r of ROUTES)for(let i=2;i<r.points.length-2;i++)if(!(r.y[i]>.05)&&!r.slip&&!r.median&&!(r.tunnel&&r.s[i]>r.tunnel[0]-60&&r.s[i]<r.tunnel[1]+60))see(r.points[i]);
  for(const t of TOWNS)for(const r of t.roads)for(const v of[Math.max(r.start+3,Math.min(r.end-3,r.axis==='x'?s.x:s.z)),r.start+3,r.end-3])see(r.axis==='x'?{x:v,z:r.fixed}:{x:r.fixed,z:v});return b&&{b,d:Math.hypot(b.x-s.x,b.z-s.z)}};
 const lane=(s,id,name,{b,d})=>{if(d<14||d>1500)return[];const n=Math.max(2,Math.round(d/14)),pts=Array.from({length:n+1},(_,i)=>{const t=i/n,k=Math.sin(t*Math.PI)*Math.min(14,d*.08);return{x:s.x+(b.x-s.x)*t+(b.z-s.z)/d*k,z:s.z+(b.z-s.z)*t-(b.x-s.x)/d*k}});Object.assign(pts[n],{x:b.x,z:b.z});return[{id,name,width:7,speed:26,lanes:2,type:'street',path:true,rail:false,lane:true,isle:true,points:pts,length:d}]};
 export const LANES=SIGHTS.filter(s=>s.pad&&s.county!=='連江縣').flatMap(s=>lane(s,'lane-'+s.id,'往'+s.name,joinRoad(s)));
 // Stations out in the fields: the gate faces the town it serves, and a short road leads to it.
 export const fieldGate=(l,s)=>{const nx=Math.cos(s.yaw),nz=-Math.sin(s.yaw),near=TOWNS.find(t=>s.x>=t.bounds.minX-60&&s.x<=t.bounds.maxX+60&&s.z>=t.bounds.minZ-60&&s.z<=t.bounds.maxZ+60)||townById[s.town],side=near&&s.town!=='taichung'?Math.sign((near.x-s.x)*nx+(near.z-s.z)*nz)||1:1,off=(s.under?7:l.car==='hsr'?19:12)+4;return{x:s.x+nx*side*off,z:s.z+nz*side*off,yaw:Math.atan2(nx*side,nz*side)}};
-for(const l of LINES)for(const s of l.stops){if(s.x>-5350&&s.x<98&&s.z>-1150&&s.z<900||TOWNS.some(t=>s.x>t.bounds.minX&&s.x<t.bounds.maxX&&s.z>t.bounds.minZ&&s.z<t.bounds.maxZ))continue;const g=fieldGate(l,s),f={x:Math.sin(g.yaw),z:Math.cos(g.yaw)},q={x:g.x+f.x*13,z:g.z+f.z*13},j=joinRoad(q,f);if(j&&j.d>26&&j.d<700&&!(j.b.x>-5350&&j.b.x<98&&j.b.z>-1150&&j.b.z<900))LANES.push(...lane(q,'lane-'+s.id,s.name+'站前路',j))}
+for(const l of LINES)for(const s of l.stops){if(s.x>-5350&&s.x<98&&s.z>-1150&&s.z<900||TOWNS.some(t=>s.x>t.bounds.minX&&s.x<t.bounds.maxX&&s.z>t.bounds.minZ&&s.z<t.bounds.maxZ))continue;const g=fieldGate(l,s),f={x:Math.sin(g.yaw),z:Math.cos(g.yaw)},q={x:g.x+f.x*13,z:g.z+f.z*13},j=joinRoad(q,f);if(j&&j.d>26&&j.d<1250&&!(j.b.x>-5350&&j.b.x<98&&j.b.z>-1150&&j.b.z<900))LANES.push(...lane(q,'lane-'+s.id,s.name+'站前路',j))}
 // Room to stop and turn round where such a road ends.
 const pads=[];for(const l of LANES){const s=sightById[l.id.slice(5)],a=l.points[0],e=l.points[1];let n;if(s){const x=s.x-s.modelX,z=s.z-s.modelZ,d=Math.hypot(x,z)||1;n={x:x/d,z:z/d}}else{const d=Math.hypot(e.x-a.x,e.z-a.z);n={x:(e.x-a.x)/d,z:(e.z-a.z)/d}}const k=s?3.5:1,c={x:a.x+n.x*k,z:a.z+n.z*k};pads.push({...l,id:'pad-'+l.id.slice(5),width:s?13:15,turn:true,length:.2,points:[{x:c.x-n.x*.1,z:c.z-n.z*.1},{x:c.x+n.x*.1,z:c.z+n.z*.1}]})}LANES.push(...pads);
 // Two small airfields besides the one on the hill.

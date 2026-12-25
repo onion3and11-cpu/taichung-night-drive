@@ -4,7 +4,7 @@ import {Game,ITEMS,HANDLING} from '../dist/simulation.mjs';
 const quiet=g=>(g.events=[],g);
 const tick=(g,seconds,input={})=>{for(let t=0;t<seconds;t+=1/60)g.step(1/60,input)};
 
-assert.equal(Object.keys(ITEMS).length,32,'道具數量不足');
+assert.equal(Object.keys(ITEMS).length,72,'道具數量不足');
 const g=quiet(new Game());
 assert.equal(g.slots.length,6);
 g.switchVehicle();

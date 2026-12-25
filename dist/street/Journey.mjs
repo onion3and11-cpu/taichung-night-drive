@@ -1,12 +1,10 @@
-import {TOWNS} from '../data/geo.mjs';
 import {SIGHTS,COUNTIES} from '../data/sights.mjs';
 import {distance} from '../core.mjs';
 import {MODELS} from './Models.mjs';
 // Going round the island: one stamp per county, parcels between towns, sky lanterns and hot springs.
-const REWARD={5:2000,10:5000,15:10000,22:30000},home={id:'taichung',name:'臺中',x:-110,z:114.6,main:true};
-const desk=t=>{const r=t.roads.filter(r=>r.axis==='x').sort((a,b)=>b.width-a.width)[0],c=t.roads.filter(r=>r.axis==='z').map(q=>q.fixed).sort((a,b)=>a-b),k=c.map((x,i)=>i?[(x+c[i-1])/2,x-c[i-1]]:[t.bounds.minX+30,0]).filter(q=>q[1]).sort((a,b)=>Math.abs(a[0]-t.x)-Math.abs(b[0]-t.x))[0];return{id:t.id,name:t.name,x:(k?k[0]:t.x)+13,z:r.fixed+r.width/2+1.7}};
-const MAIN=['taipei','keelung','taoyuan','hsinchu','miaoli','fengyuan','changhua','lukang','puli','douliu','chiayi','tainan','kaohsiung','pingtung','hengchun','taitung','chishang','hualien','yilan'];
-export const DESKS=[home,...TOWNS.filter(t=>MAIN.includes(t.id)).map(desk)];
+const REWARD={5:2000,10:5000,15:10000,22:30000};
+export {DESKS} from '../data/desks.mjs';
+import {DESKS} from '../data/desks.mjs';
 export class Journey{
  constructor(game,saved){this.game=game;this.hauls=Number.isFinite(saved?.hauls)?Math.max(0,Math.floor(saved.hauls)):0;this.lanterns=[];this.paid=Number.isFinite(saved?.paid)?saved.paid:0}
  serialize(){return{hauls:this.hauls,paid:this.paid}}

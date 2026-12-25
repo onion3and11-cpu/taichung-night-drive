@@ -8,7 +8,8 @@ export const PLACES=[
 {name:'逢甲夜市',x:310,z:16,kind:'nightmarket',food:'珍珠奶茶',desc:'燈火亮起，夜市才正要開始。'}];
 export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export function blocked(x,z,boxes,r=.7){const bounds=boxes.bounds||{minX:-34,minZ:-34,maxX:394,maxZ:394};if(!Number.isFinite(x)||!Number.isFinite(z)||x<bounds.minX+r||z<bounds.minZ+r||x>bounds.maxX-r||z>bounds.maxZ-r)return true;if(boxes.regions&&!boxes.regions.some(b=>x>=b.minX+r&&x<=b.maxX-r&&z>=b.minZ+r&&z<=b.maxZ-r))return true;if(boxes.water&&!boxes.swim&&boxes.water(x,z))return true;const nearby=boxes.query?boxes.query(x,z,r):boxes,level=boxes.level||0;for(const b of nearby)if(b.solid!==false&&!(level&&(b.y||0)+b.h<=level+.35)&&x>b.x-b.w/2-r&&x<b.x+b.w/2+r&&z>b.z-b.d/2-r&&z<b.z+b.d/2+r)return true;return false}
+// `h` is the height of what moves: 0 on the ground, more on a raised road. A vehicle goes through light street furniture when it is fast enough (boxes.force).
+export function blocked(x,z,boxes,r=.7,h=0){const bounds=boxes.bounds||{minX:-34,minZ:-34,maxX:394,maxZ:394};if(!Number.isFinite(x)||!Number.isFinite(z)||x<bounds.minX+r||z<bounds.minZ+r||x>bounds.maxX-r||z>bounds.maxZ-r)return true;if(boxes.regions&&!boxes.regions.some(b=>x>=b.minX+r&&x<=b.maxX-r&&z>=b.minZ+r&&z<=b.maxZ-r))return true;if(boxes.water&&!boxes.swim&&!(h>.8)&&boxes.water(x,z))return true;const level=Math.max(boxes.level||0,h),force=boxes.force||0;if(boxes.decks&&boxes.decks.blocks(x,z,r,h,level))return true;const nearby=boxes.query?boxes.query(x,z,r):boxes;for(const b of nearby)if(b.solid!==false&&!(level&&(b.y||0)+b.h<=level+.35)&&!(b.light&&force>=b.light)&&!(b.hang&&b.y>level+2.6)&&x>b.x-b.w/2-r&&x<b.x+b.w/2+r&&z>b.z-b.d/2-r&&z<b.z+b.d/2+r)return true;return false}
 export function move(o,dx,dz,boxes,r=.7){const ox=o.x,oz=o.z,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.2));for(let i=0;i<n;i++){if(!blocked(o.x+dx/n,o.z,boxes,r))o.x+=dx/n;if(!blocked(o.x,o.z+dz/n,boxes,r))o.z+=dz/n;}return Math.hypot(o.x-ox,o.z-oz)}
 export function clearLine(a,b,boxes){return visibleLine(a,b,boxes)}
 export function nearestNode(p){let best=0,d=Infinity;ROADS.forEach((x,i)=>ROADS.forEach((z,j)=>{const v=Math.hypot(x-p.x,z-p.z);if(v<d){d=v;best=i*5+j}}));return best}
@@ -38,21 +39,24 @@ export function samplesAt(x,z,yaw,type='foot',radius=.43){
 const HALF={car:1.35,bike:.55},ROUND={car:.98,bike:.46};
 export function bodiesOverlap(a,aType,b,bType,padding=0){if(Math.abs((a.h??a.height??0)-(b.h??b.height??0))>2.6)return false;const ha=a.long||HALF[aType]||0,hb=b.long||HALF[bType]||0,r=(ROUND[aType]||actorRadius(a))+(ROUND[bType]||actorRadius(b))+padding,dx=a.x-b.x,dz=a.z-b.z,far=r+ha+hb;if(!(dx*dx+dz*dz<=far*far))return false;
  const as=Math.sin(a.yaw||0)*ha,ac=Math.cos(a.yaw||0)*ha,bs=Math.sin(b.yaw||0)*hb,bc=Math.cos(b.yaw||0)*hb,r2=r*r,na=a.long?1/3:1,nb=b.long?1/3:1;for(let i=ha?-1:0;i<=(ha?1.01:0);i+=na)for(let j=hb?-1:0;j<=(hb?1.01:0);j+=nb){const x=dx+as*i-bs*j,z=dz+ac*i-bc*j;if(x*x+z*z<r2)return true}return false}
-export function footPathClear(a,b,boxes,r=actorRadius(a)){if(!fits(b.x,b.z,0,'foot',boxes,r))return false;for(const o of segmentCandidates(a,b,boxes,r))if(o.solid!==false&&segmentHitsBox(a,b,o,r))return false;return true}
+export function footPathClear(a,b,boxes,r=actorRadius(a),h=0){if(!fits(b.x,b.z,0,'foot',boxes,r,h))return false;for(const o of segmentCandidates(a,b,boxes,r))if(o.solid!==false&&!(h&&(o.y||0)+o.h<=h+.35)&&segmentHitsBox(a,b,o,r))return false;return true}
 export function safeVehicleExit(player,vehicle,vehicles,boxes,actors=[]){
  const candidates=[],sideDistance=vehicle.type==='car'?1.7:1.1;
  for(const along of [0,-.8,.8])for(const side of [1,-1])candidates.push({x:player.x+Math.cos(player.yaw)*side*sideDistance+Math.sin(player.yaw)*along,z:player.z-Math.sin(player.yaw)*side*sideDistance+Math.cos(player.yaw)*along});
  for(const along of [-3,3])candidates.push({x:player.x+Math.sin(player.yaw)*along,z:player.z+Math.cos(player.yaw)*along});
- return candidates.find(q=>footPathClear(player,q,boxes)&&!vehicles.some(v=>v.active!==false&&bodiesOverlap(q,'foot',v,v.type,.06))&&!actors.some(e=>e.active!==false&&e.hp>0&&bodiesOverlap(q,'foot',e,'foot',.08)));
+ return candidates.find(q=>footPathClear(player,q,boxes,undefined,player.deck||0)&&!vehicles.some(v=>v.active!==false&&bodiesOverlap({...q,height:player.height||0},'foot',v,v.type,.06))&&!actors.some(e=>e.active!==false&&e.hp>0&&bodiesOverlap(q,'foot',e,'foot',.08)));
 }
-export function fits(x,z,yaw,type,obstacles,radius=.43){if(type==='foot')return !blocked(x,z,obstacles,radius);return samplesAt(x,z,yaw,type,radius).every(p=>!blocked(p.x,p.z,obstacles,p.r))}
+export function fits(x,z,yaw,type,obstacles,radius=.43,h=0){if(type==='foot')return !blocked(x,z,obstacles,radius,h);return samplesAt(x,z,yaw,type,radius).every(p=>!blocked(p.x,p.z,obstacles,p.r,h))}
+// The raised road a body is held on. High enough in a jump, the railing no longer counts.
+export const deckOf=o=>o?.deck>0&&Math.abs((o.height??o.deck)-o.deck)<.8?o.deck:0;
+export const apart=(a,b)=>Math.abs((a.height??a.h??0)-(b.height??b.h??0))>2.4;
 export function sweepMove(o,dx,dz,obstacles,type='foot',radius=o?.long||actorRadius(o)){
- const count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.2)),ox=o.x,oz=o.z;let collision=false;
+ const count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.2)),ox=o.x,oz=o.z,h=deckOf(o);let collision=false;
  for(let i=0;i<count;i++){
-  if(fits(o.x+dx/count,o.z+dz/count,o.yaw||0,type,obstacles,radius)){o.x+=dx/count;o.z+=dz/count}
+  if(fits(o.x+dx/count,o.z+dz/count,o.yaw||0,type,obstacles,radius,h)){o.x+=dx/count;o.z+=dz/count}
   else{collision=true;if(type==='foot'){
-   if(fits(o.x+dx/count,o.z,o.yaw||0,type,obstacles,radius))o.x+=dx/count;
-   if(fits(o.x,o.z+dz/count,o.yaw||0,type,obstacles,radius))o.z+=dz/count;
+   if(fits(o.x+dx/count,o.z,o.yaw||0,type,obstacles,radius,h))o.x+=dx/count;
+   if(fits(o.x,o.z+dz/count,o.yaw||0,type,obstacles,radius,h))o.z+=dz/count;
   }else break;}
  }return{distance:Math.hypot(o.x-ox,o.z-oz),collision};
 }

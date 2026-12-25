@@ -2,7 +2,18 @@
 
 Original browser-based open-world game that starts in Taichung and covers a reduced Taiwan, single-player with optional shared play. Buildless ES modules with vendored Three.js 0.170.0. The site is served from `dist/`.
 
-## Version 8.0 — Round the island (current)
+## Version 9.0 — Solid streets, raised roads, backpack, 22 counties (current)
+
+- Collision: `dist/data/footprints.mjs` (outlines of every model, written by a script), `colliders.mjs`, `props.mjs`, `dist/world/Solid.mjs`. Whatever is drawn at body height is solid. `dist/street/Debris.mjs`: small street furniture is knocked over by vehicles and put back later. `core.mjs` `blocked`, `fits` and `sweepMove` take the height of the road a body stands on.
+- Raised roads: `ROUTES` carry a height per point (`heights.mjs`, `y`); `dist/data/decks.mjs` answers floor, above, under; `dist/world/Decks.mjs` draws decks, railings and piers. 53 raised roads with ramps: freeways, expressways, the ring road round Taichung and flyovers in Taichung, Taipei and Kaohsiung. Traffic, patrol cars, directions and saves know the level.
+- Motion: inertia on foot, vaulting, swimming, free fall and parachute poses, steered and rolling wheels, body roll (`simulation.mjs` `stroll`, `vault`; `art/People.mjs`; `player/EntityView.mjs`).
+- `dist/core/Bag.mjs`, `dist/data/goods.mjs`: room in the bag, three sizes, lockers in shops, 40 new items of which 22 are local specialities. New weapons in `Combat.mjs` and `Gadgets.mjs`: stun gun, double barrel, burst rifle, belt-fed gun, flare gun, firework launcher, grenades, fire bottles, flash, four clubs.
+- `dist/ui/QuickMenu.mjs` (M), a second page on the wheel, `RidesUI.mjs`.
+- `dist/street/Rides.mjs`: 18 vehicles for sale, a garage of 12, delivery to the kerb, insurance. `dist/art/RideKit.mjs`: nine new vehicles modelled in code; a hot-air balloon that can be flown.
+- `dist/data/counties.mjs`, `dist/street/Counties.mjs`, `CountyView.mjs`, `dist/ui/PlayUI.mjs`: one activity in each of 22 counties.
+- `node tests/flyovers.mjs`, `node tests/backpack.mjs`. The two scene tests need `node --experimental-vm-modules`.
+
+## Version 8.0 — Round the island (previous)
 
 - Map: `dist/data/geo.mjs` (coastline, 34 towns, roads, railways as longitude and latitude, reduced), `routes.mjs`, `sights.mjs`. The main island is about 14 km by 25 km in game metres, roughly one fifteenth of the real one. Taichung keeps its own streets and its old coordinates.
 - Land: `dist/art/landData.mjs` holds a 24 m height grid with rivers, lakes and ground cover. `dist/data/land.mjs` reads it in JS and in the vertex shaders, so the picture, camera and labels agree. The simulation itself is still a flat plane.

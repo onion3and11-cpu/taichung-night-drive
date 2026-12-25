@@ -1,12 +1,13 @@
-import {actorRadius,bodiesOverlap,distance,fits,sweepMove} from '../core.mjs';
+import {actorRadius,bodiesOverlap,distance,fits,sweepMove,deckOf} from '../core.mjs';
 
 const body={x:0,z:0,yaw:0,bodyWidth:1,bodyDepth:1};
 // One body envelope for spawning, walking and crowd avoidance, including large NPCs.
 export function actorSpace(game,actor,q,from=actor){const r0=actorRadius(actor),x=q.x,z=q.z;
- if(!fits(x,z,actor.yaw||0,'foot',game.boxes,r0))return false;
+ if(!fits(x,z,actor.yaw||0,'foot',game.boxes,r0,deckOf(actor)))return false;
+ const height=actor.height??actor.deck??0;
  body.x=x;body.z=z;body.yaw=actor.yaw||0;body.bodyWidth=actor.bodyWidth;body.bodyDepth=actor.bodyDepth;
- for(const v of game.vehicles){if(v.active===false||Math.abs(v.x-x)>6.1||Math.abs(v.z-z)>6.1)continue;if(bodiesOverlap(body,'foot',v,v.type,.04)&&distance(body,v)<=distance(from,v)+1e-6)return false}
- const meets=e=>{if(e===actor||e.id===actor.id||e.active===false||e.hp<=0)return false;const dx=e.x-x,dz=e.z-z;if(dx>2.5||dx<-2.5||dz>2.5||dz<-2.5)return false;const r=r0+actorRadius(e)+.035;return dx*dx+dz*dz<r*r&&distance(q,e)<=distance(from,e)+1e-6};
+ for(const v of game.vehicles){if(v.active===false||Math.abs(v.x-x)>6.1||Math.abs(v.z-z)>6.1||Math.abs((v.h||0)-height)>2.4)continue;if(bodiesOverlap(body,'foot',v,v.type,.04)&&distance(body,v)<=distance(from,v)+1e-6)return false}
+ const meets=e=>{if(e===actor||e.id===actor.id||Math.abs((e.height??e.deck??0)-height)>2.4||e.active===false||e.hp<=0)return false;const dx=e.x-x,dz=e.z-z;if(dx>2.5||dx<-2.5||dz>2.5||dz<-2.5)return false;const r=r0+actorRadius(e)+.035;return dx*dx+dz*dz<r*r&&distance(q,e)<=distance(from,e)+1e-6};
  if(!game.player.vehicle&&meets(game.player))return false;
  for(const e of game.entities)if(meets(e))return false;
  return true;
@@ -20,5 +21,6 @@ export function moveActor(game,actor,dx,dz){
   collision=true;
   for(const [sx,sz] of [[dx/n,0],[0,dz/n]])if((sx||sz)&&actorSpace(game,actor,{x:actor.x+sx,z:actor.z+sz}))sweepMove(actor,sx,sz,game.boxes);
  }
+ if(actor!==game.player&&game.boxes.decks)actor.deck=game.boxes.decks.floor(actor.x,actor.z,actor.deck||0);
  return{distance:Math.hypot(actor.x-ox,actor.z-oz),collision};
 }

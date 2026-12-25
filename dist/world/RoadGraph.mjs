@@ -10,7 +10,7 @@ export function buildRoadGraph(roads=ROAD_DATA,paths=[],drives=[]){
   const ordered=[...cuts].sort((a,b)=>a-b).map(t=>node(roadPoint(r,t),r));
   for(let i=0;i<ordered.length-1;i++)edges.push({a:ordered[i].id,b:ordered[i+1].id,road:r});
  }
- for(const r of paths)for(let i=1;i<r.points.length;i++)edges.push({a:node(r.points[i-1],r).id,b:node(r.points[i],r).id,road:r});
+ const point=(r,i)=>{const n=node(r.points[i],r);if(r.y)n.h=Math.max(n.h||0,r.y[i]);return n.id};for(const r of paths)for(let i=1;i<r.points.length;i++)edges.push({a:point(r,i-1),b:point(r,i),road:r});
  const all=[...roads,...paths],signal=n=>n.roads.some(id=>roads.find(r=>r.id===id)?.axis==='x')&&n.roads.some(id=>roads.find(r=>r.id===id)?.axis==='z');for(const n of nodes)n.signal=signal(n);
  // All crossing widths must be known before lane endpoints are trimmed.
  for(const edge of edges){
@@ -22,7 +22,7 @@ export function buildRoadGraph(roads=ROAD_DATA,paths=[],drives=[]){
     const start={x:from.x+dx*entry-dz*offset,z:from.z+dz*entry+dx*offset};
     const end={x:to.x-dx*stop-dz*offset,z:to.z-dz*stop+dx*offset};
     if(r.path)Object.assign(start,bend(from)?mitre(from,edge,r,from===a?1:-1,offset):{}),Object.assign(end,bend(to)?mitre(to,edge,r,from===a?1:-1,offset):{});
-    const lane={id:lanes.length,from:from.id,to:to.id,road:r,start,end,dx,dz,length:distance(start,end),yaw:Math.atan2(dx,dz)};
+    const lane={id:lanes.length,from:from.id,to:to.id,road:r,start,end,dx,dz,length:distance(start,end),yaw:Math.atan2(dx,dz),h0:from.h||0,h1:to.h||0};
     lanes.push(lane);from.out.push(lane.id);
    }
  }
@@ -43,7 +43,7 @@ export const ROAD_GRAPH=buildRoadGraph();
 export function signalPhase(axis,time){const p=((time%24)+24)%24;return axis==='x'?p<10:p>=12&&p<22}
 export function nearestRoadNode(p){return ROAD_GRAPH.nodes.reduce((a,b)=>distance(a,p)<distance(b,p)?a:b)}
 
-const onEdge=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);return{x:a.x+dx*t,z:a.z+dz*t}};
+const onEdge=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1);return{x:a.x+dx*t,z:a.z+dz*t,h:(a.h||0)+((b.h||0)-(a.h||0))*t}};
 // Smallest cost first, without searching the whole list each time.
 class Heap{constructor(){this.k=[];this.v=[]}push(k,v){const K=this.k,V=this.v;let i=K.length;K.push(k);V.push(v);while(i){const p=i-1>>1;if(K[p]<=k)break;K[i]=K[p];V[i]=V[p];i=p}K[i]=k;V[i]=v}pop(){const K=this.k,V=this.v,r=V[0],k=K.pop(),v=V.pop(),n=K.length;if(n){let i=0;for(;;){let c=2*i+1;if(c>=n)break;if(c+1<n&&K[c+1]<K[c])c++;if(K[c]>=k)break;K[i]=K[c];V[i]=V[c];i=c}K[i]=k;V[i]=v}return r}get size(){return this.k.length}}
 const linksOf=graph=>graph.links||=(()=>{const out=graph.nodes.map(()=>[]);for(const e of graph.edges){const c=distance(graph.nodes[e.a],graph.nodes[e.b])/(e.road.freeway?1.35:1);out[e.a].push([e.b,c]);out[e.b].push([e.a,c])}return out})();
@@ -53,10 +53,10 @@ export function roadRoute(a,b,boxes,graph=ROAD_GRAPH){
  const clear=(p,q)=>{for(const o of segmentCandidates(p,q,boxes,.43))if(o.solid!==false&&segmentHitsBox(p,q,o,.43))return false;return true},N=graph.nodes,long=distance(a,b);
  const around=(p,r)=>graph.edgesNear?graph.edgesNear(p,r):graph.edges;
  // Across open country a straight line is only worth it over a short distance or along the asphalt itself.
- const open=p=>graph.edgesNear&&!around(p,60).some(e=>!e.road.path),wild=open(a)||open(b),paved=(p,q)=>{const n=Math.max(2,Math.ceil(distance(p,q)/16));let on=0;for(let i=1;i<n;i++){const s={x:p.x+(q.x-p.x)*i/n,z:p.z+(q.z-p.z)*i/n};if(around(s,20).some(e=>distance(s,onEdge(s,N[e.a],N[e.b]))<e.road.width/2+1.5))on++}return on/(n-1)};
- const rough=(p,q)=>{const d=distance(p,q);return!wild||d<22||d>600?d*(d>600?2.9:1):d*(1+1.9*(1-paved(p,q)))},direct=long<900&&clear(a,b);if(direct&&(!wild||long<40||paved(a,b)>.75))return[{x:b.x,z:b.z}];
+ const low=!(a.deck>1)&&!(b.deck>1),same=(p,h)=>Math.abs(h-(p.deck||0))<3.2;const open=p=>graph.edgesNear&&!around(p,60).some(e=>!e.road.path),wild=open(a)||open(b),paved=(p,q)=>{const n=Math.max(2,Math.ceil(distance(p,q)/16));let on=0;for(let i=1;i<n;i++){const s={x:p.x+(q.x-p.x)*i/n,z:p.z+(q.z-p.z)*i/n};if(around(s,20).some(e=>distance(s,onEdge(s,N[e.a],N[e.b]))<e.road.width/2+1.5))on++}return on/(n-1)};
+ const rough=(p,q)=>{const d=distance(p,q);return!wild||d<22||d>600?d*(d>600?2.9:1):d*(1+1.9*(1-paved(p,q)))},direct=low&&long<900&&clear(a,b);if(direct&&(!wild||long<40||paved(a,b)>.75))return[{x:b.x,z:b.z}];
  // Try the closest streets first; sight lines to streets far beyond the first visible one are wasted work.
- const reach=p=>{const found=[];for(const r of [140,420,1400,6000]){let limit=Infinity;found.length=0;for(const c of around(p,r).map(edge=>{const q=onEdge(p,N[edge.a],N[edge.b]);return{edge,q,d:distance(p,q)}}).sort((u,v)=>u.d-v.d)){if(c.d>limit||c.d>r)break;if(r>=1400||clear(p,c.q)){found.push(c);limit=Math.min(limit,c.d*3+110);if(r>=1400)break}}if(found.length||!graph.edgesNear)break}return found};
+ const reach=p=>{const found=[];for(const r of [140,420,1400,6000]){let limit=Infinity;found.length=0;for(const c of around(p,r).map(edge=>{const q=onEdge(p,N[edge.a],N[edge.b]);return{edge,q,d:distance(p,q)}}).filter(c=>same(p,c.q.h)).sort((u,v)=>u.d-v.d)){if(c.d>limit||c.d>r)break;if(r>=1400||p.deck>1||clear(p,c.q)){found.push(c);limit=Math.min(limit,c.d*3+110);if(r>=1400)break}}if(found.length||!graph.edgesNear)break}return found};
  const A=reach(a),B=reach(b);if(!A.length||!B.length)return direct?[{x:b.x,z:b.z}]:[];
  const links=linksOf(graph),goal=-2,cost=new Map(),prev=new Map(),heap=new Heap(),done=new Set(),points=new Map(),h=p=>distance(p,b)/1.36,relax=(from,to,c,p)=>{if(c<(cost.get(to)??Infinity)){cost.set(to,c);prev.set(to,from);heap.push(c+h(p),to)}},into=new Map();
  // Entry points get ids of their own: 'a0' on the way out of the start, 'b0' on the way into the goal.

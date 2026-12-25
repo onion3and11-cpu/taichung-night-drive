@@ -1,3 +1,5 @@
+import {under} from '../street/keep.mjs';
+import {propBox,wildBox} from '../data/props.mjs';
 import {WEST_PATHS,PADS,onPad,pathAt,lift,waterAt,PIER,SHORE,beach} from '../data/west.mjs';
 import {seeded,intersects} from './layout.mjs';
 import {fillBlocks} from './Backstreets.mjs';
@@ -23,7 +25,7 @@ export function westGround(x,z){if(x>-1900)return null;const p=onPad(x,z);if(p)r
 const FARM=(x,z)=>lift(x,z)>44||x<-3990&&z<-560;
 export function westLayout({config,roads,lots,buildings,props,boxes,add}){const rng=seeded(4409),west=config.areas[1],put=(o,layer='landmark')=>boxes.push({x:o.x,z:o.z,w:o.w,d:o.d,h:o.h,camera:true,layer});
  // Paths take part in block filling as short pieces, so houses keep off the bends.
- const strips=WEST_PATHS.flatMap(r=>r.points.slice(1).map((b,i)=>{const a=r.points[i],m=r.width+6;return{x:(a.x+b.x)/2,z:(a.z+b.z)/2,w:Math.abs(b.x-a.x)+m,d:Math.abs(b.z-a.z)+m,gap:1}})),near=roads.filter(r=>r.west),taken=[...strips,...PADS.map(p=>({...p,gap:3})),...lots.map(l=>({...l,gap:3})),...TURBINES.map(t=>({x:t.x,z:t.z,w:16,d:16}))],mine=buildings.filter(b=>b.x<-1690);
+ const strips=WEST_PATHS.flatMap(r=>r.points.slice(1).map((b,i)=>{const a=r.points[i],m=r.width+6;return{x:(a.x+b.x)/2,z:(a.z+b.z)/2,w:Math.abs(b.x-a.x)+m,d:Math.abs(b.z-a.z)+m,gap:1}})),near=roads.filter(r=>r.west),taken=[...strips,...(config.strips||[]),...PADS.map(p=>({...p,gap:3})),...lots.map(l=>({...l,gap:3})),...TURBINES.map(t=>({x:t.x,z:t.z,w:16,d:16}))],mine=buildings.filter(b=>b.x<-1690);
  for(const [bounds,seed,tall]of[[{minX:-2222,maxX:-1716,minZ:-452,maxZ:470},911,.16],[{minX:-4570,maxX:-3982,minZ:-560,maxZ:640},533,.05]])fillBlocks({bounds,roads:near,reserved:taken,buildings:mine,add,boxes,seed,tall:()=>tall,edge:0});
  for(const o of PLACE_BOXES)put(o);
  for(const s of PORT.stacks)boxes.push({x:s.x,z:s.z,w:12.3,d:2.5,h:s.n*2.6,camera:true,layer:'landmark'});
@@ -36,13 +38,13 @@ export function westLayout({config,roads,lots,buildings,props,boxes,add}){const 
  const ends=WEST_PATHS.flatMap(r=>[r.points[0],r.points.at(-1)]),clear=(x,z,g)=>!near.some(r=>{const t=r.axis==='x'?x:z,o=r.axis==='x'?z:x;return t>r.start-4&&t<r.end+4&&Math.abs(o-r.fixed)<r.width/2+r.sidewalk+g})&&!lots.some(l=>Math.abs(x-l.x)<l.w/2+g&&Math.abs(z-l.z)<l.d/2+g)&&!onPad(x,z,g)&&!pathAt(x,z,Math.min(8,g));
  for(const r of WEST_PATHS){let run=0;for(let i=1;i<r.points.length;i++){const a=r.points[i-1],b=r.points[i],l=Math.hypot(b.x-a.x,b.z-a.z),ux=(b.x-a.x)/l,uz=(b.z-a.z)/l;
    if(r.rail)for(let t=0;t<l;t+=2.4)for(const s of [-1,1]){const x=a.x+ux*t-uz*s*(r.width/2+.7),z=a.z+uz*t+ux*s*(r.width/2+.7);if(ends.some(e=>Math.hypot(e.x-x,e.z-z)<26)||near.some(q=>Math.abs((q.axis==='x'?z:x)-q.fixed)<q.width/2+3&&(q.axis==='x'?x:z)>q.start-3&&(q.axis==='x'?x:z)<q.end+3))continue;boxes.push({x,z,w:1.9,d:1.9,h:.85,camera:false,sight:false,layer:'rail'})}
-   run+=l;const every=r.rail?38:r.width>12?44:64;if(run>every){run=0;const s=i%2?1:-1,off=r.width/2+(r.rail?1.5:1.1),p={x:b.x-uz*s*off,z:b.z+ux*s*off};if(!clear(p.x,p.z,.6)&&!r.rail||near.some(q=>Math.abs((q.axis==='x'?p.z:p.x)-q.fixed)<q.width/2+1&&(q.axis==='x'?p.x:p.z)>q.start-2&&(q.axis==='x'?p.x:p.z)<q.end+2))continue;const lamp={...p,kind:'lamp',yaw:Math.atan2(uz*s,-ux*s)};props.push(lamp);add('props',lamp);boxes.push({...p,w:.2,d:.2,h:8,camera:false})}}}
+   run+=l;const every=r.rail?38:r.width>12?44:64;if(run>every){run=0;const s=i%2?1:-1,off=r.width/2+(r.rail?1.5:1.1),p={x:b.x-uz*s*off,z:b.z+ux*s*off};if(!clear(p.x,p.z,.6)&&!r.rail||near.some(q=>Math.abs((q.axis==='x'?p.z:p.x)-q.fixed)<q.width/2+1&&(q.axis==='x'?p.x:p.z)>q.start-2&&(q.axis==='x'?p.x:p.z)<q.end+2))continue;const lamp={...p,kind:'lamp',yaw:Math.atan2(uz*s,-ux*s)};if(under(lamp))continue;props.push(lamp);add('props',lamp);boxes.push(propBox(lamp))}}}
  // Woods on the slopes, wind-breaks between the fields, scrub by the sea.
  const chunkBoxes=buildings.filter(b=>b.x<-1690);
  for(let x=-4690;x<-2180;x+=15)for(let z=west.minZ+6;z<west.maxZ;z+=15){const a=rng(),b=rng(),c=rng(),e=rng(),px=x+a*13,pz=z+b*13,h=lift(px,pz),slope=Math.hypot(lift(px+6,pz)-h,lift(px,pz+6)-h)/6,town=px>-4570&&px<-3982&&pz>-566&&pz<646||px>-2226;if(town||waterAt(px,pz)||px<SHORE)continue;
   const grove=Math.sin(px*.011+2)*Math.sin(pz*.013)+.35*Math.sin(px*.037)*Math.sin(pz*.031),edge=FARM(px,pz)&&(Math.abs(px%84)<9||Math.abs(pz%58)<7),p=slope>.05?.44+grove*.3:h>44?(grove>.42?.5:edge?.34:.03):.05+(grove>.5?.3:0);
   if(c<p&&clear(px,pz,6.5)){const t={x:px,z:pz,kind:'tree',s:.85+e*.55,k:slope>.05?(e<.5?'tree_banyan':'tree_tier'):px<-4300?'tree_palm':'tree_banyan'};add('wild',t);boxes.push({x:px,z:pz,w:.5,d:.5,h:4.5,camera:false,layer:'prop'})}
-  else if(e<(slope>.05?.5:.2)&&clear(px,pz,3))add('wild',{x:px,z:pz,kind:c>.93?'rock':'bush',s:.6+a*1.1})}
+  else if(e<(slope>.05?.5:.2)&&clear(px,pz,3)&&!(config.strips||[]).some(q=>Math.abs(px-q.x)<q.w/2+2&&Math.abs(pz-q.z)<q.d/2+2)){const q={x:px,z:pz,kind:c>.93?'rock':'bush',s:.6+a*1.1};add('wild',q);boxes.push(...wildBox(q))}}
  // Tin sheds and scarecrow poles give the fields some scale.
  for(let i=0;i<26;i++){const x=-3380+rng()*600,z=-380+rng()*1040,o=box(x,z,7+rng()*5,5+rng()*3,3.1);if(lift(x,z)<46||!clear(x,z,12)||pathHit(o,5))continue;add('wild',{...o,kind:'shed',tone:i%5});put(o,'building')}
 }

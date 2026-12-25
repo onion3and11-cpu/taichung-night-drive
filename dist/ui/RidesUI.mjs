@@ -1,0 +1,9 @@
+import {CATALOGUE,SLOTS,CALL,FIX} from '../street/Rides.mjs';
+import {MODELS} from '../street/Models.mjs';
+const $=id=>document.getElementById(id),money=n=>'NT$'+n.toLocaleString();
+const bars=m=>`<span class="bars">${[['極速',m.max*3.6,175],['加速',m.accel,13],['轉向',m.steer,2],['耐撞',m.tough,3.8]].map(([n,a,b])=>`<i title="${n}"><u>${n}</u><s style="--v:${Math.round(Math.min(1,a/b)*100)}%"></s></i>`).join('')}</span>`;
+export class RidesUI{
+ constructor(game,actions){this.game=game;this.actions=actions;$('ridesPanel').addEventListener?.('click',e=>{const b=e.target.closest?.('button');if(!b||b.disabled)return;const R=game.street.rides;if(b.dataset.buy)R.buy(b.dataset.buy);else if(b.dataset.call){if(R.call(Number(b.dataset.call))){actions.closeMenu();actions.events();return}}else if(b.dataset.sell)R.sell(Number(b.dataset.sell));else return;actions.events();this.render()})}
+ render(){const g=this.game,R=g.street?.rides,p=g.player;if(!R)return;R.note();$('ridesCash').textContent=money(p.money);
+  $('ridesBody').innerHTML=`<h4>車庫 ${R.list.length} / ${SLOTS}</h4>`+(R.list.length?`<div class="rides">${R.list.map((q,i)=>{const m=MODELS[q.model];return`<article style="--c:${q.color}"><b>${m.name}</b><small>${q.lost?'撞毀了，保險理賠 '+money(FIX):i===R.out?'停在外面 · 車況 '+q.hp+'%':'車況 '+q.hp+'%'}</small>${bars(m)}<div><button data-call="${i}">叫過來 · ${money(CALL+(q.lost||q.hp<8?FIX:0))}</button><button data-sell="${i}" ${i===R.out&&p.vehicle==='mine0'?'disabled':''}>賣掉</button></div></article>`}).join('')}</div>`:'<p>還沒有自己的車。買下來以後，用手機或隨身選單隨時都能叫過來，也能開去霞姐那邊改裝。</p>')+`<h4>買車</h4><div class="rides">${CATALOGUE.map(c=>{const m=MODELS[c.model];return`<article style="--c:${c.color}"><b>${m.name}</b><small>${c.note}</small>${bars(m)}<div><button data-buy="${c.model}" ${p.money<c.cost||R.list.length>=SLOTS?'disabled':''}>${money(c.cost)}</button></div></article>`}).join('')}</div>`}
+}

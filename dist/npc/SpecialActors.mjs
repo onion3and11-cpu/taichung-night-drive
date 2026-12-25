@@ -25,8 +25,8 @@ export class SpecialActors{
  isNight(){return this.game.time>=19||this.game.time<6}
  inView(e){return this.game.pedestrianManager.inView(e)}
  spawn(e,initial){const g=this.game,nodes=g.pedestrianManager.local?.(g.player)||g.pedestrianManager.nodes,anchor=initial&&(!g.config.regions||g.region?.id==='central')?e.anchor:g.player;
-  const candidates=nodes.filter(n=>n.links.length&&(!g.config.regions||g.config.regionAt(n.x,n.z)?.id===g.region?.id)&&(g.player.vehicle||distance(n,g.player)>actorRadius(e)+actorRadius(g.player)+.1)&&fits(n.x,n.z,0,'foot',g.boxes,actorRadius(e))&&!g.entities.some(o=>o!==e&&o.active&&distance(n,o)<2)&&!g.vehicles.some(v=>v.active!==false&&distance(n,v)<4)&&(initial||(distance(n,g.player)>35&&distance(n,g.player)<110&&!this.inView(n)))).sort((a,b)=>Math.abs(distance(a,anchor)-(initial?0:60))-Math.abs(distance(b,anchor)-(initial?0:60)));
-  const n=candidates[0];if(!n)return false;Object.assign(e,{x:n.x,z:n.z,px:n.x,pz:n.z,yaw:0,pyaw:0,active:true,node:n.id,target:null,wait:1,path:[],repath:0,speed:0,stun:0,cool:0,windup:0,kick:0,fly:null,floor:0});return true;
+  const P=g.player,candidates=nodes.filter(n=>(initial||Math.abs(n.x-P.x)<110&&Math.abs(n.z-P.z)<110)&&n.links.length&&(!g.config.regions||g.config.regionAt(n.x,n.z)?.id===g.region?.id)&&(g.player.vehicle||distance(n,g.player)>actorRadius(e)+actorRadius(g.player)+.1)&&fits(n.x,n.z,0,'foot',g.boxes,actorRadius(e))&&!g.entities.some(o=>o!==e&&o.active&&distance(n,o)<2)&&!g.vehicles.some(v=>v.active!==false&&distance(n,v)<4)&&(initial||(distance(n,g.player)>35&&distance(n,g.player)<110&&!this.inView(n)))).sort((a,b)=>Math.abs(distance(a,anchor)-(initial?0:60))-Math.abs(distance(b,anchor)-(initial?0:60)));
+  const n=candidates[0];if(!n)return false;Object.assign(e,{x:n.x,z:n.z,px:n.x,pz:n.z,yaw:0,pyaw:0,active:true,node:n.id,target:null,wait:1,path:[],repath:0,speed:0,stun:0,cool:0,windup:0,kick:0,fly:null,floor:0,deck:0});return true;
  }
  armed(e){if(e.stats)return e.role==='police'?this.alert.level>=3&&!!e.stats.gun:!!e.gun;return e.role==='police'?this.alert.level>=(this.game.config.street?3:2):!!e.gun}
  update(dt,initial=false){const g=this.game,a=this.alert;
@@ -41,7 +41,7 @@ export class SpecialActors{
   }
  }
  report(amount,at,force=false){const g=this.game;if(!force&&!g.entities.some(e=>e.active&&e.hp>0&&e.role!=='team'&&distance(e,at)<85&&(e.role==='police'||visibleLine(e,at,g.boxes))))return;
-  const a=this.alert,old=a.level;if(g.street){const quiet=g.street.missions.quiet&&!force;if(quiet&&amount<=30&&!a.level)return;amount*=.62;if(quiet)amount=clamp(75-a.heat,0,amount)}a.heat=clamp(a.heat+amount,0,g.config.street?150:90);a.level=g.config.street&&a.heat<13?0:Math.ceil(a.heat/30);a.lastReport=g.clock;a.lastKnown={x:at.x,z:at.z};if(a.level!==old)g.emit('toast',!a.level?'':a.level===1?'有人報警，巡邏車正在過來。':'警方追捕：'+a.level+' 級警戒');
+  const a=this.alert,old=a.level;if(g.street){const quiet=g.street.missions.quiet;if(quiet&&!force&&amount<=30&&!a.level)return;amount*=.62;if(quiet)amount=clamp((force?58:45)-a.heat,0,amount)}a.heat=clamp(a.heat+amount,0,g.config.street?150:90);a.level=g.config.street&&a.heat<13?0:Math.ceil(a.heat/30);a.lastReport=g.clock;a.lastKnown={x:at.x,z:at.z};if(a.level!==old)g.emit('toast',!a.level?'':a.level===1?'有人報警，巡邏車正在過來。':'警方追捕：'+a.level+' 級警戒');
  }
  onHurt(e){if(e.role==='guard')e.flee=8;if(this.game.street)this.game.street.lastFight=this.game.clock;if(e.role==='team'){e.aggro=Math.max(e.aggro,18);if(e.mission)for(const o of this.game.street.missions.crew)if(o.active&&o.hp>0)o.aggro=999;e.lastSeen={x:this.game.player.x,z:this.game.player.z};return}this.report(e.role==='police'?65:34,this.game.player,e.role==='police')}
  reset(){Object.assign(this.alert,{heat:0,level:0,lastReport:-100,lastSeen:-100,lastKnown:null});for(const e of this.pool){e.aggro=0;e.windup=0;e.path=[];e.repath=0;e.cool=2;e.state=e.hp?'PATROL':'DOWN'}}
@@ -54,7 +54,7 @@ export class SpecialActors{
   if(g.entities.some(o=>o!==e&&o.active&&o.hp>0&&distance(o,q)<.7)){sx=-dz*dt;sz=dx*dt;q={x:e.x+sx,z:e.z+sz};if(g.entities.some(o=>o!==e&&o.active&&o.hp>0&&distance(o,q)<.7)){e.speed=0;return}}
   const moved=moveActor(g,e,sx,sz);e.speed=moved.distance/dt;if(moved.collision){e.path=[];e.repath=.3;e.target=null}
  }
- pursue(e,goal,dt,speed){if(!goal)return;const g=this.game;if(footPathClear(e,goal,g.boxes)){this.walk(e,goal,dt,speed);return}e.repath-=dt;if(e.repath<=0){e.path=roadRoute(e,goal,g.boxes,g.trafficManager.graph);e.repath=1.4}while(e.path.length&&distance(e,e.path[0])<.8)e.path.shift();this.walk(e,e.path[0]||(g.street?goal:undefined),dt,speed)}
+ pursue(e,goal,dt,speed){if(!goal)return;const g=this.game;if(!(e.deck>1)&&!(goal.deck>1)&&footPathClear(e,goal,g.boxes)||e.deck>1&&goal.deck>1&&distance(e,goal)<18){this.walk(e,goal,dt,speed);return}e.repath-=dt;if(e.repath<=0){e.path=roadRoute(e,goal,g.boxes,g.trafficManager.graph);e.repath=1.4}while(e.path.length&&distance(e,e.path[0])<.8)e.path.shift();this.walk(e,e.path[0]||(g.street?goal:undefined),dt,speed)}
  patrol(e,dt){const manager=this.game.pedestrianManager;e.wait=Math.max(0,e.wait-dt);if(e.wait>0){e.speed=0;return}let n=manager.byId.get(e.node);if(!n||distance(n,e)>12){n=[...(manager.local?.(e)||manager.nodes)].sort((a,b)=>distance(a,e)-distance(b,e))[0];e.node=n?.id;e.target=n?.id}if(!n)return;
   if(e.target===null){const links=n.links.filter(l=>!l.cross);if(!links.length){e.wait=1;return}e.target=links[Math.floor(this.game.random()*links.length)].to}
   const goal=manager.byId.get(e.target);if(!goal)return;if(distance(e,goal)<.45){e.node=e.target;e.target=null;e.wait=e.role==='guard'?3:1;return}this.pursue(e,goal,dt,e.role==='guard'?.9:1.25);

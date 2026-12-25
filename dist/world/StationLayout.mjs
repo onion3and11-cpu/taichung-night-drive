@@ -5,18 +5,18 @@ import {SLICE_BOUNDS,SLICE_ROADS,SLICE_LANDMARKS,FICTIONAL_SIGNS,SLICE_CONFIG} f
 import {roadPoint} from '../data/roads.mjs';
 import {BUILDING_TYPES,ARCADES,buildingColliders,frontage} from './TaiwaneseBuildingKit.mjs';
 import {intersects,seeded} from './layout.mjs';
+import {solids} from '../data/colliders.mjs';
+import {propBox} from '../data/props.mjs';
 import {buildRoadGraph} from './RoadGraph.mjs';
 import {roadMarkings,groundHeight} from './StreetDesign.mjs';
 import {lotOf,lotColliders} from './CityLandmarks.mjs';
 import {fillBlocks} from './Backstreets.mjs';
 import {westLayout,buildable} from './WestLayout.mjs';
-import {STORY,GIVERS,GARAGE,SIDE} from '../street/story.mjs';
+import {KEEP,kept,under} from '../street/keep.mjs';
 export const roadFootprint=r=>r.axis==='x'?{x:(r.start+r.end)/2,z:r.fixed,w:r.end-r.start,d:r.width+2*r.sidewalk}:{x:r.fixed,z:(r.start+r.end)/2,w:r.width+2*r.sidewalk,d:r.end-r.start};
 // Scooters stand side by side along the kerb of the narrower streets, as they do all over the old town.
-const KEEP=[GARAGE,...Object.values(GIVERS),...Object.values(SIDE).map(s=>s.at).filter(Boolean),...STORY.flatMap(m=>m.steps.flatMap(s=>[s.at,s.t==='car'||s.t==='chase'?s:null,...(s.points||[]),...(s.list||[]).map(q=>q.at||q)]))].filter(q=>Number.isFinite(q?.x));
-function rows(roads,props,boxes,add,nearIntersection,buildings){for(const r of roads){if(r.width>17)continue;for(const side of [-1,1])for(let t=r.start+24,k=0;t<r.end-24;t+=27,k++){const n=3+(k*7+r.start+(side>0?2:0)&3),span=n*.78,off=side*(r.width/2-.92),at=u=>{const p=roadPoint(r,u);p[r.axis==='x'?'z':'x']+=off;return p},mid=at(t);if((k*5+(side>0?1:0)+Math.abs(r.fixed))%4<1||nearIntersection(r,t-13)||nearIntersection(r,t+13)||nearIntersection(r,t)||KEEP.some(q=>Math.abs(q.x-mid.x)<11&&Math.abs(q.z-mid.z)<11))continue;
-  for(let i=0;i<n;i++){const p={...at(t+(i-(n-1)/2)*.78),kind:'scooter',parked:true,yaw:(r.axis==='x'?(side>0?0:Math.PI):(side>0?Math.PI/2:-Math.PI/2))+((i*13+k)%5-2)*.045};props.push(p);add('props',p)}
-  boxes.push({...mid,w:r.axis==='x'?span:1.7,d:r.axis==='x'?1.7:span,h:1.15,camera:false,sight:false,layer:'prop'})}}}
+function rows(roads,props,boxes,add,nearIntersection,buildings){for(const r of roads){if(r.width>17)continue;for(const side of [-1,1])for(let t=r.start+24,k=0;t<r.end-24;t+=27,k++){const n=3+(k*7+r.start+(side>0?2:0)&3),off=side*(r.width/2-.92),at=u=>{const p=roadPoint(r,u);p[r.axis==='x'?'z':'x']+=off;return p},mid=at(t);if((k*5+(side>0?1:0)+Math.abs(r.fixed))%4<1||nearIntersection(r,t-13)||nearIntersection(r,t+13)||nearIntersection(r,t)||KEEP.some(q=>Math.abs(q.x-mid.x)<11&&Math.abs(q.z-mid.z)<11))continue;
+  for(let i=0;i<n;i++){const p={...at(t+(i-(n-1)/2)*.78),kind:'scooter',parked:true,yaw:(r.axis==='x'?(side>0?0:Math.PI):(side>0?Math.PI/2:-Math.PI/2))+((i*13+k)%5-2)*.045};props.push(p);add('props',p);boxes.push(propBox(p))}}}}
 export function createStationLayout(config=SLICE_CONFIG){const buildings=[],props=[],boxes=[],chunks=new Map(),rng=seeded(1917),bounds=config.bounds||SLICE_BOUNDS,roads=config.roads||SLICE_ROADS,landmarks=config.landmarks||SLICE_LANDMARKS,plaza={x:51,z:179,w:86,d:118},lots=(config.cityLots||[]).map(lotOf);
  const add=(type,p)=>{const cx=Math.floor(p.x/64),cz=Math.floor(p.z/64),key=cx+':'+cz;if(!chunks.has(key))chunks.set(key,{id:key,x:cx*64+32,z:cz*64+32,buildings:[],props:[]});(chunks.get(key)[type]||(chunks.get(key)[type]=[])).push(p)};
  for(const r of roads)for(const side of [-1,1])for(let t=r.start+10;t<r.end-8;){const width=9+(buildings.length%3)*1.2,depth=14+(buildings.length%2)*2,point=roadPoint(r,t),variant=buildings.length%BUILDING_TYPES.length,setback=r.width/2+r.sidewalk+depth/2+.5;point[r.axis==='x'?'z':'x']+=side*setback;
@@ -25,14 +25,14 @@ export function createStationLayout(config=SLICE_CONFIG){const buildings=[],prop
   buildings.push(v);boxes.push(...buildingColliders(v));add('buildings',v);
  }
  const nearIntersection=(r,t)=>roads.some(other=>other.axis!==r.axis&&other.fixed>=r.start&&other.fixed<=r.end&&r.fixed>=other.start&&r.fixed<=other.end&&Math.abs(t-other.fixed)<other.width/2+6);
- for(const r of roads)for(let t=r.start+12;t<r.end-9;t+=18)for(const side of [-1,1]){if(nearIntersection(r,t))continue;const point=roadPoint(r,t);point[r.axis==='x'?'z':'x']+=side*(r.width/2+.75);const lamp={...point,kind:'lamp',yaw:r.axis==='x'?(side>0?Math.PI:0):(side>0?-Math.PI/2:Math.PI/2)};props.push(lamp);add('props',lamp);boxes.push({...point,w:.2,d:.2,h:8,camera:false});
+ for(const r of roads)for(let t=r.start+12;t<r.end-9;t+=18)for(const side of [-1,1]){if(nearIntersection(r,t))continue;const point=roadPoint(r,t);point[r.axis==='x'?'z':'x']+=side*(r.width/2+.75);const lamp={...point,kind:'lamp',yaw:r.axis==='x'?(side>0?Math.PI:0):(side>0?-Math.PI/2:Math.PI/2)};if(!under(lamp)){props.push(lamp);add('props',lamp);boxes.push(propBox(lamp))}
   const kinds=['utility','bin','hydrant','planter','bollard','cone','guardrail','busstop'];for(const [offset,kind]of [[5,'tree'],[9,'scooter'],[12,kinds[Math.floor(Math.abs(t)/18)%kinds.length]]]){const p={...point,kind,yaw:r.axis==='x'?Math.PI/2:0};p[r.axis]+=offset;if(nearIntersection(r,p[r.axis])||p[r.axis]>r.end-7)continue;
-   const w=kind==='scooter'?(r.axis==='x'?1.8:.65):kind==='tree'?.4:.65,d=kind==='scooter'?(r.axis==='x'?.65:1.8):kind==='tree'?.4:.55,body={x:p.x,z:p.z,w,d,h:kind==='tree'?4.5:1.4,camera:false,layer:'prop'};if(buildings.some(v=>intersects(body,v))||roads.some(rr=>rr!==r&&intersects(body,roadFootprint(rr))))continue;props.push(p);add('props',p);if(['tree','scooter','utility','planter'].includes(kind))boxes.push(body);
+   const w=kind==='scooter'?(r.axis==='x'?1.8:.65):kind==='tree'?.4:.65,d=kind==='scooter'?(r.axis==='x'?.65:1.8):kind==='tree'?.4:.55,body={x:p.x,z:p.z,w,d,h:kind==='tree'?4.5:1.4,camera:false,layer:'prop'};if((kind==='tree'?under(p):kept(p))||buildings.some(v=>intersects(body,v))||roads.some(rr=>rr!==r&&intersects(body,roadFootprint(rr))))continue;props.push(p);add('props',p);boxes.push(kind==='tree'?body:propBox(p));
   }
  }
  for(const l of config.cityLots||[])boxes.push(...lotColliders(l));
  if(config.cityLots){const zone=(x,z)=>config.zoneAt?.(x,z).id;fillBlocks({bounds:config.cityBounds||bounds,roads,reserved:[{...plaza,gap:0},...lots.map(l=>({...l,gap:3})),{x:49,z:206,w:112,d:92,gap:0},...(config.strips||METRO_STATIONS.map(s=>({x:s.x,z:s.z,w:46,d:46})))],buildings,add,boxes,tall:(x,z)=>({seventh:.42,opera:.3,west:.2,xitun:.13,greenway:.12,maple:.2})[zone(x,z)]||.03});rows(roads,props,boxes,add,nearIntersection,buildings)}
- const station=landmarks[0];boxes.push({x:station.modelX,z:station.modelZ,w:66,d:30,h:16,camera:true});boxes.push({x:49,z:187.5,w:13.4,d:31,h:12,camera:true});for(const dx of [-5.2,5.2])boxes.push({x:49+dx,z:171.4,w:1.25,d:1.3,h:6.3,camera:true});
+ const station=landmarks[0];boxes.push({x:station.modelX,z:station.modelZ,w:66,d:30,h:16,camera:true});boxes.push({x:49,z:187.5,w:13.4,d:31,h:12,camera:true},...solids('station_front',station.modelX,station.modelZ-14.12,Math.PI));for(const dx of [-5.2,5.2])boxes.push({x:49+dx,z:171.4,w:1.25,d:1.3,h:6.3,camera:true});
  for(const dx of [-36,36]){boxes.push({x:station.modelX+dx,z:station.modelZ-32,w:.22,d:.22,h:8,camera:false});boxes.push({x:station.modelX+dx,z:station.modelZ-43,w:.45,d:.45,h:4,camera:false})}
  for(const n of buildRoadGraph(roads).nodes){const h=roads.find(r=>r.axis==='x'&&n.roads.includes(r.id)),v=roads.find(r=>r.axis==='z'&&n.roads.includes(r.id));if(h&&v)for(const s of [-1,1])boxes.push({x:n.x+s*(v.width/2+1.3),z:n.z+s*(h.width/2+1.3),w:.15,d:.15,h:6.4,camera:false})}
  if(config.areas)westLayout({config,roads,lots,buildings,props,boxes,add});

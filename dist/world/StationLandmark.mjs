@@ -1,8 +1,9 @@
 import * as T from '../three.module.js';
 import {Builder,lamp,tree} from './Geometry.mjs';
+import {solidify} from './Solid.mjs';
 function mesh(b,geometry,material,x,y,z){const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.userData.ownedGeometry=true;m.castShadow=true;m.receiveShadow=true;b.group.add(m);return m}
 export function hipRoof(w,d,h,top=.38){const points=[[-w/2,0,-d/2],[w/2,0,-d/2],[w/2,0,d/2],[-w/2,0,d/2],[-w*top/2,h,-d*top/2],[w*top/2,h,-d*top/2],[w*top/2,h,d*top/2],[-w*top/2,h,d*top/2]],faces=[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]],vertices=[],uvs=[];for(const [a,b,c,d]of faces){for(const i of [a,c,b,a,d,c])vertices.push(...points[i]);uvs.push(0,0,1,1,1,0,0,0,0,1,1,1);}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));g.computeVertexNormals();return g}
-export function buildStation(l,assets){const b=new Builder(assets),x=l.modelX,z=l.modelZ,front=z-14.12;
+export function buildStation(l,assets,boxes=null){const b=new Builder(assets),x=l.modelX,z=l.modelZ,front=z-14.12;
  b.box(x,.015,z-34,82,.05,35,'#b5aea0','stone');for(let dx=-36;dx<=36;dx+=3)b.box(x+dx,.047,z-34,.025,.008,34,'#d7ccaf');
  if(assets.art){b.box(51,-.205,125,76,.12,25,'#c6bca6','stone');for(const[px,pz]of[[26,131],[44,131],[62,131],[80,131]]){tree(b,px,pz,.78);if(px<80)b.part('leafB',px+9,.35,131,2.6,1.1,1.4,'#6f8a4a','leaf')}}
  if(assets.tier>0){for(const[part,kind,tint]of[['body','model','#ffffff'],['wall','brick','#cb9478'],['glass','glass','#2c4348'],['lamp','glow','#ffe2ae']])b.part('bl:station_front:'+part,x,0,front,1,1,1,tint,kind,Math.PI);b.label('臺中驛',x,7.02,front-4.24,3.4,Math.PI,.62)}else{
@@ -38,5 +39,5 @@ export function buildStation(l,assets){const b=new Builder(assets),x=l.modelX,z=
  for(const trackZ of [233,240]){b.box(x,-.015,trackZ,82,.22,4.6,'#8d8d7e','stone');for(const side of [-1,1])b.box(x,.16,trackZ+side*.72,82,.16,.09,'#9faaa2','metal');for(let dx=-39;dx<40;dx+=1.5)b.box(x+dx,.075,trackZ,.2,.12,2.4,'#615e50')}
  b.box(x,.16,219.6,80,.32,3.5,'#b8b3a0','stone');b.box(x,.325,221.16,80,.008,.22,'#dfc286');b.label('往第一月台',x-28,3.1,218.6,3.6,Math.PI,.7);
  for(const dx of [-23,23]){b.box(x+dx,.48,160,3.4,.12,.8,'#96856b');for(const s of [-1,1])b.box(x+dx+s*1.3,.25,160,.18,.5,.65,'#697a6a');b.box(x+dx,1.02,160.35,3.4,.65,.1,'#a19476')}
- const result=b.finish();result.userData.landmark='station';return result;
+ if(boxes)solidify(b,boxes);const result=b.finish();result.userData.landmark='station';return result;
 }

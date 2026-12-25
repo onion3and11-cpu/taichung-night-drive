@@ -25,7 +25,7 @@ test('two shopfronts reuse existing buildings, have reachable doors, and open th
  const g=fresh();for(let i=0;i<2;i++){const s=atShop(g,i);assert(fits(s.x,s.z,s.yaw,'foot',boxes));assert.equal(g.ammoShop.nearby(),s);assert.equal(layout.buildings.find(b=>b.id===s.buildingId).sign,s.name);g.interact();assert(g.drain().some(e=>e.type==='shop-menu'));}
 });
 test('every firearm buys only its own reserve, without changing magazine or another gun',()=>{
- for(const id of Object.keys(AMMO_OFFERS)){const g=fresh();atShop(g);g.player.money=1000;g.selectWeapon(id);g.player.ammo=1;g.player.reserve=0;g.stashAmmo();const before=JSON.parse(g.serialize()).inventory,q=g.ammoShop.quote(id);assert(g.ammoShop.buy(id));assert.equal(g.player.money,1000-q.cost);assert.equal(g.player.ammo,1);assert.equal(g.player.reserve,q.rounds);assert.equal(g.inventory[id].reserve,q.rounds);for(const other of Object.keys(ITEMS).filter(k=>k!==id))assert.deepEqual(g.inventory[other],before[other]);}
+ for(const id of Object.keys(AMMO_OFFERS)){const g=fresh();atShop(g);g.player.money=1000;g.inventory[id].count=1;g.selectWeapon(id);g.player.ammo=1;g.player.reserve=0;g.stashAmmo();const before=JSON.parse(g.serialize()).inventory,q=g.ammoShop.quote(id);assert(g.ammoShop.buy(id));assert.equal(g.player.money,1000-q.cost);assert.equal(g.player.ammo,1);assert.equal(g.player.reserve,q.rounds);assert.equal(g.inventory[id].reserve,q.rounds);for(const other of Object.keys(ITEMS).filter(k=>k!==id))assert.deepEqual(g.inventory[other],before[other]);}
 });
 test('buying an unequipped firearm survives slot switching and an active moving reload',()=>{
  const g=fresh();atShop(g);g.selectWeapon('pistol');g.player.ammo=2;g.player.reserve=3;g.player.money=1000;
