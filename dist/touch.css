@@ -24,6 +24,7 @@ body[data-controls=mobile][data-driving=yes] .foot-pad,body[data-controls=mobile
 .drive-pad .shoot{right:182px;bottom:0;width:62px;height:62px}.drive-pad #mobileHorn{right:182px;bottom:72px;width:52px;height:52px;font-size:13px!important}.drive-pad #mobileRadio{right:0;bottom:134px;width:84px;height:40px;border-radius:8px!important;font-size:13px!important}
 body[data-controls=mobile][data-driving=yes] #mobileHorn,body[data-controls=mobile][data-driving=yes] #mobileRadio{display:block}
 #showInventory{position:absolute;right:calc(var(--r) + 58px);top:var(--t);width:64px;height:42px;border-radius:4px}
+#mobileQuick{position:absolute;right:calc(var(--r) + 130px);top:var(--t);width:64px;height:42px;border-radius:4px}
 /* what you can do here */
 .context-actions{position:absolute;left:50%;bottom:calc(var(--b) + 4px);transform:translateX(-50%);display:flex;gap:10px;align-items:flex-end;max-width:42vw}
 .context-actions button{height:52px;border-radius:5px!important;padding:0 20px!important;white-space:nowrap;font-size:16px!important}
