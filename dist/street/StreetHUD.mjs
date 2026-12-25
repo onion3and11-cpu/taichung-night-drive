@@ -15,6 +15,8 @@ const TIPS=[
  ['exit',(g,p,c)=>p.vehicle&&c>32&&Math.abs(p.speed)<2,`${K('F')} 下車`,'停穩後會出現「下車」。'],
  ['walk',(g,p)=>!p.vehicle&&!p.fly,`${K('W')} ${K('A')} ${K('S')} ${K('D')} 走動，滑鼠看四周<br>${K('Shift')} 衝刺　${K('空白鍵')} 跳`,'左邊拖曳走動，推到底是衝刺。右邊拖曳看四周。'],
  ['take',(g,p)=>!p.vehicle&&g.vehicles.some(v=>v.active!==false&&!v.owned&&!v.burnt&&distance(v,p)<9),`靠近任何一台車按 ${K('F')} 就能開走。<br>路邊停的車會響警報`,'靠近任何一台車，會出現「上車」。路邊停的車會響警報。'],
+ ['stores',(g,p,c)=>!p.vehicle&&!g.street.stores?.room&&!!g.street.stores?.near(),`店面都可以進去。站在玻璃門前按 ${K('E')}`,'店面都可以進去。走到玻璃門前，點「進入」。'],
+ ['shelf',(g)=>!!g.street.stores?.focus,`看著架上的東西按 ${K('E')} 購買。走回門口就會出去`,'走近架上的東西，會出現購買按鈕。走回門口就會出去。'],
  ['wheel',(g,p,c)=>!p.vehicle&&c>45,`按住 ${K('Tab')} 選武器，滾輪換同類的`,'長按右邊的武器名稱，可以打開武器輪盤。'],
  ['radio',(g,p,c)=>p.vehicle&&c>55,`${K('Q')} 換電台，按住 ${K('Q')} 選台`,'點「電台」換台，長按可以選台。'],
  ['wanted',(g)=>g.specialActors.alert.level>0,'離開警察的視線，星星會開始閃。<br>撐到星星消失就沒事了'],

@@ -56,10 +56,17 @@ export const OUTFITS=[
  {name:'白襯衫',top:['shirt','#e9e5da'],cut:.62,hips:['pants','#23292d','#1a1614'],shoe:['leather','#2a1f1a'],wear:[['sling','#4a3426','#1b1d1f']]},
  {name:'綠色運動服',top:['track','#2f6b57','#efe8d6'],hips:['pants','#1f3f35','#1a1614'],shoe:['sneaker','#efe8d6','#f4f1e8','#2f6b57'],wear:[]},
  {name:'深夜西裝',top:['blazer','#2b3440','#e9e5da','#7a2f2c'],hips:['pants','#2b3440','#1a1614'],shoe:['leather','#1b1816'],wear:[]},
- {name:'夏天短袖',top:['print','#e2d6bd','#3f8f86'],cut:.40,hips:['jean','#5e7690','#3a2a20'],short:true,shoe:['sneaker','#d8674a','#f4f1e8','#efe8d6'],wear:[]}
+ {name:'夏天短袖',top:['print','#e2d6bd','#3f8f86'],cut:.40,hips:['jean','#5e7690','#3a2a20'],short:true,shoe:['sneaker','#d8674a','#f4f1e8','#efe8d6'],wear:[]},
+ {name:'訂製駝色西裝',cost:5800,top:['blazer','#b08a5a','#f1ece0','#2f3b4a'],hips:['pants','#a37f52','#3a2a20'],shoe:['leather','#5a3a26'],wear:[]},
+ {name:'碼頭工作服',cost:1600,top:['jacket','#3f5a72','#d9b04a'],hips:['pants','#33424f','#1a1614'],shoe:['boot','#3a2c24','#c9a75c'],wear:[['vest','#d9a441','#f1ece0']]},
+ {name:'條紋海風衫',cost:980,top:['stripe','#f1ece0','#2f5f86'],cut:.55,hips:['jean','#7f94a8','#3a2a20'],shoe:['sneaker','#f1ece0','#f6f2e8','#2f5f86'],wear:[]},
+ {name:'黑皮夜騎裝',cost:3900,top:['jacket','#1f2427','#8a3b2c'],hips:['pants','#1b1f22','#c9a75c'],shoe:['boot','#14181a','#8a8f92'],wear:[]}
 ];
-const chosen={sex:'m',outfit:0,look:null};
-export function setHero(sex,outfit=chosen.outfit){chosen.sex=sex==='f'?'f':'m';chosen.outfit=Number.isInteger(outfit)&&OUTFITS[outfit]?outfit:0;const base=chosen.sex==='f'?HEROINE:HERO,o=OUTFITS[chosen.outfit];chosen.look=chosen.outfit===0?base:{...base,top:o.top,cut:o.cut??1,hips:o.hips,leg:o.short?.47:1,shoe:o.shoe,wear:o.wear};if(chosen.outfit===0)chosen.look=base;return chosen}
+const chosen={sex:'m',outfit:0,look:null,hair:null,specs:null};
+// A haircut or a pair of glasses stays on whatever is worn.
+export function setStyle({hair=chosen.hair,specs=chosen.specs}={}){chosen.hair=hair;chosen.specs=specs;setHero(chosen.sex,chosen.outfit)}
+export const heroStyle=()=>({hair:chosen.hair,specs:chosen.specs});
+export function setHero(sex,outfit=chosen.outfit){chosen.sex=sex==='f'?'f':'m';chosen.outfit=Number.isInteger(outfit)&&OUTFITS[outfit]?outfit:0;const base=chosen.sex==='f'?HEROINE:HERO,o=OUTFITS[chosen.outfit];chosen.look=chosen.outfit===0?base:{...base,top:o.top,cut:o.cut??1,hips:o.hips,leg:o.short?.47:1,shoe:o.shoe,wear:o.wear};if(chosen.outfit===0)chosen.look=base;const hair=chosen.hair?.[chosen.sex],specs=chosen.specs;if(hair||specs)chosen.look={...chosen.look,...(hair?{hair}:{}),...(specs?{extra:[...(base.extra||[]).filter(e=>e[0]!==specs[0]),specs]}:{})};return chosen}
 // Another player's choice, sent as two small numbers.
 const guests=new Map();
 export function remoteLook(r){const key=(r.sex==='f'?'f':'m')+(OUTFITS[r.outfit]?r.outfit:0);let l=guests.get(key);if(!l){const o=OUTFITS[Number(key[1])],base=key[0]==='f'?HEROINE:HERO;l=key[1]==='0'?base:{...base,top:o.top,cut:o.cut??1,hips:o.hips,leg:o.short?.47:1,shoe:o.shoe,wear:o.wear};guests.set(key,l)}return l}

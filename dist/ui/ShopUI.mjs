@@ -13,7 +13,7 @@ export class ShopUI{
  }
  render(){const g=this.game,s=g.ammoShop,near=s.nearby(),nearest=s.nearest(),reason=s.reason();
   $('shopName').textContent=(near||nearest)?.name||'街角補給';
-  $('shopLocation').textContent=near?'你已抵達店門前':nearest?'最近店家 · '+Math.round(distance(g.player,nearest))+' m':'目前沒有營業中的補給行';
+  $('shopLocation').textContent=near?'你已站在櫃檯前':nearest?'最近店家 · '+Math.round(distance(g.player,nearest))+' m':'目前沒有營業中的補給行';
   $('shopCash').textContent='現金 NT$ '+Math.floor(g.player.money).toLocaleString();
   $('shopInstructions').textContent=reason||'選擇要補充的槍械。買入後按 R／換彈裝填；不必先把該槍放進快捷格。';
   $('shopNavigate').hidden=!!near; $('shopNavigate').disabled=!nearest||!!g.metro?.active;

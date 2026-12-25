@@ -15,8 +15,8 @@ export const AMMO_OFFERS=Object.freeze({
 export class AmmoShop{
  constructor(game,shops=[]){this.game=game;this.shops=shops;this.navigation=null}
  nearest(){return this.shops.reduce((best,s)=>!best||distance(s,this.game.player)<distance(best,this.game.player)?s:best,null)}
- nearby(){const p=this.game.player,s=this.nearest();return s&&distance(p,s)<3&&footPathClear(p,s,this.game.boxes)?s:null}
- reason(){const g=this.game,p=g.player;if(g.dead)return '救援中，暫時無法購買。';if(g.metro?.active)return '請先出站，再前往補給行。';if(!this.nearby())return '走到補給行門前，再購買子彈。';if(p.vehicle)return '先下車，再向店家購買。';if(p.height>.05||Math.abs(p.vy||0)>.05)return '請站穩後再購買。';return ''}
+ nearby(){const S=this.game.street?.stores;if(S){const r=S.room;return r?.kind==='supply'&&!S.scared&&distance(r.desk,this.game.player)<1.7?this.shops.find(s=>s.buildingId===r.id)||{id:'b'+r.id,name:r.name,...r.desk}:null}const p=this.game.player,s=this.nearest();return s&&distance(p,s)<3&&footPathClear(p,s,this.game.boxes)?s:null}
+ reason(){const g=this.game,p=g.player;if(g.dead)return '救援中，暫時無法購買。';if(g.metro?.active)return '請先出站，再前往補給行。';if(!this.nearby())return this.game.street?.stores?'走進補給行，站到櫃檯前就能買。':'走到補給行門前，再購買子彈。';if(p.vehicle)return '先下車，再向店家購買。';if(p.height>.05||Math.abs(p.vy||0)>.05)return '請站穩後再購買。';return ''}
  quote(id,mode='pack'){
   if(!Object.hasOwn(AMMO_OFFERS,id)||!['pack','fill'].includes(mode))return null;
   const g=this.game,offer=AMMO_OFFERS[id],owned=g.inventory[id];

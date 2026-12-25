@@ -2,7 +2,14 @@
 
 Original browser-based open-world game that starts in Taichung and covers a reduced Taiwan, single-player with optional shared play. Buildless ES modules with vendored Three.js 0.170.0. The site is served from `dist/`.
 
-## Version 9.1 — On board (current)
+## Version 9.2 — Open doors (current)
+
+- `dist/street/Boarding.mjs`: getting in and out as keyed moves of feet, pelvis and hands, measured from the vehicle: round the bumper, handle, door, seat, door shut. `DOORS` holds one line per vehicle; bikes, lorries, open vehicles, the helicopter and the small plane each have their own way up. Getting out is the same move reversed.
+- `dist/street/Stores.mjs`, `StoreView.mjs`, `dist/data/stores.mjs`, `bays.mjs`, `dist/ui/StoreUI.mjs`: every shopfront opens onto a room inside its own building. 16 trades with their own plan, goods, clerk and guests. The city is not drawn while indoors.
+- Clothes, haircuts and glasses are kept in the save; meals are eaten at a table; the till can be held up from inside.
+- `node tests/stores.mjs`.
+
+## Version 9.1 — On board
 
 - `street/Systems.mjs` `hitDriver`, `cover`: shots, fire, a searchlight crew and people beside a stopped car now reach the driver, more often on a scooter or an open jeep than behind a lorry door. Crashes hurt from about 35 km/h.
 - `core/Combat.mjs`: long vehicles stop bullets along their whole length.

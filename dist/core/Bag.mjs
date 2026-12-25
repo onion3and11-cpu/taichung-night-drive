@@ -26,6 +26,7 @@ export class Bag{
  best(kind){const g=this.game,p=g.player,need=kind==='armor'?100-(p.armor||0):100-p.hp,list=(kind==='armor'?['vest','armor']:kind==='aid'?['bandage','firstaid','medkit']:FOOD).filter(id=>this.has(id)&&ITEMS[id].amount&&ITEMS[id].kind!=='stamina').sort((a,b)=>ITEMS[a].amount-ITEMS[b].amount);return list.find(id=>ITEMS[id].amount>=need)||list.at(-1)||null}
  quick(kind){const g=this.game,id=this.best(kind);if(!id){g.emit('toast',kind==='armor'?'背包裡沒有防彈衣。':'背包裡沒有吃的。便利的地方都買得到。');return false}return this.use(id)}
  get food(){return FOOD.filter(id=>this.has(id))}
+ next(){return BAGS[this.level+1]||null}
  upgrade(){const g=this.game,b=BAGS[this.level+1],s=g.ammoShop?.reason();if(!b||s||g.player.money<b.cost){g.emit('toast',s||(!b?'已經是最大的背包了。':'現金不足，沒有扣款。'));return false}g.player.money-=b.cost;this.level=b.id;g.emit('toast','換上'+b.name+' · 可以裝 '+b.room+' 格');g.emit('save','');return true}
  local(){return localOf(countyAt(this.game.player))}
  near(list){return[...list].sort((a,b)=>distance(a,this.game.player)-distance(b,this.game.player))[0]}
