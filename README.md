@@ -8,6 +8,7 @@ Original browser-based open-world game that starts in Taichung and covers a redu
 - `dist/street/Stores.mjs`, `StoreView.mjs`, `dist/data/stores.mjs`, `bays.mjs`, `dist/ui/StoreUI.mjs`: every shopfront opens onto a room inside its own building. 16 trades with their own plan, goods, clerk and guests. The city is not drawn while indoors.
 - Clothes, haircuts and glasses are kept in the save; meals are eaten at a table; the till can be held up from inside.
 - `node tests/stores.mjs`.
+- 9.2.1: the install button is always on the title screen. The browser's announcement is kept by a line in `index.html`, because it can arrive before `app.mjs` has loaded.
 
 ## Version 9.1 — On board
 
