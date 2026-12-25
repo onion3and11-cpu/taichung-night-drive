@@ -15,7 +15,7 @@ export class Chopper{
   const L=this.light,lx=known.x-L.x,lz=known.z-L.z,ld=Math.hypot(lx,lz)||1,move=Math.min(ld,(12+level*2.2)*dt+ld*.12*dt);L.x+=lx/ld*move;L.z+=lz/ld*move;
   const hidden=this.covered()||st.gadgets.hidden(v,p);if(!gone&&!hidden&&Math.hypot(L.x-p.x,L.z-p.z)<(p.height>10?26:8.5)&&distance(v,p)<150){this.lit=true;a.lastSeen=g.clock;a.lastKnown={x:p.x,z:p.z}}
   // At five stars somebody leans out with a rifle.
-  this.fire-=dt;if(level>=5&&this.lit&&distance(v,p)<85&&this.fire<=0){if(this.burst<=0)this.burst=5;this.burst--;this.fire=this.burst?.13:1.9;const c=g.getCombat(),miss=(g.random()-.5)*(p.vehicle?5:3.4)+Math.abs(p.speed)*.08,at={x:p.x+miss,y:p.height+1,z:p.z+(g.random()-.5)*3};c.effect('trace',{x:v.x,y:v.h+1.2,z:v.z},at,.2);g.emit('enemy-shot','',{weapon:'carbine',distance:distance(v,p)});if(Math.abs(miss)<1.1){if(p.vehicle)st.damageVehicle(g.activeVehicle(),7);else{p.inv=0;g.hurt(7)}}}}
+  this.fire-=dt;if(level>=5&&this.lit&&distance(v,p)<85&&this.fire<=0){if(this.burst<=0)this.burst=5;this.burst--;this.fire=this.burst?.13:1.9;const c=g.getCombat(),miss=(g.random()-.5)*(p.vehicle?5:3.4)+Math.abs(p.speed)*.08,at={x:p.x+miss,y:p.height+1,z:p.z+(g.random()-.5)*3};c.effect('trace',{x:v.x,y:v.h+1.2,z:v.z},at,.2);g.emit('enemy-shot','',{weapon:'carbine',distance:distance(v,p)});if(Math.abs(miss)<1.1){if(p.vehicle){st.damageVehicle(g.activeVehicle(),7);st.hitDriver(7)}else{p.inv=0;g.hurt(7)}}}}
  hit(damage){this.v.hp=Math.max(0,this.v.hp-damage*.33);this.game.crime(12,this.game.player)}
  reset(){const v=this.v;v.active=false;v.falling=false;v.x=v.z=-1000;this.wait=8;this.lit=false}
 }

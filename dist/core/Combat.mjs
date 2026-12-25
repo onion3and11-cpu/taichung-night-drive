@@ -1,3 +1,4 @@
+import {MODELS} from '../street/Models.mjs';
 import {ITEMS} from '../simulation.mjs';
 import {distance,angleDelta,clamp,segmentCandidates} from '../core.mjs';
 import {headShape,actorName} from '../npc/ActorProfile.mjs';
@@ -34,7 +35,7 @@ export class Combat{
   const g=this.game,dir=unit(direction);let best=range,kind='air',target=null,part=null;
   const consider=(t,k,e=null,region=null)=>{if(t!==null&&t<=best){best=t;kind=k;target=e;part=region}};
   for(const source of segmentCandidates(origin,point(origin,dir,range),g.boxes)){const b=this.wallLookup.get(source);if(b)consider(rayBox(origin,dir,b.min,b.max,best),'wall')}
-  if(vehicles)for(const v of g.street?.chopper?.active?[...g.vehicles,g.street.chopper.v]:g.vehicles){if(v.active===false||v===ignoreVehicle)continue;const c=Math.cos(v.yaw),s=Math.sin(v.yaw),dx=origin.x-v.x,dz=origin.z-v.z,y=(g.groundAt?.(v.x,v.z)||0)+(v.h||0),car=v.type==='car',big=v.craft;const a={x:c*dx-s*dz,y:origin.y-y,z:s*dx+c*dz},d={x:c*dir.x-s*dir.z,y:dir.y,z:s*dir.x+c*dir.z};consider(rayBox(a,d,{x:car?-.98:-.35,y:.08,z:big?-4.5:car?-2:-.9},{x:car?.98:.35,y:big?2.7:car?1.8:v.occupied||v.driver?1.45:1.02,z:car?2:.9},best),'vehicle',v)}
+  if(vehicles)for(const v of g.street?.chopper?.active?[...g.vehicles,g.street.chopper.v]:g.vehicles){if(v.active===false||v===ignoreVehicle)continue;const c=Math.cos(v.yaw),s=Math.sin(v.yaw),dx=origin.x-v.x,dz=origin.z-v.z,y=(g.groundAt?.(v.x,v.z)||0)+(v.h||0),car=v.type==='car',big=v.craft,long=MODELS[v.model]?.long||2;const a={x:c*dx-s*dz,y:origin.y-y,z:s*dx+c*dz},d={x:c*dir.x-s*dir.z,y:dir.y,z:s*dir.x+c*dir.z};consider(rayBox(a,d,{x:car?-.98:-.35,y:.08,z:big?-4.5:car?-long:-.9},{x:car?.98:.35,y:big?2.7:car?long>2?2.6:1.8:v.occupied||v.driver?1.45:1.02,z:car?long:.9},best),'vehicle',v)}
   if(people)for(const e of player&&!g.player.vehicle?[...g.entities,g.player]:g.entities){if(e===ignore||e.active===false||e.hp<=0)continue;const y=(g.groundAt?.(e.x,e.z)||0)+(e.height??e.deck??0),width=.31*(e.bodyWidth||1),depth=.29*(e.bodyDepth||1),c=Math.cos(e.yaw),s=Math.sin(e.yaw),dx=origin.x-e.x,dz=origin.z-e.z;
    consider(rayBox({x:c*dx-s*dz,y:origin.y,z:s*dx+c*dz},{x:c*dir.x-s*dir.z,y:dir.y,z:s*dir.x+c*dir.z},{x:-width,y:y+.10,z:-depth},{x:width,y:y+(e.state==='COWER'?.95:1.51)*(e.tall||1),z:depth},best),'person',e,'body');
    const head=headShape(e,(g.groundAt?.(e.x,e.z)||0)+(e===g.player?0:e.deck||0));consider(rayEllipsoid({x:c*dx-s*dz,y:origin.y,z:s*dx+c*dz},{x:c*dir.x-s*dir.z,y:dir.y,z:s*dir.x+c*dir.z},{x:0,y:head.center.y,z:0},head.radius,best),'person',e,'head');
@@ -91,6 +92,6 @@ export class Combat{
  }
  enemyShot(e){const g=this.game,p=g.player,origin={x:e.x+Math.sin(e.yaw)*.85,y:(g.groundAt?.(e.x,e.z)||0)+(e.deck||0)+1.4,z:e.z+Math.cos(e.yaw)*.85},target={x:p.x,y:(g.groundAt?.(p.x,p.z)||0)+(p.height||0)+1.1,z:p.z},dir=toward(origin,target),hit=this.trace(origin,dir,38,{ignore:e,player:true});
   this.effect('trace',origin,hit.point,.19);this.effect('flash',origin,g.street?hit.point:origin,.085).weapon=e.gun||'pistol';e.kick=1;if(g.street)g.emit('enemy-shot','',{weapon:e.gun||'pistol',distance:distance(e,p)});
-  if(hit.target===p){g.hurt(e.stats?.shot||(g.street&&e.mission?(e.boss?11:6):9))}else if(hit.target?.id===p.vehicle){hit.target.hp=Math.max(0,hit.target.hp-(g.street?3:7));if(g.street)g.emit('ping','')}
+  if(hit.target===p){g.hurt(e.stats?.shot||(g.street&&e.mission?(e.boss?11:6):9))}else if(hit.target?.id===p.vehicle){hit.target.hp=Math.max(0,hit.target.hp-(g.street?3:7));if(g.street){g.emit('ping','');g.street.hitDriver(e.stats?.shot||(e.mission?(e.boss?11:6):9))}}
  }
 }

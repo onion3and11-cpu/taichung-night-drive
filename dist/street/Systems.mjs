@@ -23,6 +23,9 @@ const DROPS=['','','','bandage','riceball','drink','cracker','ammoBox','grenade'
 const HOME={bike0:{x:23,z:144,yaw:0},car0:{x:49,z:145,yaw:-Math.PI/2}};
 
 // Everything that turns the city into an action sandbox. All collections have a fixed size.
+// How often a hit on a vehicle reaches the person inside.
+const OPEN=new Set(['jeep','tractor','boat','jetski','atv','balloon']);
+export const cover=v=>v.type==='bike'||OPEN.has(v.model)?.8:modelOf(v).tough>=2.4?.25:.45;
 export class StreetSystems{
  constructor(game,saved){this.game=game;this.lastFight=-10;this.hurtAt=-20;this.drops=Array.from({length:12},()=>({active:false,x:0,z:0,cash:0,life:0}));this.pursuit=new Pursuit(game);this.gadgets=new Gadgets(game);this.craft=new Craft(game);this.chopper=new Chopper(game);this.business=new Business(game,saved?.business);this.garage=new Garage(game);this.growth=new Growth(game,saved?.skills);this.missions=new Missions(game,saved);this.journey=new Journey(game,saved?.journey);this.parked=new Parked(game);this.extras=new Extras(game,saved?.extras);this.debris=new Debris(game);this.rides=new Rides(game,saved?.rides);this.counties=new Counties(game,saved?.counties);this.smoke=0;this.honk=0;this.shake=0;this.skid=0;
   for(const v of game.vehicles)this.dress(v);
@@ -44,13 +47,15 @@ export class StreetSystems{
  wall(v,moveYaw,speed,dt){const g=this.game,p=g.player,dx=Math.sin(moveYaw),dz=Math.cos(moveYaw),travel=speed*dt*Math.sign(p.speed||1);let best=null;
   for(const [x,z]of[[dx,0],[0,dz]]){const part=Math.abs(x||z);if(part<.12)continue;if(fits(p.x+x*travel,p.z+z*travel,p.yaw,v.type,g.boxes,.43,p.deck||0)&&(!best||part>best.part))best={x,z,part}}
   const normal=best?speed*Math.sqrt(Math.max(0,1-best.part*best.part)):speed;
-  if(normal>4&&(v.wallHit||0)<=0){v.wallHit=.45;v.hp=Math.max(0,v.hp-(normal-3)*1.05/modelOf(v).tough);if(v.type==='bike'&&normal>11.5&&!g.dead){this.impactFx(p.x+dx,p.z+dz,normal);g.emit('crash','',{power:normal});g.hurt((normal-8)*2.1);if(!g.dead)bail(g,v,best?best.x:-dx*.2,best?best.z:-dz*.2,normal);return}if(normal>13)g.hurt((normal-11)*1.4);this.impactFx(p.x+dx*2,p.z+dz*2,normal);g.emit('crash','',{power:normal})}
+  if(normal>4&&(v.wallHit||0)<=0){v.wallHit=.45;v.hp=Math.max(0,v.hp-(normal-3)*1.05/modelOf(v).tough);if(v.type==='bike'&&normal>11.5&&!g.dead){this.impactFx(p.x+dx,p.z+dz,normal);g.emit('crash','',{power:normal});g.hurt((normal-8)*2.1);if(!g.dead)bail(g,v,best?best.x:-dx*.2,best?best.z:-dz*.2,normal);return}if(normal>9.5)g.hurt((normal-7.5)*1.5/Math.sqrt(modelOf(v).tough));this.impactFx(p.x+dx*2,p.z+dz*2,normal);g.emit('crash','',{power:normal})}
   if(best){p.x+=best.x*travel;p.z+=best.z*travel;p.speed*=best.part>.8?.992:Math.max(.86,best.part);const way=Math.atan2(best.x*Math.sign(p.speed||1),best.z*Math.sign(p.speed||1)),yaw=p.yaw+angleDelta(p.yaw,way)*Math.min(1,dt*5);if(fits(p.x,p.z,yaw,v.type,g.boxes,.43,p.deck||0))p.yaw=yaw}
   else p.speed*=normal>5?-.18:.2;v.slip=0}
  impactFx(x,z,power){const c=this.game.getCombat(),y=(this.game.player.deck>.02?this.game.player.deck:this.game.groundAt?.(x,z)||0)+.7;for(let i=0;i<Math.min(4,1+power/6);i++)c.effect('sparks',{x,y,z},{x:(this.game.random()-.5)*6,y:1+this.game.random()*2,z:(this.game.random()-.5)*6},.4)}
  shove(o,nx,nz,speed,spin=0){const m=modelOf(o).mass;o.knock=o.knock||{x:0,z:0,spin:0};o.knock.x+=nx*speed/m;o.knock.z+=nz*speed/m;o.knock.spin=clamp(o.knock.spin+spin,-3,3)}
  // Crashes disable ordinary cars; only gunfire, fire or a chase target can reach zero.
  crashDamage(o,amount){if(o.driver){this.damageVehicle(o,amount);return}if(o.hp<=8)return;this.damageVehicle(o,Math.min(o.hp*modelOf(o).tough-8*modelOf(o).tough,amount));if(o.hp<=8.5&&(o.traffic||o.police))o.wrecked=true}
+ // A car stops part of what comes in; a scooter or an open jeep stops very little. Counted up, not drawn by lot, so it is the same every time.
+ hitDriver(amount,through){const g=this.game,v=g.activeVehicle();if(!v||g.dead||!(amount>0))return false;this.leak=Math.min(1.9,(this.leak||0)+(through??cover(v)));if(this.leak<1)return false;this.leak-=1;g.hurt(amount);return true}
  damageVehicle(o,amount){if(o.burnt)return;if(o.id===this.game.player.vehicle)amount*=this.growth.dent;o.hp=Math.max(0,o.hp-amount/tuned(o).tough)}
  contact(v,o,speed,before){const g=this.game,p=g.player;p.x=before.x;p.z=before.z;const d=Math.max(.01,distance(p,o)),nx=(o.x-p.x)/d,nz=(o.z-p.z)/d;
   if(g.vehicleCollision(p,o)){sweepMove(p,-nx*2.4/60,-nz*2.4/60,g.boxes,v.type)}
@@ -59,7 +64,7 @@ export class StreetSystems{
   if(closing<4){p.speed*=.93;if(closing<.1)return;if(o.traffic&&!o.wrecked){o.speed=0;o.pushed=(o.pushed||0)+1/60;if(o.pushed>.6){o.wrecked=true;o.pushed=0}return}this.shove(o,nx,nz,Math.max(.5,closing*.5)*mv,(fx*nz-fz*nx)*.05);return}
   p.speed*=1-clamp(align*mo/(mv+mo)*1.15,.1,.8);
   const side=fx*nz-fz*nx;this.shove(o,nx,nz,closing*mv/(mv+mo)*1.25*mo,side*closing*.16);if(o.traffic&&closing>5)o.wrecked=true;
-  if((o.impact||0)>0)return;o.impact=.4;const hit=Math.max(0,closing-2.5);this.crashDamage(o,hit*(o.driver?3:1.9));v.hp=Math.max(0,v.hp-hit*.42/modelOf(v).tough);if(closing>16)g.hurt((closing-14)*.9);this.impactFx((p.x+o.x)/2,(p.z+o.z)/2,closing);this.shake=Math.min(1,closing/18);g.emit('crash','',{power:closing});if(v.type==='bike'&&closing>10.5&&!g.dead){g.hurt((closing-8)*1.5);if(!g.dead)bail(g,v,fx,fz,closing)}
+  if((o.impact||0)>0)return;o.impact=.4;const hit=Math.max(0,closing-2.5);this.crashDamage(o,hit*(o.driver?3:1.9));v.hp=Math.max(0,v.hp-hit*.42/modelOf(v).tough);if(closing>11)g.hurt((closing-9)*1.1/Math.sqrt(modelOf(v).tough));this.impactFx((p.x+o.x)/2,(p.z+o.z)/2,closing);this.shake=Math.min(1,closing/18);g.emit('crash','',{power:closing});if(v.type==='bike'&&closing>10.5&&!g.dead){g.hurt((closing-8)*1.5);if(!g.dead)bail(g,v,fx,fz,closing)}
   if(o.crew>0){if(closing>7&&g.clock-(this.rammed??-9)>4){this.rammed=g.clock;g.crime(11,p)}}else if(!o.driver&&!o.burnt&&(o.traffic||o.police)&&closing>8&&g.witness(p)&&g.clock-(this.dented??-9)>2.5){this.dented=g.clock;g.crime(7,p)}}
  // An AI car touched another car or the player's car.
  aiContact(v,o,ram){const g=this.game,p=g.player,mine=o.id===p.vehicle,d=Math.max(.01,distance(v,o)),nx=(o.x-v.x)/d,nz=(o.z-v.z)/d,forward=Math.max(0,Math.sin(v.yaw)*nx+Math.cos(v.yaw)*nz)*Math.abs(v.speed),away=mine?(Math.sin(p.yaw)*nx+Math.cos(p.yaw)*nz)*p.speed:0,closing=Math.max(0,forward-away);

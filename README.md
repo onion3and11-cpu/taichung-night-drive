@@ -2,7 +2,14 @@
 
 Original browser-based open-world game that starts in Taichung and covers a reduced Taiwan, single-player with optional shared play. Buildless ES modules with vendored Three.js 0.170.0. The site is served from `dist/`.
 
-## Version 9.0 — Solid streets, raised roads, backpack, 22 counties (current)
+## Version 9.1 — On board (current)
+
+- `street/Systems.mjs` `hitDriver`, `cover`: shots, fire, a searchlight crew and people beside a stopped car now reach the driver, more often on a scooter or an open jeep than behind a lorry door. Crashes hurt from about 35 km/h.
+- `core/Combat.mjs`: long vehicles stop bullets along their whole length.
+- `player/EntityView.mjs` `SIT`, `seatOf`: one place for every driver's position; getting in and out uses it too, also on raised roads.
+- `node tests/on-board.mjs`.
+
+## Version 9.0 — Solid streets, raised roads, backpack, 22 counties
 
 - Collision: `dist/data/footprints.mjs` (outlines of every model, written by a script), `colliders.mjs`, `props.mjs`, `dist/world/Solid.mjs`. Whatever is drawn at body height is solid. `dist/street/Debris.mjs`: small street furniture is knocked over by vehicles and put back later. `core.mjs` `blocked`, `fits` and `sweepMove` take the height of the road a body stands on.
 - Raised roads: `ROUTES` carry a height per point (`heights.mjs`, `y`); `dist/data/decks.mjs` answers floor, above, under; `dist/world/Decks.mjs` draws decks, railings and piers. 53 raised roads with ramps: freeways, expressways, the ring road round Taichung and flyovers in Taichung, Taipei and Kaohsiung. Traffic, patrol cars, directions and saves know the level.
