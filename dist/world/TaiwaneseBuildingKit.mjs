@@ -1,3 +1,4 @@
+import {buildHaven} from './Havens.mjs';
 import {tradeOf,shopBays} from '../data/bays.mjs';
 import {Builder} from './Geometry.mjs';
 import {solidify} from './Solid.mjs';
@@ -41,7 +42,7 @@ function walls(b,v,level,f,w,d,h,a,color){const along=Math.abs(f.nz)>.5,back=(x,
   if(level===0){slab(-.36,.10,h/2,.12,h-.4,.12,'#8e9b90','metal');slab(-.31,.10,h/2,.07,h-.4,.09,'#a7afa0','metal')}}
  // A lit board on the roof of some taller houses, read from down the street.
  if(v.id%9===4&&h>12&&level<2){const y=h+3.3,o=d/2-1.1,x=v.x+f.nx*o,z=v.z+f.nz*o,ww=Math.min(w-.8,9.6);b.box(x,y,z,ww+.3,2.9,.22,'#24302e','metal',v.facing);b.label(v.sign,x+f.nx*.14,y,z+f.nz*.14,ww,v.facing,2.55);for(const k of [-.4,0,.4])b.box(x+k*ww*f.nz-f.nx*.5,h+1.2,z-k*ww*f.nx-f.nz*.5,.1,2.2,.1,'#5d6965','metal',v.facing)}}
-export function buildStreetHouse(b,v,level){const type=BUILDING_TYPES[v.variant],modules=buildingModules(v),a=modules.arcade,f=frontage(v),w=f.width,d=f.depth,h=v.h,art=!!b.assets.art,color=art?FACADES[type.surface][(v.id*7+v.variant)%FACADES[type.surface].length]:v.color||type.color;
+export function buildStreetHouse(b,v,level){if(v.haven)return buildHaven(b,v,level);const type=BUILDING_TYPES[v.variant],modules=buildingModules(v),a=modules.arcade,f=frontage(v),w=f.width,d=f.depth,h=v.h,art=!!b.assets.art,color=art?FACADES[type.surface][(v.id*7+v.variant)%FACADES[type.surface].length]:v.color||type.color;
  // Close by, windows, cages, balconies and air conditioners are the Blender models.
  const fine=art&&level===0&&b.assets.fineModels,model=(name,x,y,out,tint='#ffffff',yaw=0,sx=1,sy=1,sz=1)=>b.part('bl:'+name+':body',v.x+x*f.nz+f.nx*(d/2+out),y,v.z-x*f.nx+f.nz*(d/2+out),sx,sy,sz,tint,'model',v.facing+yaw);
  const part=(x,y,out,ww,hh,dd,color,kind='solid')=>b.box(v.x+x*f.nz+f.nx*(d/2+out),y,v.z-x*f.nx+f.nz*(d/2+out),ww,hh,dd,color,kind,v.facing);

@@ -2,6 +2,7 @@ import {MODELS} from '../street/Models.mjs';
 import {roadPoint} from '../data/roads.mjs';
 import {RAMPS,TRAPS} from '../street/Extras.mjs';
 import {GARAGE} from '../street/story.mjs';
+import {HAVENS,doorstep} from '../data/havens.mjs';
 import {atlas,ATLAS} from './Atlas.mjs';
 import {LS} from '../data/land.mjs';
 import {LINES} from '../data/routes.mjs';
@@ -27,6 +28,7 @@ export class Radar{
   for(const q of g.ammoShop?.shops||[])if(close(q))blip(q,'#e5bf7f','$',false,10);
   for(const q of g.metro?.stations||[])if(close(q.entry))blip(q.entry,q.color||'#78bdcb','站',false,10);
   for(const l of g.localLandmarks?.()||[])if(l.kind==='sight'&&close(l))blip(l,p.visited.includes(l.name)?'#93c6ac':'#f0e6cd','景',false,10);
+  if(st?.wake&&central){for(const v of HAVENS)if(close(v))blip(doorstep(v),v.kind==='care'?'#f2a08c':'#9cc3ee',v.kind==='care'?'醫':'警',false,10);const b=g.vehicles.find(v=>v.id==='bike0');if(b&&b.active!==false&&p.vehicle!==b.id&&!b.burnt)blip(b,'#ffe08a','機',Math.hypot(b.x-p.x,b.z-p.z)<600,10)}
   if(st&&central){for(const q of st.business?.places||[])if(close(q))blip(q,q.id in st.business.owned?'#8fd3a6':'#b9d6e8','房',false,9);for(const v of st.craft?.list||[])if(v.active&&!v.occupied&&!v.burnt&&close(v))blip(v,'#f1e6cb',MODELS[v.model]?.water?'船':'飛',false,10);const air=st.chopper;if(air?.active){const L=at(air.light);ctx.fillStyle='rgba(214,230,255,.34)';ctx.beginPath();ctx.arc(L[0],L[1],8*k,0,7);ctx.fill();dot(air.v,Math.floor(g.clock*5)%2?'#7db4ff':'#ff6a60',9)}const x=st.extras;for(const r of RAMPS)if(close(r)&&!x.jumps.has(r.id))blip(r,'#b9a4ff','飛',false,9);for(const t of TRAPS)if(close(t))blip(t,'#9fb4bd','速',false,8);for(const q of x.cakes)if(!x.got.has(q.id)&&Math.hypot(q.x-p.x,q.z-p.z)<70)dot(q,'#ffd978',6);
    if(p.vehicle&&Math.hypot(GARAGE.x-p.x,GARAGE.z-p.z)<900&&(alert?.level||g.activeVehicle()?.hp<60)||close(GARAGE))blip(GARAGE,'#8fd3c6','修',!!alert?.level)}
   // Police and what they can see.

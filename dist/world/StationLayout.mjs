@@ -12,6 +12,7 @@ import {roadMarkings,groundHeight} from './StreetDesign.mjs';
 import {lotOf,lotColliders} from './CityLandmarks.mjs';
 import {fillBlocks} from './Backstreets.mjs';
 import {westLayout,buildable} from './WestLayout.mjs';
+import {settle} from '../data/havens.mjs';
 import {KEEP,kept,under} from '../street/keep.mjs';
 export const roadFootprint=r=>r.axis==='x'?{x:(r.start+r.end)/2,z:r.fixed,w:r.end-r.start,d:r.width+2*r.sidewalk}:{x:r.fixed,z:(r.start+r.end)/2,w:r.width+2*r.sidewalk,d:r.end-r.start};
 // Scooters stand side by side along the kerb of the narrower streets, as they do all over the old town.
@@ -22,7 +23,7 @@ export function createStationLayout(config=SLICE_CONFIG){const buildings=[],prop
  for(const r of roads)for(const side of [-1,1])for(let t=r.start+10;t<r.end-8;){const width=9+(buildings.length%3)*1.2,depth=14+(buildings.length%2)*2,point=roadPoint(r,t),variant=buildings.length%BUILDING_TYPES.length,setback=r.width/2+r.sidewalk+depth/2+.5;point[r.axis==='x'?'z':'x']+=side*setback;
   const id=buildings.length,v={id,...point,w:r.axis==='x'?width:depth,d:r.axis==='x'?depth:width,h:ARCADES[id%5].height+BUILDING_TYPES[variant].floors*3.05+(id%3)*.18,variant,facing:r.axis==='x'?(side>0?Math.PI:0):(side>0?-Math.PI/2:Math.PI/2),sign:FICTIONAL_SIGNS[id%FICTIONAL_SIGNS.length]};const pool=config.signPoolFor?.(point.x,point.z);if(pool)v.sign=pool[id%pool.length];if(config.zoneAt&&['seventh','opera','maple'].includes(config.zoneAt(point.x,point.z).id)){v.variant=6+id%4;v.h=ARCADES[id%5].height+(8+id%6)*3.05}t+=width+.8+rng()*.8;
   const edge=config.areas?(r.west?config.areas[1]:config.cityBounds):bounds;if(r.west&&!buildable(v))continue;if(v.x-v.w/2<edge.minX+(r.west?0:5)||v.x+v.w/2>edge.maxX-5||v.z-v.d/2<edge.minZ+4||v.z+v.d/2>edge.maxZ-4||intersects(v,plaza)||(config.strips||[]).some(q=>intersects(v,q,1))||lots.some(q=>intersects(v,q,.2))||buildings.some(b=>intersects(v,b,1))||roads.some(rr=>intersects(v,roadFootprint(rr),.3)))continue;
-  buildings.push(v);boxes.push(...buildingColliders(v));add('buildings',v);
+  settle(v);buildings.push(v);boxes.push(...buildingColliders(v));add('buildings',v);
  }
  const nearIntersection=(r,t)=>roads.some(other=>other.axis!==r.axis&&other.fixed>=r.start&&other.fixed<=r.end&&r.fixed>=other.start&&r.fixed<=other.end&&Math.abs(t-other.fixed)<other.width/2+6);
  for(const r of roads)for(let t=r.start+12;t<r.end-9;t+=18)for(const side of [-1,1]){if(nearIntersection(r,t))continue;const point=roadPoint(r,t);point[r.axis==='x'?'z':'x']+=side*(r.width/2+.75);const lamp={...point,kind:'lamp',yaw:r.axis==='x'?(side>0?Math.PI:0):(side>0?-Math.PI/2:Math.PI/2)};if(!under(lamp)){props.push(lamp);add('props',lamp);boxes.push(propBox(lamp))}
@@ -48,7 +49,7 @@ export function createStationLayout(config=SLICE_CONFIG){const buildings=[],prop
  if(config.metro&&!config.open)for(const station of METRO_STATIONS.filter(s=>s.x>bounds.minX&&s.x<bounds.maxX&&s.z>bounds.minZ&&s.z<bounds.maxZ))boxes.push(...metroParts(station).map(b=>({...b,y:(b.y||0)+groundHeight(station.x,station.z,roads,boxes)})));
  const shops=[],shopBoxes=Object.assign([...boxes],{bounds});
  if(config.ammoShops)for(const site of AMMO_SHOP_SITES){
-  const candidates=buildings.filter(v=>!v.shop).map(v=>{const f=frontage(v);return{v,f,x:v.x+f.nx*(f.depth/2-1),z:v.z+f.nz*(f.depth/2-1)}}).filter(s=>distance(s,site)<32&&fits(s.x,s.z,0,'foot',shopBoxes)&&footPathClear(s,{x:s.x+s.f.nx*3,z:s.z+s.f.nz*3},shopBoxes)).sort((a,b)=>distance(a,site)-distance(b,site));
+  const candidates=buildings.filter(v=>!v.shop&&!v.haven).map(v=>{const f=frontage(v);return{v,f,x:v.x+f.nx*(f.depth/2-1),z:v.z+f.nz*(f.depth/2-1)}}).filter(s=>distance(s,site)<32&&fits(s.x,s.z,0,'foot',shopBoxes)&&footPathClear(s,{x:s.x+s.f.nx*3,z:s.z+s.f.nz*3},shopBoxes)).sort((a,b)=>distance(a,site)-distance(b,site));
   const front=candidates[0];if(!front)continue;front.v.sign=site.name;front.v.shop=true;shops.push({id:site.id,name:site.name,x:front.x,z:front.z,yaw:front.v.facing+Math.PI,buildingId:front.v.id});
  }
  return{buildings,props,boxes,chunks,shops};

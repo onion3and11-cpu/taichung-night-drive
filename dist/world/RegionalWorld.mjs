@@ -15,6 +15,7 @@ import {buildRoadGraph} from './RoadGraph.mjs';
 import {groundHeight,ROAD_Y} from './StreetDesign.mjs';
 import {westGround} from './WestLayout.mjs';
 import {buildWestRoads} from './WestRoads.mjs';
+import {FREE_BOXES} from './Havens.mjs';
 import {plotsOf} from './TownLayout.mjs';
 
 // The footbridge to the islet rises and falls eight times.
@@ -30,6 +31,6 @@ const near=b=>q=>q.x+q.w/2>b.minX&&q.x-q.w/2<b.maxX&&q.z+q.d/2>b.minZ&&q.z-q.d/2
 // The highways that enter the city keep their mouths open, too.
 const MOUTHS=ROUTES.flatMap(r=>r.points.slice(1).flatMap((b,i)=>{const a=r.points[i];return[.25,.75].map(k=>({x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k,w:r.width+5,d:r.width+5,gap:1}))}));
 export const HOME_CONFIG={...GREATER_CONFIG,open:true,strips:[...RAIL_STRIPS,...MOUTHS].filter(near(GREATER_CONFIG.bounds)).filter(s=>!(Math.abs(s.x+1335)<12&&s.z>-496&&s.z<310))};
-export function createRegionalLayout(){const layout=createStationLayout(HOME_CONFIG);Object.defineProperty(layout.boxes,'extents',{value:null});layout.boxes.push(...pierBoxes(),...harbourBoxes(rise));layout.boxes.decks=DECKS;return layout}
+export function createRegionalLayout(){const layout=createStationLayout(HOME_CONFIG);Object.defineProperty(layout.boxes,'extents',{value:null});layout.boxes.push(...pierBoxes(),...harbourBoxes(rise),...FREE_BOXES);layout.boxes.decks=DECKS;return layout}
 export function buildRegionalRoads(assets){const group=new T.Group(),city=buildStationRoads(assets,{...REGIONS[0],...GREATER_CONFIG,open:true}),west=buildWestRoads(assets),graph=buildRoadGraph(REGIONS[0].roads,REGIONS[0].paths,LANES.filter(l=>!l.runway&&!l.turn));group.add(city.group,west.group);const b=GREATER_CONFIG.bounds;
  return{group,graph,west,parts:[{...city,id:'central'}],design:{marks:city.design.marks},update(time,p,view){const on=p.x>b.minX-view&&p.x<b.maxX+view&&p.z>b.minZ-view&&p.z<b.maxZ+view;city.group.visible=on;if(on)city.update(time,p,view);west.update(time,p,view,on)}}}

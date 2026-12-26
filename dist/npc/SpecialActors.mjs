@@ -2,6 +2,7 @@ import {moveActor} from '../core/ActorCollision.mjs';
 import {bodiesOverlap,distance,actorRadius,clamp,angleDelta,footPathClear,fits,sweepMove,visibleLine} from '../core.mjs';
 import {roadRoute} from '../world/RoadGraph.mjs';
 import {assignBody} from './ActorProfile.mjs';
+import {HAVENS} from '../data/havens.mjs';
 import {enlist,POSTS} from '../data/characters.mjs';
 
 const SPECS=[
@@ -25,7 +26,7 @@ export class SpecialActors{
  isNight(){return this.game.time>=19||this.game.time<6}
  inView(e){return this.game.pedestrianManager.inView(e)}
  spawn(e,initial){const g=this.game,nodes=g.pedestrianManager.local?.(g.player)||g.pedestrianManager.nodes,anchor=initial&&(!g.config.regions||g.region?.id==='central')?e.anchor:g.player;
-  const P=g.player,candidates=nodes.filter(n=>(initial||Math.abs(n.x-P.x)<110&&Math.abs(n.z-P.z)<110)&&n.links.length&&(!g.config.regions||g.config.regionAt(n.x,n.z)?.id===g.region?.id)&&(g.player.vehicle||distance(n,g.player)>actorRadius(e)+actorRadius(g.player)+.1)&&fits(n.x,n.z,0,'foot',g.boxes,actorRadius(e))&&!g.entities.some(o=>o!==e&&o.active&&distance(n,o)<2)&&!g.vehicles.some(v=>v.active!==false&&distance(n,v)<4)&&(initial||(distance(n,g.player)>35&&distance(n,g.player)<110&&!this.inView(n)))).sort((a,b)=>Math.abs(distance(a,anchor)-(initial?0:60))-Math.abs(distance(b,anchor)-(initial?0:60)));
+  const P=g.player,candidates=nodes.filter(n=>(initial||Math.abs(n.x-P.x)<110&&Math.abs(n.z-P.z)<110)&&n.links.length&&(!g.config.regions||g.config.regionAt(n.x,n.z)?.id===g.region?.id)&&(g.player.vehicle||distance(n,g.player)>actorRadius(e)+actorRadius(g.player)+.1)&&fits(n.x,n.z,0,'foot',g.boxes,actorRadius(e))&&!g.entities.some(o=>o!==e&&o.active&&distance(n,o)<2)&&!g.vehicles.some(v=>v.active!==false&&distance(n,v)<4)&&(initial||(distance(n,g.player)>35&&distance(n,g.player)<110&&!this.inView(n)))&&!(e.role==='team'&&g.street&&HAVENS.some(h=>Math.abs(h.x-n.x)<32&&Math.abs(h.z-n.z)<32))).sort((a,b)=>Math.abs(distance(a,anchor)-(initial?0:60))-Math.abs(distance(b,anchor)-(initial?0:60)));
   const n=candidates[0];if(!n)return false;Object.assign(e,{x:n.x,z:n.z,px:n.x,pz:n.z,yaw:0,pyaw:0,active:true,node:n.id,target:null,wait:1,path:[],repath:0,speed:0,stun:0,cool:0,windup:0,kick:0,fly:null,floor:0,deck:0});return true;
  }
  armed(e){if(e.stats)return e.role==='police'?this.alert.level>=3&&!!e.stats.gun:!!e.gun;return e.role==='police'?this.alert.level>=(this.game.config.street?3:2):!!e.gun}

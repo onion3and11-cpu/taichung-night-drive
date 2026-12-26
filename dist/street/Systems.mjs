@@ -2,6 +2,7 @@ import {Journey} from './Journey.mjs';
 import {distance,fits,clamp,angleDelta,bodiesOverlap,sweepMove,visibleLine} from '../core.mjs';
 import {ITEMS} from '../simulation.mjs';
 import {MODELS,modelOf,tuned,trafficModel,paintFor} from './Models.mjs';
+import {Wake} from './Wake.mjs';
 import {Pursuit} from './Pursuit.mjs';
 import {Missions} from './Missions.mjs';
 import {GARAGE} from './story.mjs';
@@ -27,7 +28,7 @@ const HOME={bike0:{x:23,z:144,yaw:0},car0:{x:49,z:145,yaw:-Math.PI/2}};
 
 // Everything that turns the city into an action sandbox. All collections have a fixed size.
 export class StreetSystems{
- constructor(game,saved){this.game=game;this.lastFight=-10;this.hurtAt=-20;this.drops=Array.from({length:12},()=>({active:false,x:0,z:0,cash:0,life:0}));this.pursuit=new Pursuit(game);this.gadgets=new Gadgets(game);this.craft=new Craft(game);this.chopper=new Chopper(game);this.business=new Business(game,saved?.business);this.garage=new Garage(game);this.growth=new Growth(game,saved?.skills);this.missions=new Missions(game,saved);this.journey=new Journey(game,saved?.journey);this.parked=new Parked(game);this.extras=new Extras(game,saved?.extras);this.debris=new Debris(game);this.kerb=new Kerb(game);this.depots=new Depots(game);this.mounted=new Mounted(game);this.rides=new Rides(game,saved?.rides);this.counties=new Counties(game,saved?.counties);this.stores=game.config.buildings?new Stores(game,saved?.stores,game.config.buildings):null;this.smoke=0;this.honk=0;this.shake=0;this.skid=0;
+ constructor(game,saved){this.game=game;this.lastFight=-10;this.hurtAt=-20;this.drops=Array.from({length:12},()=>({active:false,x:0,z:0,cash:0,life:0}));this.pursuit=new Pursuit(game);this.gadgets=new Gadgets(game);this.craft=new Craft(game);this.chopper=new Chopper(game);this.wake=new Wake(game);this.business=new Business(game,saved?.business);this.garage=new Garage(game);this.growth=new Growth(game,saved?.skills);this.missions=new Missions(game,saved);this.journey=new Journey(game,saved?.journey);this.parked=new Parked(game);this.extras=new Extras(game,saved?.extras);this.debris=new Debris(game);this.kerb=new Kerb(game);this.depots=new Depots(game);this.mounted=new Mounted(game);this.rides=new Rides(game,saved?.rides);this.counties=new Counties(game,saved?.counties);this.stores=game.config.buildings?new Stores(game,saved?.stores,game.config.buildings):null;this.smoke=0;this.honk=0;this.shake=0;this.skid=0;
   for(const v of game.vehicles)this.dress(v);
  }
  serialize(){return{...this.missions.serialize(),skills:this.growth.serialize(),extras:this.extras.serialize(),journey:this.journey.serialize(),business:this.business.serialize(),rides:this.rides.serialize(),counties:this.counties.serialize(),...(this.stores?{stores:this.stores.serialize()}:{})}}
@@ -35,7 +36,7 @@ export class StreetSystems{
  // ---- wanted level -------------------------------------------------------------
  setHeat(level,exact=false){const a=this.game.specialActors.alert,p=this.game.player;if(!exact&&a.level>=level)return;a.heat=level?level*30-2:0;a.level=level;a.lastReport=a.lastSeen=this.game.clock;a.lastKnown={x:p.x,z:p.z};this.pursuit.timer=Math.min(this.pursuit.timer,1.2)}
  busted(){const g=this.game,p=g.player;if(g.dead)return;const fine=Math.min(1500,Math.round(p.money*.15)+50);p.money=Math.max(0,p.money-fine);p.armor=0;this.missions.reset('被警方帶走');g.emit('busted','',{fine});g.outcome='busted';g.dead=3;g.reload=0;g.attack=null;p.speed=0}
- afterRescue(){const g=this.game;this.gadgets.reset();this.pursuit.reset();this.chopper.reset();this.hurtAt=g.clock;const v=g.vehicles.find(v=>v.id==='bike0');if(v&&g.player.vehicle!==v.id)this.home(v);g.outcome=null}
+ afterRescue(){const g=this.game;this.gadgets.reset();this.pursuit.reset();this.chopper.reset();this.hurtAt=g.clock;g.outcome=null}
  home(v){const g=this.game,h=HOME[v.id];if(!h)return false;const spots=[h];for(let r=3;r<18;r+=2.5)for(let i=0;i<10;i++)spots.push({x:h.x+Math.sin(i*.63)*r,z:h.z+Math.cos(i*.63)*r,yaw:h.yaw});const q=spots.find(q=>fits(q.x,q.z,q.yaw,v.type,g.boxes)&&!g.vehicles.some(o=>o!==v&&o.active!==false&&bodiesOverlap(q,v.type,o,o.type,.3))&&!bodiesOverlap(q,v.type,g.player,'foot',.4));if(!q)return false;Object.assign(v,{...q,px:q.x,pz:q.z,h:0,deck:0,speed:0,hp:100,burnt:false,burn:undefined,knock:null,wrecked:false,brokenReported:false,occupied:false,active:true});return true}
  // Scenery that finished building around someone lets them out again.
  free(dt){const g=this.game,p=g.player;if(p.vehicle||p.vault||p.fly||p.roof||p.chute||p.swim||(p.height||0)>(p.deck||0)+.1||g.metro?.active)return;this.stuck=(this.stuck||0)-dt;if(this.stuck>0)return;this.stuck=.5;if(fits(p.x,p.z,0,'foot',g.boxes,.4,p.deck||0))return;for(let r=.4;r<9;r+=.4)for(let i=0;i<16;i++){const x=p.x+Math.sin(i*.3927)*r,z=p.z+Math.cos(i*.3927)*r;if(fits(x,z,0,'foot',g.boxes,.44)){p.x=p.px=x;p.z=p.pz=z;return}}}

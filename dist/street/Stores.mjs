@@ -88,7 +88,7 @@ export class Stores{
  wear(){const q=SPECS.find(q=>q.id===this.specs);setStyle({hair:{...this.hair},specs:q?[q.id,q.c1,q.c2]:null})}
  mayWear(i){return!OUTFITS[i]?.cost||this.outfits.has(i)}
  // Buildings arrive town by town, so they are filed as they come.
- file(){const L=this.buildings;for(;this.seen<L.length;this.seen++){const v=L[this.seen];if(!v?.sign||!Number.isFinite(v.facing))continue;const f=span(v);if(f.w<8.6||f.depth<11.5)continue;const d=doorOf(v),k=Math.floor(d.x/24)+':'+Math.floor(d.z/24);(this.grid.get(k)||this.grid.set(k,[]).get(k)).push({v,...d})}}
+ file(){const L=this.buildings;for(;this.seen<L.length;this.seen++){const v=L[this.seen];if(!v?.sign||v.haven||!Number.isFinite(v.facing))continue;const f=span(v);if(f.w<8.6||f.depth<11.5)continue;const d=doorOf(v),k=Math.floor(d.x/24)+':'+Math.floor(d.z/24);(this.grid.get(k)||this.grid.set(k,[]).get(k)).push({v,...d})}}
  around(p,r){this.file();const out=[];for(let i=Math.floor((p.x-r)/24);i<=Math.floor((p.x+r)/24);i++)for(let j=Math.floor((p.z-r)/24);j<=Math.floor((p.z+r)/24);j++)for(const d of this.grid.get(i+':'+j)||[])if(distance(d,p)<r)out.push(d);return out}
  near(){const g=this.game,p=g.player;if(this.room||p.vehicle||g.dead||g.metro?.active||g.boarding||p.fly||p.swim||p.chute||(p.height||0)>.9)return null;const d=this.around(p,1.9).filter(d=>distance(d,p)<1.75).sort((a,b)=>distance(a,p)-distance(b,p))[0];return d&&footPathClear(p,d,g.boxes)?d:null}
  nearest(kinds){this.file();const p=this.game.player;let best=null,far=1e9;for(const l of this.grid.values())for(const d of l){const e=Math.hypot(d.x-p.x,d.z-p.z);if(e<far&&kinds.includes(this.kind(d.v))){far=e;best=d}}return best&&far<4000?{x:best.x,z:best.z,name:best.v.sign}:null}

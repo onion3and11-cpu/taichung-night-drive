@@ -7,7 +7,7 @@ import {ROAD_DATA} from '../data/roads.mjs';
 import {LANDMARKS} from '../data/landmarks.mjs';
 
 const official=/路$|路.段$|街$|站|捷運|臺鐵|高鐵|鐵|線$|國道|縱谷|月台|TAI|轉乘|停車|出口|公車|出入口|慢行|暫停|隧道|市$|縣$|入口/,SIGN=[['#f0e4c6','#b84f32'],['#24493d','#f3e7c9'],['#b84f32','#fff3d6'],['#f3d384','#33302a'],['#e9e2d0','#24493d'],['#2f4a5c','#f5ead0'],['#f6efdd','#2a2724'],['#8c3b2c','#ffe2a6']];
-function paintSign(g,name,i,S){const x=i%8*256*S,y=Math.floor(i/8)*64*S,off=official.test(name)&&!/便當|文具|豆干/.test(name),[bg,fg]=off?['#1f5145','#f6efdc']:SIGN[(i*5+name.length)%8],style=off?0:i%4,W=256*S,H=64*S;g.fillStyle=bg;g.fillRect(x,y,W,H);g.fillStyle=fg;
+function paintSign(g,name,i,S){const x=i%8*256*S,y=Math.floor(i/8)*64*S,haven=/晨燈/.test(name)?['#f4efe2','#1d6b66']:/夜鷺/.test(name)?['#22354f','#f6e3b4']:null,off=!!haven||official.test(name)&&!/便當|文具|豆干/.test(name),[bg,fg]=haven?haven:off?['#1f5145','#f6efdc']:SIGN[(i*5+name.length)%8],style=off?0:i%4,W=256*S,H=64*S;g.fillStyle=bg;g.fillRect(x,y,W,H);g.fillStyle=fg;
  if(off){g.fillRect(x+4*S,y+4*S,W-8*S,1.5*S);g.fillRect(x+4*S,y+H-5.5*S,W-8*S,1.5*S)}else if(style===1){g.fillRect(x,y+H-7*S,W,7*S)}else if(style===2){g.fillRect(x,y,9*S,H);g.fillRect(x+W-9*S,y,9*S,H)}else if(style===3){g.fillRect(x+5*S,y+5*S,W-10*S,1.6*S);g.fillRect(x+5*S,y+H-6.6*S,W-10*S,1.6*S);g.fillRect(x+5*S,y+5*S,1.6*S,H-10*S);g.fillRect(x+W-6.6*S,y+5*S,1.6*S,H-10*S)}
  g.textAlign='center';g.textBaseline='middle';const size=(name.length<=4?40:name.length<=6?33:26)*S;g.font=!off&&i%3!==1?'900 '+size+'px "Night Serif","Noto Serif TC","PMingLiU",serif':'900 '+size*.94+'px "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';g.fillText(name,x+W/2,y+H/2+(style===1?-2*S:1*S),W-34*S)}
 export class Assets{

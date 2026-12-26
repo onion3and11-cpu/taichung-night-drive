@@ -10,6 +10,7 @@ import {railIn,GATE_LOTS,TRANSIT_STATIONS} from '../data/regions.mjs';
 import {SIGHTS,LANES} from '../data/sights.mjs';
 import {solids} from '../data/colliders.mjs';
 import {propBox} from '../data/props.mjs';
+import {settle} from '../data/havens.mjs';
 import {kept,under} from '../street/keep.mjs';
 import {fits,footPathClear,distance} from '../core.mjs';
 const inside=(p,b,g=0)=>p.x>b.minX-g&&p.x<b.maxX+g&&p.z>b.minZ-g&&p.z<b.maxZ+g;
@@ -24,7 +25,7 @@ export function* layTown(town,layout,boxes,add){const {bounds,roads,index}=town,
  for(let k=0;k<roads.length;k++){const r=roads[k];for(const side of [-1,1])for(let t=r.start+9;t<r.end-8;){const n=local.length,width=9+(n%3)*1.2,depth=13+(n%2)*2,p=roadPoint(r,t);p[r.axis==='x'?'z':'x']+=side*(r.width/2+r.sidewalk+depth/2+.5);const big=rng()<(town.tall||0)*.8,variant=big?6+Math.floor(rng()*4):Math.floor(rng()*(town.small?4:7)),floors=big?6+Math.floor(rng()*9):town.small?1+Math.floor(rng()*2):BUILDING_TYPES[variant].floors,id=layout.buildings.length,arcade=id%5,
    v={id,...p,w:r.axis==='x'?width:depth,d:r.axis==='x'?depth:width,h:ARCADES[arcade].height+floors*3.05,variant,facing:r.axis==='x'?(side>0?Math.PI:0):(side>0?-Math.PI/2:Math.PI/2),sign:town.signs[Math.floor(rng()*town.signs.length)],town:town.id};t+=width+.7+rng()*.8;
    if(v.x-v.w/2<bounds.minX+3||v.x+v.w/2>bounds.maxX-3||v.z-v.d/2<bounds.minZ+3||v.z+v.d/2>bounds.maxZ-3||keep.some(q=>intersects(v,q,1))||roadAreas.some(q=>intersects(v,q,.3))||local.some(b=>intersects(v,b,.8)))continue;
-   local.push(v);layout.buildings.push(v);push(...buildingColliders(v));add('buildings',v)}yield}
+   settle(v);local.push(v);layout.buildings.push(v);push(...buildingColliders(v));add('buildings',v)}yield}
  for(let k=0;k<roads.length;k++){const r=roads[k],near=(t,g)=>crosses[k].some(o=>o.fixed>=r.start&&o.fixed<=r.end&&r.fixed>=o.start&&r.fixed<=o.end&&Math.abs(t-o.fixed)<o.width/2+g),kinds=['utility','bin','hydrant','planter','bollard','cone','guardrail','busstop'],walk=r.width/2+.75;
   for(let t=r.start+12,n=0;t<r.end-8;t+=18,n++)for(const side of [-1,1]){if(near(t,6))continue;const base=roadPoint(r,t);base[r.axis==='x'?'z':'x']+=side*walk;const yaw=r.axis==='x'?(side>0?Math.PI:0):(side>0?-Math.PI/2:Math.PI/2);if(keep.some(q=>!q.rail&&intersects({...base,w:.6,d:.6},q)))continue;{const p={...base,kind:'lamp',yaw};drop(p,propBox(p))}
    if(r.width<11)continue;for(const [o,kind]of [[5,n%3||town.small?'tree':'planter'],[9,'scooter'],[12,kinds[(n*3+k+(side>0?4:0))%8]]]){const q={...base,kind,yaw:r.axis==='x'?Math.PI/2:0};q[r.axis]+=o;const w=kind==='scooter'?(r.axis==='x'?1.8:.65):kind==='tree'?.4:.65,d=kind==='scooter'?(r.axis==='x'?.65:1.8):kind==='tree'?.4:.55,body={x:q.x,z:q.z,w,d,h:kind==='tree'?4.5:1.4,camera:false,layer:'prop'};if(near(q[r.axis],6)||q[r.axis]>r.end-7||keep.some(a=>intersects(body,a,.4)))continue;drop(q,kind==='tree'?body:propBox(q))}}
@@ -40,6 +41,6 @@ export function* layTown(town,layout,boxes,add){const {bounds,roads,index}=town,
  // Buildings carry thousands of parts; hand them to the collision grid in portions.
  for(let i=0;i<fresh.length;i+=900){boxes.insert(fresh.slice(i,i+900));yield}
  const shops=[],goal={x:town.x,z:town.z};
- for(const v of local.filter(v=>v.h<30).sort((a,b)=>distance(a,goal)-distance(b,goal)).slice(0,80)){const f=frontage(v),s={x:v.x+f.nx*(f.depth/2-1),z:v.z+f.nz*(f.depth/2-1)};if(!fits(s.x,s.z,0,'foot',boxes)||!footPathClear(s,{x:s.x+f.nx*3,z:s.z+f.nz*3},boxes))continue;v.sign='路邊補給行';v.shop=true;shops.push({id:town.id+'-shop',region:'central',name:town.name+'補給行',x:s.x,z:s.z,yaw:v.facing+Math.PI,buildingId:v.id});break}
+ for(const v of local.filter(v=>v.h<30&&!v.haven).sort((a,b)=>distance(a,goal)-distance(b,goal)).slice(0,80)){const f=frontage(v),s={x:v.x+f.nx*(f.depth/2-1),z:v.z+f.nz*(f.depth/2-1)};if(!fits(s.x,s.z,0,'foot',boxes)||!footPathClear(s,{x:s.x+f.nx*3,z:s.z+f.nz*3},boxes))continue;v.sign='路邊補給行';v.shop=true;shops.push({id:town.id+'-shop',region:'central',name:town.name+'補給行',x:s.x,z:s.z,yaw:v.facing+Math.PI,buildingId:v.id});break}
  layout.shops.push(...shops);yield;
  return{town,buildings:local,shops,parking:roadMarkings(roads).parking,roads}}
