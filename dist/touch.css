@@ -21,7 +21,7 @@ body[data-controls=mobile][data-driving=yes] .foot-pad,body[data-controls=mobile
 .foot-pad .b-weapon{right:0;bottom:178px;width:auto;min-width:132px;height:44px;border-radius:4px!important;padding:0 12px!important;text-align:right}.b-weapon b{font-size:14px;margin-right:7px}.b-weapon small{display:inline!important;font-size:13px!important}
 .drive-pad .gas{right:0;bottom:0;width:84px;height:122px;border-radius:14px!important;background:#b84f32e8!important;font-size:19px!important}
 .drive-pad .brake{right:94px;bottom:0;width:78px;height:82px;border-radius:14px!important}.drive-pad .drift{right:94px;bottom:92px;width:78px;height:58px;border-radius:14px!important;background:#24493de0!important}
-.drive-pad .shoot{right:182px;bottom:0;width:62px;height:62px}.drive-pad #mobileHorn{right:182px;bottom:72px;width:52px;height:52px;font-size:13px!important}.drive-pad #mobileRadio{right:0;bottom:134px;width:84px;height:40px;border-radius:8px!important;font-size:13px!important}
+.drive-pad .shoot{right:182px;bottom:0;width:62px;height:62px}.drive-pad #mobileHorn{right:182px;bottom:72px;width:52px;height:52px;font-size:13px!important}.drive-pad #driveWeapon{right:182px;bottom:134px;width:78px;height:44px;border-radius:8px!important;padding:2px 4px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}#driveWeapon svg,#driveWeapon img,#driveWeapon canvas{max-width:46px;max-height:20px;margin:0}#driveWeapon small{display:block!important;font-size:12px!important;margin-top:2px}.drive-pad #mobileRadio{right:0;bottom:134px;width:84px;height:40px;border-radius:8px!important;font-size:13px!important}
 body[data-controls=mobile][data-driving=yes] #mobileHorn,body[data-controls=mobile][data-driving=yes] #mobileRadio{display:block}
 #showInventory{position:absolute;right:calc(var(--r) + 58px);top:var(--t);width:64px;height:42px;border-radius:4px}
 #mobileQuick{position:absolute;right:calc(var(--r) + 130px);top:var(--t);width:64px;height:42px;border-radius:4px}
@@ -48,7 +48,7 @@ body[data-controls=mobile] #targetInfo{font-size:12px}body[data-controls=mobile]
 .map-tools{display:flex;gap:8px;align-items:center;margin:0 0 10px}#menu .map-tools button{padding:9px 16px;font-size:14px;font-weight:700}.map-tools span{font-size:13.5px;color:var(--ink-m)}#mapClear{margin-left:auto}#cityMap{cursor:grab}#cityMap:active{cursor:grabbing}
 /* portrait: same groups, pulled closer together */
 @media(orientation:portrait){body[data-controls=mobile] #joystick{width:50vw;height:46%}
- .foot-pad,.drive-pad{transform:scale(.86);transform-origin:100% 100%}.drive-pad .shoot{right:94px;bottom:160px;width:78px;height:50px;border-radius:14px!important}.drive-pad #mobileHorn{right:0;bottom:184px;width:84px;height:40px;border-radius:8px!important}
+ .foot-pad,.drive-pad{transform:scale(.86);transform-origin:100% 100%}.drive-pad .shoot{right:94px;bottom:160px;width:78px;height:50px;border-radius:14px!important}.drive-pad #driveWeapon{right:94px;bottom:220px;width:78px}.drive-pad #mobileHorn{right:0;bottom:184px;width:84px;height:40px;border-radius:8px!important}
  #stickBase{left:calc(var(--l) + 60px);width:108px;height:108px}
  .context-actions{bottom:calc(var(--b) + 246px);max-width:92vw}body[data-controls=mobile] #speedometer{bottom:calc(var(--b) + 306px)}body[data-controls=mobile] #subtitle{bottom:calc(var(--b) + 384px);max-width:88vw}
  body[data-controls=mobile] .mission-brief{left:var(--l);top:calc(var(--t) + 112px);width:62vw}

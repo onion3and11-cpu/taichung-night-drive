@@ -1,4 +1,5 @@
 import * as T from '../three.module.js';
+import {scooterLook} from '../data/props.mjs';
 import {addVehicleGeometry} from '../street/VehicleKit.mjs';
 import {roundedBox} from '../street/VehicleKit.mjs';
 // Stacked ellipses: [y,width,depth,z]. Used for bodies, heads, hair and tapered limbs.
@@ -24,8 +25,8 @@ export function artTree(b,x,z,scale=1,color='#637f67',level=0,want=null){const k
  if(level===0||level===1&&tier>0){const n=kind+(tier===2&&level===0?'':'_lo');b.part('bl:'+n+':body',x,0,z,s,s,s,'#ffffff','model',yaw);if(kind!=='tree_palm')b.part('bl:'+n+':leaf',x,0,z,s,s,s,tone,'model:leaf',yaw)}
  else{const[h,w,t]=FAR[kind];b.part('trunk',x,h*.45*s,z,.30*s,h*.9*s,.30*s,'#6f6250','cloth');b.part('leafA',x,h*s,z,w*s,t*s,w*s,red?'#b5663a':kind==='tree_palm'?'#7f9d4c':'#6f8d48','leaf',yaw)}
  if(level===0){b.box(x,.15,z,1.5,.05,1.5,'#4e4438','plaster');for(const q of [-1,1]){b.box(x+q*.78,.18,z,.08,.12,1.64,'#a89c87','stone');b.box(x,.18,z+q*.78,1.64,.12,.08,'#a89c87','stone')}}}
-export function artScooter(b,p,level){const x=p.x,z=p.z,yaw=p.yaw||0,dx=Math.sin(yaw),dz=Math.cos(yaw),at=(s,y,a,w,h,d,c,k='solid',g='box')=>b.part(g,x+s*dz+a*dx,y,z-s*dx+a*dz,w,h,d,c,k,yaw),pick=Math.floor(Math.abs(Math.sin(x*5.1+z*2.3))*7),paint=['#e8e4d8','#b8523a','#3f6b5c','#d9a441','#51626e','#22282b','#8fb3a8'][pick];
- if(b.assets.tier===2&&level===0){const racer=(pick*3+Math.round(x))%7===0,n=racer?'racer_lo':'scooter_lo',w=racer?'wheel_sport_bike':'wheel_scooter',h=racer?.31:.262;at(0,0,0,1,1,1,paint,'model:paint','bl:'+n+':paint');at(0,0,0,1,1,1,'#ffffff','model','bl:'+n+':body');at(0,0,0,1,1,1,'#8f9490','chrome','bl:'+n+':lamp');at(0,0,0,1,1,1,'#7d2620','chrome','bl:'+n+':rear');for(const a of racer?[.86,-.72]:[.86,-.70])at(0,h,a,1,1,1,'#ffffff','model','bl:'+w+':body');return}
+export function artScooter(b,p,level){const x=p.x,z=p.z,yaw=p.yaw||0,dx=Math.sin(yaw),dz=Math.cos(yaw),at=(s,y,a,w,h,d,c,k='solid',g='box')=>b.part(g,x+s*dz+a*dx,y,z-s*dx+a*dz,w,h,d,c,k,yaw),look=scooterLook(p),paint=look.color;
+ if(b.assets.tier===2&&level===0){const racer=look.model==='racer',n=racer?'racer_lo':'scooter_lo',w=racer?'wheel_sport_bike':'wheel_scooter',h=racer?.31:.262;at(0,0,0,1,1,1,paint,'model:paint','bl:'+n+':paint');at(0,0,0,1,1,1,'#ffffff','model','bl:'+n+':body');at(0,0,0,1,1,1,'#8f9490','chrome','bl:'+n+':lamp');at(0,0,0,1,1,1,'#7d2620','chrome','bl:'+n+':rear');for(const a of racer?[.86,-.72]:[.86,-.70])at(0,h,a,1,1,1,'#ffffff','model','bl:'+w+':body');return}
  at(0,0,0,1,1,1,paint,'paint','scooterBody');at(0,.89,-.6,.33,.13,.74,'#1b1f21','cloth','rbox');at(0,1.18,.47,.7,.05,.06,'#1b1f21','cloth','rbox');at(0,.9,.67,.2,.15,.08,'#f3ecd8','chrome','rbox');at(0,.56,-1.0,.22,.15,.02,'#f1ecdd');at(0,.76,-1.02,.2,.09,.05,'#8e2f26');if(level<2)for(const s of [-1,1]){at(s*.33,1.18,.43,.14,.06,.06,'#1b1f21');at(s*.29,1.36,.5,.12,.09,.03,'#2b3134','chrome','ball')}
  for(const a of [-.7,.86])at(0,.31,a,.13,.62,.62,'#14181a','cloth','ball')}
 export {roundedBox};

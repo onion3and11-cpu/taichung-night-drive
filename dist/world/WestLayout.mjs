@@ -10,7 +10,7 @@ const box=(x,z,w,d,h,extra={})=>({x,z,w,d,h,...extra});
 export const PORT={cranes:[40,206,372].map(z=>({x:-4684,z})),ship:box(-4738,170,30,196,17),ship2:box(-4734,440,26,150,13),
  stacks:[-128,-50,96,146,262,312,428].flatMap((z,b)=>[0,1,2].flatMap(r=>[0,1,2,3].map(c=>({x:-4658+c*14.6,z:z+r*2.9,n:1+((b*7+r*5+c*3)%4),c:(b*5+r*3+c*7)%6})))),
  sheds:[box(-4622,528,82,40,12),box(-4618,30,52,34,11)]};
-export const AIR={hangars:[box(-3052,-848,46,34,13),box(-3112,-848,46,34,13)],terminal:box(-3062,-596,64,16,8.5),tower:box(-3008,-596,9,9,27),planes:[{x:-3134,z:-786,yaw:Math.PI/2},{x:-3134,z:-664,yaw:Math.PI/2}],heli:{x:-3052,z:-716,yaw:-Math.PI/2}};
+export const AIR={hangars:[box(-3052,-848,46,34,13),box(-3112,-848,46,34,13)],terminal:box(-3062,-596,64,16,8.5),tower:box(-3008,-596,9,9,27),heli:{x:-3052,z:-716,yaw:-Math.PI/2}};
 export const LOOKOUT={tower:box(-2628,-338,7,7,11),kiosk:box(-2640,-303,8,4.4,4)};
 export const CHAPEL=box(-2055,-34,24,30,20);
 export const FISH={hall:box(-4640,-256,78,26,9.5),boats:[{x:-4726,z:-216,yaw:Math.PI/2},{x:-4752,z:-216,yaw:Math.PI/2},{x:-4738,z:-240,yaw:-Math.PI/2},{x:-4770,z:-240,yaw:-Math.PI/2}]};
@@ -31,7 +31,6 @@ export function westLayout({config,roads,lots,buildings,props,boxes,add}){const 
  for(const s of PORT.stacks)boxes.push({x:s.x,z:s.z,w:12.3,d:2.5,h:s.n*2.6,camera:true,layer:'landmark'});
  for(const c of PORT.cranes)for(const dx of [-8,14])for(const dz of [-9,9])boxes.push({x:c.x+dx,z:c.z+dz,w:1.4,d:1.4,h:30,camera:false,layer:'column'});
  for(const t of TURBINES)boxes.push({x:t.x,z:t.z,w:4.4,d:4.4,h:t.h,camera:true,layer:'landmark'});
- for(const p of AIR.planes)boxes.push({x:p.x,z:p.z,w:9,d:2.2,h:2.4,camera:false,layer:'prop'},{x:p.x,z:p.z,w:1.8,d:11,h:2.4,camera:false,layer:'prop'});
  // Only the boardwalk has a railing. Anyone, and anything, can go off the piers and the quay.
  for(const s of [-1,1])boxes.push({x:-4797,z:-1040+s*2.3,w:196,d:.24,h:1,camera:false,sight:false,layer:'rail'});
  boxes.push({x:-2612.6,z:-322,w:.4,d:48,h:1.05,camera:false,sight:false,layer:'rail'});

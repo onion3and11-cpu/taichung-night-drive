@@ -33,6 +33,7 @@ const BODY={
  dine:{hip:.50,lean:.14,head:.16,legs:(o,s)=>set(o,s*.12,.095,.44),arms:(o,s,t)=>{const q=Math.max(0,Math.sin(t*3.1))**1.5;s<0?set(o,-.13+q*.10,mix(.88,1.20,q),mix(.44,.17,q)):set(o,.14,.84,.40)}},
  sit:{hip:.50,lean:.05,head:0,legs:(o,s)=>set(o,s*.12,.095,.44),arms:(o,s,t,k,y)=>set(o,s*.13,.62,.26)}};
 const IDLE=['relax','relax','pocket','cross','hip','relax','front'];
+const GUNARM={x:0,y:0,z:0};
 export function drawPerson(view,matrix,key,speed,phase,riding,combat,weight,travel,appearance={}){
  appearance=appearance||{};const P=view.people,l=lookOf(key,appearance),time=view.clock||0,seed=seedOf(key),f=l.sex==='f',pose=appearance.pose||null,k=l.tall;
  let body='';const near=view.near?view.near(matrix):0,lo=near>(view.game?.quality===0?13:21),far=near>48,tag=lo?':lo':'';if(near>(view.game?.quality===0?7:15))body=':lo';
@@ -92,10 +93,11 @@ export function drawPerson(view,matrix,key,speed,phase,riding,combat,weight,trav
    if(lift>.01){ha.x=mix(ha.x,sh.x+s*.27,lift*.8);ha.y=mix(ha.y,sh.y-.16,lift*.8);ha.z=mix(ha.z,sh.z+.16,lift*.8)}
    if(appearance.panic&&w0>.3){ha.y+=.10*w0;ha.x+=s*.05*w0}
    if(fk&&idle==='relax'){if(free.kind===0&&s===1&&!carryTote){ha.x=mix(ha.x,.03,fk);ha.y=mix(ha.y,hip+.33,fk);ha.z=mix(ha.z,.27,fk)}else if(free.kind===1&&s===-1){ha.x=mix(ha.x,-.115,fk);ha.y=mix(ha.y,hip+.80+Math.sin(time*13)*.012*fk,fk);ha.z=mix(ha.z,.045,fk)}}}
+  if(appearance.arm){const q=appearance.arm,mine=s===q.side,w=q.swing>=0?Math.sin(Math.min(1,q.swing*1.25)*Math.PI):0;if(mine&&q.swing>=0){const a=mix(-1.1,1.0,ease(Math.min(1,q.swing*1.3)));set(ha,sh.x+s*(.22+.26*w),sh.y+.10-.42*Math.max(0,a),sh.z+.05+Math.cos(a)*.40);set2=true}else if(mine&&q.swing<0||q.long&&!mount&&!riding&&q.swing<0){const far=mine?q.long?.30:.49:.44,pull=q.kick*.05;set(ha,mine?sh.x+q.x*(far-pull):mix(sh.x,-sh.x,.72)+q.x*far,sh.y-(q.long?.10:.02)+(q.raise||0)+Math.max(q.raise?-.12:-1,q.y)*(far-pull),sh.z+q.z*(far-pull));set2=true}if(mine){GUNARM.x=ha.x;GUNARM.y=ha.y;GUNARM.z=ha.z}}
   if(rig){const q=rig.hands[s===1?1:0];if(q.k>0){ha.x=mix(ha.x,q.x/k,q.k);ha.y=mix(ha.y,q.y/k,q.k);ha.z=mix(ha.z,q.z/k,q.k)}if(q.k>.5)set2=true}
   if(use)Object.assign(el,elbow(sh,ha,s,el,.275,.262));else joint(sh,ha,.275,.262,s*(idle==='hip'?1.1:idle==='cross'?.62:cower?.8:.40),idle==='cross'?-.75:-.55,idle==='hip'?-.35:idle==='cross'?.55:-.9,el);
   toWorld(M,sh,wA);toWorld(M,el,wB);toWorld(M,ha,wC);dir.subVectors(wC,wB).normalize();side.set(1,0,0).transformDirection(M);const d1=Math.abs(side.dot(dir));if(d1>.8)side.set(0,0,-s).transformDirection(M);
   P.limb('arm'+tag,wA,wB,wC,side,l.cut,l.top[0]==='tank'?.2:Math.min(1.12,l.loose),k*(f?.86:1)*mix(1,1.10,belly/2),2,l.top[0]==='jacket'||l.top[0]==='blazer'?l.top[1]:l.top[1],l.skin,l.skin);
   if(!far){const fist=set2?0:clamp((jog-.25)/.4,0,1);// The hand continues the forearm; the thumb faces forward.
    Y.copy(dir).negate();Z.set(0,use||riding||drive?1:fist,use||riding||drive?.25:1-fist*.75).transformDirection(M);X.crossVectors(Y,Z).normalize();Z.crossVectors(X,Y).normalize();if(s===1){X.negate()}const q=k*(f?.9:1.03);L.makeBasis(X.clone().multiplyScalar(q),Y.clone().multiplyScalar(q),Z.clone().multiplyScalar(q));L.setPosition(wC.x+dir.x*.012,wC.y+dir.y*.012,wC.z+dir.z*.012);P.add(use||riding||drive||rig&&set2||pose==='chute'||idle==='hip'||idle==='cross'||fist>.5?'hand:grip'+body:'hand:open'+body,L,appearance.gloves||l.skin)}}
- if(held)view.gear(M,combat,held);if(appearance.carry)view.carried(b,appearance.carry,l.wear.some(w=>w[0]==='pack'))}
+ if(appearance.arm)view.outside?.(M,GUNARM,appearance.arm);if(held)view.gear(M,combat,held);if(appearance.carry)view.carried(b,appearance.carry,l.wear.some(w=>w[0]==='pack'))}

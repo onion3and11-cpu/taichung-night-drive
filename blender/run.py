@@ -10,13 +10,13 @@ def light(kind, loc, energy, size=1, rot=None, color=(1, 1, 1)):
 def shot(name, eye, look, lens=50, w=1500, h=800, samples=48):
     sc = bpy.context.scene; c = bpy.data.cameras.new('c'); c.lens = lens; o = bpy.data.objects.new('c', c); sc.collection.objects.link(o); o.location = G(eye); o.rotation_euler = (G(look) - G(eye)).to_track_quat('-Z', 'Y').to_euler()
     sc.camera = o; sc.render.resolution_x = w; sc.render.resolution_y = h; sc.render.resolution_percentage = 100; sc.cycles.samples = samples; sc.cycles.use_denoising = True; sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90; sc.render.filepath = os.path.join(W, name); bpy.ops.render.render(write_still=True)
-NEW = {'rail': 'build_rail', 'fleet': 'build_fleet', 'craft': 'build_craft', 'north': 'build_north', 'middle': 'build_middle', 'south': 'build_south', 'east': 'build_east', 'temples': 'build_temples', 'trees2': 'build_trees2', 'extra': 'build_extra', 'extra2': 'build_extra2', 'extra3': 'build_extra3'}
+NEW = {'rail': 'build_rail', 'fleet': 'build_fleet', 'craft': 'build_craft', 'ports': 'build_ports', 'north': 'build_north', 'middle': 'build_middle', 'south': 'build_south', 'east': 'build_east', 'temples': 'build_temples', 'trees2': 'build_trees2', 'extra': 'build_extra', 'extra2': 'build_extra2', 'extra3': 'build_extra3'}
 SETS = ('windows', 'car', 'shops', 'trees', 'street', 'bikes', 'cars', 'station', 'landmarks', 'heads', 'hair', 'clothes', 'limbs', 'gear')
 words = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 with contextlib.redirect_stdout(log), contextlib.redirect_stderr(log):
     try:
         TW = [w for w in words if w in NEW]
-        for f in ('models.py', 'models2.py', 'models3.py', 'models4.py', *(() if TW else ('people.py',)), 'tw_rail.py', 'tw_fleet.py', 'tw_marks.py', 'tw_extra.py'):
+        for f in ('models.py', 'models2.py', 'models3.py', 'models4.py', *(() if TW else ('people.py',)), 'tw_rail.py', 'tw_fleet.py', 'tw_marks.py', 'tw_extra.py', 'tw_ports.py'):
             p = os.path.join(W, f)
             if os.path.exists(p): exec(compile(open(p, encoding='utf8').read(), f, 'exec'))
         sc = reset(); ONLY = [w for w in words if w in SETS] or ([] if TW else list(SETS)); QUICK = 'quick' in words

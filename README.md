@@ -2,7 +2,16 @@
 
 Original browser-based open-world game that starts in Taichung and covers a reduced Taiwan, single-player with optional shared play. Buildless ES modules with vendored Three.js 0.170.0. The site is served from `dist/`.
 
-## Version 9.2 — Open doors (current)
+## Version 9.3 — Everything drives (current)
+
+- `dist/street/Kerb.mjs`: reach is measured to the hull, not the middle. Parked scooters and cars that were scenery become real vehicles when F is pressed next to them.
+- `dist/street/Mounted.mjs`: every gun and thrown item works from every vehicle, bats from the open ones. A closed vehicle takes all damage until it is finished; on an open one a hit counts against the person only when it meets the body.
+- `dist/street/Depots.mjs`, `dist/data/depots.mjs` (a generated list of checked places): 68 aircraft and boats and 223 ready vehicles at airfields, harbours and stations.
+- `dist/data/docks.mjs`, `dist/world/Harbours.mjs`: ten quays with jetties. Aprons at five airfields, a runway at Kaohsiung.
+- New models: jet, trawler, yacht, forklift, baggage tug, container lorry, boarding stairs (`blender/tw_ports.py`).
+- `node tests/ride-all.mjs`, `node tests/on-board.mjs`.
+
+## Version 9.2 — Open doors
 
 - `dist/street/Boarding.mjs`: getting in and out as keyed moves of feet, pelvis and hands, measured from the vehicle: round the bumper, handle, door, seat, door shut. `DOORS` holds one line per vehicle; bikes, lorries, open vehicles, the helicopter and the small plane each have their own way up. Getting out is the same move reversed.
 - `dist/street/Stores.mjs`, `StoreView.mjs`, `dist/data/stores.mjs`, `bays.mjs`, `dist/ui/StoreUI.mjs`: every shopfront opens onto a room inside its own building. 16 trades with their own plan, goods, clerk and guests. The city is not drawn while indoors.

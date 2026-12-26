@@ -11,6 +11,9 @@ import {buildStationRoads} from './StationRoads.mjs';
 import {Strips,stations} from './WestRoads.mjs';
 import {Builder,disposeGroup} from './Geometry.mjs';
 import {solidify} from './Solid.mjs';
+import {dockAt} from '../data/docks.mjs';
+import {FLEET,LOTS} from '../data/depots.mjs';
+import {Harbours} from './Harbours.mjs';
 import {Terrain,WAVE} from './Terrain.mjs';
 import {paintDeck,yAt} from './Decks.mjs';
 import {blockSurface} from './Backstreets.mjs';
@@ -22,6 +25,9 @@ import {yard} from '../street/keep.mjs';
 const hash=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s)};
 const reach=(b,p)=>Math.hypot(Math.max(b.minX-p.x,0,p.x-b.maxX),Math.max(b.minZ-p.z,0,p.z-b.maxZ));
 const PIECE=260;
+// Nothing grows where aircraft and carts are parked.
+const STAND=new Map();for(const q of[...FLEET,...LOTS.flatMap(l=>l.slots)]){const r=/^(jet|plane|heli)$/.test(q.model)?11:4.5;for(let i=Math.floor((q.x-r)/32);i<=Math.floor((q.x+r)/32);i++)for(let j=Math.floor((q.z-r)/32);j<=Math.floor((q.z+r)/32);j++){const k=i+':'+j;(STAND.get(k)||STAND.set(k,[]).get(k)).push([q.x,q.z,r*r])}}
+const standing=(x,z)=>STAND.get(Math.floor(x/32)+':'+Math.floor(z/32))?.some(q=>(q[0]-x)**2+(q[1]-z)**2<q[2]);
 // ---- open roads, cut into pieces that are built as the player comes near
 const PIECES=[...ROUTES,...LANES].flatMap(r=>{const S=stations(r,r.lane?7:6);for(const p of S)p.y=r.raised?yAt(r,p.s):0;const n=Math.max(1,Math.round(r.length/PIECE)),out=[];for(let k=0;k<n;k++){const a=Math.floor((S.length-1)*k/n),b=Math.floor((S.length-1)*(k+1)/n),m=S[Math.floor((a+b)/2)];out.push({r,S,a,b,x:m.x,z:m.z,id:r.id+k})}return out});
 const at=(q,o)=>[q.x-q.uz*o,q.z+q.ux*o];
@@ -32,10 +38,10 @@ function paintPiece(assets,q,boxes,made){const {r,S,a,b}=q,group=new T.Group(),r
   const u={x:m.x-S[0].x,z:m.z-S[0].z},l=Math.hypot(u.x,u.z)||1,x=c.x+u.z/l*(w+1),z=c.z-u.x/l*(w+1);if(fits(x,z,0,'foot',boxes)&&!laneAt(x,z,.2)&&!routeAt(x,z,.3)&&!townAt(x,z,0)){lampPost(k,x,z,Math.atan2(c.x-x,c.z-z),lamps);if(first)solid.push({x,z,w:.2,d:.2,h:8,camera:false})}}
  const dry=(x,z)=>townAt(x,z,-2);
  const strip=(out,o0,o1,h0,h1,from=0,to=1e9)=>{for(let i=a+1;i<=b;i++){const p=S[i-1],e=S[i];if(e.s<=from||p.s>=to||p.y>.02||e.y>.02)continue;const A=at(p,o0),D=at(p,o1),C=at(e,o1),B=at(e,o0);out.quad([A[0],h0,A[1]],[D[0],h1,D[1]],[C[0],h1,C[1]],[B[0],h0,B[1]])}};
- if(!r.turn){strip(road,-w,-w/2,.005,.005);strip(road,-w/2,0,.005,.005);strip(road,0,w/2,.005,.005);strip(road,w/2,w,.005,.005);strip(stone,-w-1.6,-w,-.62,-.01);strip(stone,w,w+1.6,-.01,-.62)}
+ if(r.apron)for(let j=0;j<12;j++)strip(stone,-w+j*w/6,-w+(j+1)*w/6-.06,.005,.005);else if(!r.turn){strip(road,-w,-w/2,.005,.005);strip(road,-w/2,0,.005,.005);strip(road,0,w/2,.005,.005);strip(road,w/2,w,.005,.005);strip(stone,-w-1.6,-w,-.62,-.01);strip(stone,w,w+1.6,-.01,-.62)}
  if(!r.lane){for(const s of [-1,1]){if(r.freeway)strip(yellow,s*.55-.06,s*.55+.06,.0125,.0125,14,L-14);else strip(yellow,s*.16-.05,s*.16+.05,.0125,.0125,14,L-14);strip(white,s*(w-.45)-.065,s*(w-.45)+.065,.0125,.0125,10,L-10)}
   if(r.lanes>2)for(let i=a;i<b;i++){if(i%2||S[i].s<16||S[i+1].s>L-16||S[i].y>.02||S[i+1].y>.02)continue;const p=S[i],e=S[i+1],m={x:(p.x+e.x)/2,z:(p.z+e.z)/2,ux:p.ux,uz:p.uz};for(const s of [-1,1]){const A=at(p,s*w*.5-.06),D=at(p,s*w*.5+.06),B=at(m,s*w*.5-.06),C=at(m,s*w*.5+.06);white.quad([A[0],.0125,A[1]],[D[0],.0125,D[1]],[C[0],.0125,C[1]],[B[0],.0125,B[1]])}}}
- if(r.runway){strip(white,-.5,.5,.0125,.0125,30,L-30);for(const o of[-12,-8,-4,4,8,12])strip(white,o-.8,o+.8,.0125,.0125,4,24),strip(white,o-.8,o+.8,.0125,.0125,L-24,L-4);for(let i=a;i<b;i+=4)for(const s of[-1,1]){const[x,z]=at(S[i],s*(w+.6));k.box(x,.16,z,.3,.3,.3,'#ffe9b8','glow')}}
+ if(r.runway&&!r.apron){strip(white,-.5,.5,.0125,.0125,30,L-30);for(const o of[-12,-8,-4,4,8,12])strip(white,o-.8,o+.8,.0125,.0125,4,24),strip(white,o-.8,o+.8,.0125,.0125,L-24,L-4);for(let i=a;i<b;i+=4)for(const s of[-1,1]){const[x,z]=at(S[i],s*(w+.6));k.box(x,.16,z,.3,.3,.3,'#ffe9b8','glow')}}
  const tun=r.tunnel,inTun=s=>tun&&s>tun[0]&&s<tun[1],every=r.freeway?42:r.width>=16?46:r.lane?60:66;let lampAt=Math.ceil(S[a].s/every)*every;
  for(let i=a;i<b;i++){const p=S[i],e=S[i+1],yaw=Math.atan2(p.ux,p.uz),prev=S[Math.max(0,i-1)],turn=e.ux*prev.uz-e.uz*prev.ux,hard=Math.abs(turn)>.10,len=Math.hypot(e.x-p.x,e.z-p.z)+.3,mid={x:(p.x+e.x)/2,z:(p.z+e.z)/2,ux:p.ux,uz:p.uz},edge=p.s<26||p.s>L-26,up=p.y>.25;k.baseY=(p.y+e.y)/2;const joint=up&&JOINTS.some(j=>Math.hypot(j.x-p.x,j.z-p.z)<34);
   if(inTun(p.s)){for(const s of [-1,1]){const[x,z]=at(mid,s*(w+1.1));k.box(x,3.2,z,.6,6.8,len,'#b9b6a8','stone',yaw);k.box(x-s*.34*Math.cos(yaw),1.1,z+s*.34*Math.sin(yaw),.06,2.0,len,'#d9d4c2','tile',yaw);if(i%3===0){const[X,Z]=at(mid,s*w*.52);k.box(X,6.32,Z,.5,.12,3.4,'#ffe2a8','glow',yaw);lamps.push({x:X,y:6,z:Z,color:'#ffd79a'})}if(first)solid.push({x,z,w:1.4+Math.abs(p.ux)*len*.8,d:1.4+Math.abs(p.uz)*len*.8,h:6.8,camera:true,layer:'rail'})}k.box(mid.x,6.7,mid.z,r.width+3.2,.5,len,'#8f8c80','stone',yaw);if(first)solid.push({x:mid.x,z:mid.z,w:8,d:8,y:6.4,h:.6,solid:false,camera:true,sight:false,layer:'ceiling'})}
@@ -51,7 +57,7 @@ function paintPiece(assets,q,boxes,made){const {r,S,a,b}=q,group=new T.Group(),r
   // Traffic keeps right: a driver leaving town reads the board for the road ahead.
   const out=town==='from'?yaw+Math.PI:yaw,k1=big?w*.5:w+1.5,side=town==='from'?1:-1;face(out,side*k1,far);face(out+Math.PI,-side*k1,here);if(big)face(out,-side*k1*.02+side*k1*0,r.name);k.baseY=0}
  for(const g of BRIDGES)if(g.r===r&&Math.hypot(g.x-q.x,g.z-q.z)<PIECE*.55&&nearest(PIECES_BY.get(r),g)===q&&islandReady()&&yAt(r,r.s[g.i]||0)<.3){const m=g.big?'redbridge':r.width>20?null:'trussbridge';if(m)stand(k,m,g.x,0,g.z,g.yaw)}
- if(r.raised)paintDeck(assets,q,group,k);road.finish(group,assets.roadMaterial);stone.finish(group,assets.material(r.lane?'#8b8468':'#86847a','plaster'));yellow.finish(group,assets.material('#d6b367'));white.finish(group,assets.material('#e8dfc8'));k.lamps.push(...lamps);if(first&&solid.length)boxes.insert(solid);if(first&&!r.raised)solidify(k,boxes);const built=k.finish();group.add(built);group.userData.lamps=built.userData.lamps;return group}
+ if(r.raised)paintDeck(assets,q,group,k);road.finish(group,assets.roadMaterial);stone.finish(group,assets.material(r.apron?'#a8a69a':r.lane?'#8b8468':'#86847a','plaster'));yellow.finish(group,assets.material('#d6b367'));white.finish(group,assets.material('#e8dfc8'));k.lamps.push(...lamps);if(first&&solid.length)boxes.insert(solid);if(first&&!r.raised)solidify(k,boxes);const built=k.finish();group.add(built);group.userData.lamps=built.userData.lamps;return group}
 const PIECES_BY=new Map();for(const q of PIECES)(PIECES_BY.get(q.r)||PIECES_BY.set(q.r,[]).get(q.r)).push(q);
 const nearest=(list,g)=>list.reduce((a,b)=>Math.hypot(a.x-g.x,a.z-g.z)<=Math.hypot(b.x-g.x,b.z-g.z)?a:b);
 const townNear=p=>{let d=1e9,n='臺中市';for(const t of TOWNS){const e=reach(t.bounds,p);if(e<d){d=e;n=t.name}}if(reach({minX:-5300,maxX:98,minZ:-1150,maxZ:900},p)<Math.min(d,60))return'臺中市';return n};
@@ -61,7 +67,7 @@ function lampPost(b,x,z,yaw,lamps,base=0){if(b.assets.art){b.part('bl:street_lam
 export {CHUNK};
 export class Island{
  constructor(assets,layout,boxes){this.assets=assets;this.layout=layout;this.boxes=boxes;this.group=new T.Group();this.group.name='Island';this.terrain=new Terrain(assets,this.group);this.pieces=new Map();this.made=new Set();this.wild=new Set();this.towns=new Map();this.work=null;this.listeners=[];this.timer=0;this.view=420;
-  this.woods=new Woods(this.group);this.far=new FarTowns(this.assets,this.group,layout,this.towns);this.gates=new Map();
+  this.woods=new Woods(this.group);this.harbours=new Harbours(assets,this.group);this.far=new FarTowns(this.assets,this.group,layout,this.towns);this.gates=new Map();
   boxes.insert(SIGHTS.filter(s=>s.pad).flatMap(sightBoxes));boxes.insert(TRANSIT_STATIONS.filter(s=>!townAt(s.gate.x,s.gate.z,10)).flatMap(s=>solids('st_gate',s.gate.x,s.gate.z,s.gate.yaw)));
   whenIsland(()=>{for(const g of this.gates.values())if(g)disposeGroup(g);this.gates.clear();for(const[id,g]of this.pieces)if(BRIDGES.some(b=>id.startsWith(b.r.id))){disposeGroup(g);this.pieces.delete(id)}this.onModels?.()})}
  onTown(f){this.listeners.push(f)}
@@ -80,18 +86,18 @@ export class Island{
  plant(X,Z){if(X>-5400&&X<100&&Z>-1200&&Z<900&&!(X>-5400&&X<-4700&&Z<-1150)){const city=X>-1790&&X<98&&Z>-560&&Z<310;if(city||X<-1700&&X>-4760&&Z>-1200&&Z<900)return}const solid=[],step=14.2;
   for(let i=0;i<4.5;i++)for(let j=0;j<4.5;j++){const a=hash(X+i*17.3,Z+j*9.1),b=hash(Z+j*5.7,X+i*3.3),c=hash(X+i*1.7+4,Z+j*2.9),e=hash(Z+i*6.1,X+j*8.3),x=X+(i+a)*step,z=Z+(j+b)*step;if(x>=X+64||z>=Z+64)continue;const k=coverAt(x,z),h=rise(x,z);if(!k||k===7||k===10||h<.3||townAt(x,z,2))continue;const slope=slopeAt(x,z);if(slope>1.15||wetness(x,z)>.12)continue;
    const hedge=k===1&&(Math.abs(((x%84)+84)%84)<7||Math.abs(((z%58)+58)%58)<6),grove=Math.sin(x*.011+2)*Math.sin(z*.013),want=k===2?.78:k===3?.80:k===9?.62:k===1?(hedge?.36:grove>.62?.4:.02):k===4?.05:k===6?.16:k===8?.05:k===12?.04:.1;
-   const near=routeAt(x,z,5.5)||laneAt(x,z,4)||pathAt(x,z,5),blocked=near||yard({x,z},8.5)||underRail(x,z,2)||GATE_LOTS.some(g=>Math.abs(g.x-x)<g.w/2+4&&Math.abs(g.z-z)<g.d/2+4)||SIGHTS.some(s=>s.pad&&Math.hypot(s.modelX-x,s.modelZ-z)<Math.max(s.w,s.d)/2+5||Math.hypot(s.x-x,s.z-z)<8);if(blocked)continue;
+   const near=routeAt(x,z,5.5)||laneAt(x,z,4)||pathAt(x,z,5),blocked=near||dockAt(x,z,3)||standing(x,z)||yard({x,z},8.5)||underRail(x,z,2)||GATE_LOTS.some(g=>Math.abs(g.x-x)<g.w/2+4&&Math.abs(g.z-z)<g.d/2+4)||SIGHTS.some(s=>s.pad&&Math.hypot(s.modelX-x,s.modelZ-z)<Math.max(s.w,s.d)/2+5||Math.hypot(s.x-x,s.z-z)<8);if(blocked)continue;
    if(c<want){const kind=k===3?'pine':k===9?'tree_palm':k===6?'tree_palm':k===2?(e<.55?'tree_banyan':'tree_tier'):h<20&&Z>7000&&e<.4?'tree_palm':e<.7?'tree_banyan':'tree_tier',t={x,z,kind:'tree',s:(k===3?1.0:.85)+e*.6,k:kind};this.add('wild',t);solid.push({x,z,w:.5,d:.5,h:4.5,camera:false,layer:'prop'})}
    else if(e<(k===11||k===5?.5:k===4?.42:k===2||k===3?.4:.12)){const q={x,z,kind:k===11||k===5||k===12||c>.94?'rock':'bush',s:.6+a*1.1};this.add('wild',q);solid.push(...wildBox(q))}}
   if(solid.length)this.boxes.insert(solid)}
  entrances(p){for(const s of TRANSIT_STATIONS){const d=Math.hypot(s.gate.x-p.x,s.gate.z-p.z),g=this.gates.get(s.id);if(d<260&&!g&&islandReady()){const b=new Builder(this.assets);stand(b,'st_gate',s.gate.x,0,s.gate.z,s.gate.yaw,1,s.color);b.label(s.name,s.gate.x+Math.sin(s.gate.yaw)*4.15,2.95,s.gate.z+Math.cos(s.gate.yaw)*4.15,3.6,s.gate.yaw,.62);b.label(s.code,s.gate.x+Math.sin(s.gate.yaw)*4.2+Math.cos(s.gate.yaw)*2.9,1.7,s.gate.z+Math.cos(s.gate.yaw)*4.2-Math.sin(s.gate.yaw)*2.9,1.5,s.gate.yaw,.8);b.lamps.push({x:s.entry.x,y:4.5,z:s.entry.z,color:'#fff0d6'});const m=b.finish();this.group.add(m);this.gates.set(s.id,m)}else if(g&&d>330){disposeGroup(g);this.gates.delete(s.id)}}}
  update(p,dt,time,view,force=false){WAVE.value=time%3600;this.view=view;const far=p.high>0||lift(p.x,p.z)>25;this.terrain.update(p,far?9000:5000);this.raise(p,force);for(const i of this.towns.values())if(i.roads3d?.group.visible)i.roads3d.update(time,p,view);
-  this.timer-=dt;if(this.timer>0&&!force)return;this.timer=.22;this.roads(p,force?60:2);this.grow(p,force?90:5);this.streets(p);this.entrances(p);this.woods.update(p,view);this.far.update(p,Math.min(view-30,this.cover??1e9))}
+  this.timer-=dt;if(this.timer>0&&!force)return;this.timer=.22;this.roads(p,force?60:2);this.grow(p,force?90:5);this.streets(p);this.entrances(p);this.harbours.update(p,view);this.woods.update(p,view);this.far.update(p,Math.min(view-30,this.cover??1e9))}
  // A sea of cloud lies against the high mountains; it is seen from above only.
  clouds(camera,color,clock){const y=camera.position.y,on=y>196;if(!this.cloud){if(!on)return;const m=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{color:{value:new T.Color()},time:{value:0},k:{value:0},eye:{value:new T.Vector3()}},vertexShader:'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',fragmentShader:`uniform vec3 color,eye;uniform float time,k;varying vec3 w;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
     void main(){vec2 p=w.xz*.0021+time*.004;float a=n(p)*.5+n(p*2.3+4.)*.27+n(p*5.1-time*.01)*.15+n(p*11.)*.08,D=distance(w.xz,eye.xz);float al=smoothstep(.30,.62,a)*smoothstep(150.,900.,D)*(1.-smoothstep(5200.,8200.,D));gl_FragColor=vec4(color*mix(.86,1.32,smoothstep(.35,.8,a)),al*.93*k);\n#include <colorspace_fragment>\n}`});this.cloud=new T.Mesh(new T.PlaneGeometry(17000,17000).rotateX(-Math.PI/2),m);this.cloud.frustumCulled=false;this.cloud.renderOrder=4;this.group.add(this.cloud)}
   this.cloud.visible=on;if(!on)return;const u=this.cloud.material.uniforms;this.cloud.position.set(camera.position.x,158,camera.position.z);u.color.value.copy(color);u.time.value=clock;u.k.value=Math.min(1,(y-196)/40);u.eye.value.copy(camera.position)}
- lamps(){return[...this.pieces.values(),...this.gates.values()].flatMap(g=>g.userData.lamps||[])}
+ lamps(){return[...this.pieces.values(),...this.gates.values(),...this.harbours.groups.values()].flatMap(g=>g.userData.lamps||[])}
  dispose(){for(const g of [...this.pieces.values(),...this.gates.values()])disposeGroup(g);this.group.removeFromParent()}
 }
 // Crowns of the forest beyond the real trees: one small solid each.

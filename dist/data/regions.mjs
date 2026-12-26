@@ -1,4 +1,5 @@
 // One island. Taichung keeps its old coordinates; every other town, road and railway is joined to it by land.
+import {DOCKS,dockAt} from './docks.mjs';
 import {GREATER_CONFIG as DISTRICT_CONFIG,CITY_SIGNS,GREATER_ROADS} from './greater.mjs';
 import {WEST_SIGNS,WEST_ROADS,WEST_PATHS,WEST_LANDMARKS,WEST_BOUNDS,waterAt,dry} from './west.mjs';
 import {TOWNS,ISLES} from './geo.mjs';
@@ -9,7 +10,7 @@ export const ISLAND_BOUNDS={minX:-11400,maxX:11400,minZ:-9500,maxZ:17900};
 export const TOWN_ROADS=TOWNS.flatMap(t=>t.roads);
 export const townAt=(x,z,pad=0)=>{for(const t of TOWNS){const b=t.bounds;if(x>=b.minX-pad&&x<=b.maxX+pad&&z>=b.minZ-pad&&z<=b.maxZ+pad)return t}return null};
 export const inTaichung=(x,z)=>x>-5350&&x<98&&z>-1150&&z<900;
-dry.push((x,z)=>!!(townAt(x,z)||routeAt(x,z,1.5)||laneAt(x,z,1)||SIGHTS.some(s=>s.deck&&Math.abs(z-s.modelZ)<s.deck.w/2&&Math.abs(x-s.modelX-s.deck.x)<s.deck.len/2)));
+dry.push((x,z)=>!!(dockAt(x,z)||townAt(x,z)||routeAt(x,z,1.5)||laneAt(x,z,1)||SIGHTS.some(s=>s.deck&&Math.abs(z-s.modelZ)<s.deck.w/2&&Math.abs(x-s.modelX-s.deck.x)<s.deck.len/2)));
 // ---- where am I
 const COUNTY_ZONES={'t2a':'關渡','t2b':'北海岸','t2c':'東北角海岸','t9c':'蘇花公路','t9e':'花東縱谷','t9f':'花東縱谷','t11a':'東海岸','t9g':'南迴公路','t26a':'屏鵝公路','t26b':'恆春半島','t26c':'恆春半島','t200':'恆春半島','t8a':'太魯閣峽谷','t14a':'合歡山','t18':'阿里山公路','t21b':'新中橫','t20':'南橫公路','n5':'雪山山脈','t9b':'北宜公路','t61a':'西濱','t61b':'西濱','t61c':'西濱','t61d':'西濱','t88':'高屏平原','t65':'新店溪口','ph':'菊島','km':'金門','gi':'綠島'};
 const zones=new Map(),mk=(id,name,en,theme,ambient,pedestrianDensity,trafficDensity)=>{if(!zones.has(id))zones.set(id,{id,name,en,theme,ambient,lighting:'#ffdda9',pedestrianDensity,trafficDensity,wild:!id.startsWith('town-')});return zones.get(id)};
@@ -42,7 +43,7 @@ export const underRail=(x,z,pad=0)=>(strips.get(Math.floor(x/96)+':'+Math.floor(
 export const railIn=b=>RAIL_STRIPS.filter(s=>s.x+s.w/2>b.minX&&s.x-s.w/2<b.maxX&&s.z+s.d/2>b.minZ&&s.z-s.d/2<b.maxZ);
 // ---- signs. Taichung keeps its own sheet; the island's names share a second one.
 export const REGION_SIGNS=[...CITY_SIGNS,...WEST_SIGNS,...new Set([...WEST_ROADS,...WEST_PATHS,...WEST_LANDMARKS].map(r=>r.name)),'往臺中市區','往臺中港','往機場','← 高美濕地','貨櫃','出口 →','炭火香腸','臺灣大道二段','公益路','雙十路','育才街','三民路三段','五權路','精武路','健行路','英才路','美村路','惠來路','河南路','西屯路','福星路','文華路','臺灣大道','臺中公園','秋紅谷','七期','站前路','民生街','轉乘臺鐵 →','高架月台','地面月台','車站服務入口','城市交通 · 請握穩扶手','豐原','彰化','站前補給行','金香米糕','鐵道咖啡'];
-export const ISLAND_SIGNS=[...new Set([...TOWNS.flatMap(t=>[...t.signs,t.name,t.county]),...TOWN_ROADS.map(r=>r.name),...ROUTES.map(r=>r.name),...TRANSIT_STATIONS.map(s=>s.name),...LINES.map(l=>l.name),...SIGHTS.map(s=>s.name),'路邊補給行','雪山隧道','隧道 開頭燈','高鐵','臺鐵','捷運','入口'])];
+export const ISLAND_SIGNS=[...new Set([...TOWNS.flatMap(t=>[...t.signs,t.name,t.county]),...TOWN_ROADS.map(r=>r.name),...ROUTES.map(r=>r.name),...TRANSIT_STATIONS.map(s=>s.name),...LINES.map(l=>l.name),...SIGHTS.map(s=>s.name),...DOCKS.map(d=>d.name),'路邊補給行','雪山隧道','隧道 開頭燈','高鐵','臺鐵','捷運','入口'])];
 const roads=[...GREATER_ROADS,...TOWN_ROADS],paths=[...WEST_PATHS,...ROUTES];
 export const REGIONS=[{id:'central',name:'臺灣',en:'TAIWAN',bounds:ISLAND_BOUNDS,areas:DISTRICT_CONFIG.areas,cityBounds:DISTRICT_CONFIG.cityBounds,roads,paths,pads:DISTRICT_CONFIG.pads,landmarks:[...DISTRICT_CONFIG.landmarks,...SIGHTS]}];
 export const regionAt=()=>REGIONS[0];

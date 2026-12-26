@@ -38,7 +38,7 @@ const aim=(d=9,up=0)=>{const c=g.getCombat();c.setRay({x:p.x,y:1.5,z:p.z},{x:0,y
  e=shoot('burst',10,-.3);run(g,.4,()=>{aim(10,-.3);return{}});assert.equal(p.ammo,27,'three rounds from one press, left '+p.ammo);assert(e.hp<60);
  e=shoot('lmg',12,-.3);run(g,1,()=>{aim(12,-.3);return{fire:true,aim:true,cameraYaw:0}});assert(p.ammo<=66&&p.ammo>=60,'lmg '+p.ammo);
  e=shoot('rocket',22,-1.45);run(g,1.5);assert(g.drain().some(q=>q.type==='explosion'));assert.equal(e.hp,0,'rocket');assert.equal(p.hp,100,'22 m is far enough');
- e=shoot('flare',14,-.3);run(g,4);assert(e.hp<75);
+ e=shoot('flare',14,-.3);run(g,4,()=>{Object.assign(e,{x:p.x,z:p.z+14});return{}});assert(e.hp<75);
  for(const id of ['baton','pipe','wrench','axe']){put(g,field);const e=target(1.4);g.selectWeapon(id);g.cool=0;aim(2,-.1);g.getCombat().attack();run(g,.3);assert(e.hp<100,id)}
  const lob=(id,s)=>{put(g,field);for(const e of g.entities)if(!e.special){e.active=false;e.x=e.z=-1e3}const e=target(13);g.inventory[id].count=3;g.selectWeapon(id);g.cool=0;aim(13,3);g.getCombat().attack();assert.equal(g.inventory[id].count,2);g.drain();const seen=[];for(let t=0;t<s;t+=dt){Object.assign(e,{x:p.x,z:p.z+13});g.step(dt,{});seen.push(...g.drain().map(q=>q.type))}return{e,seen}};
  let r=lob('grenade',4);assert(r.seen.includes('explosion'));assert(r.e.hp<70,'grenade '+r.e.hp);r=lob('flashbang',1.95);assert(r.seen.includes('bang'));assert(r.e.stun>1);r=lob('molotov',2.6);assert(r.seen.includes('shatter'));assert(g.street.gadgets.fires.some(f=>f.active));run(g,9);assert(!g.street.gadgets.fires.some(f=>f.active));

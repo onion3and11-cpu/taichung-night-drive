@@ -1,3 +1,4 @@
+import {MODELS} from '../street/Models.mjs';
 import {roadPoint} from '../data/roads.mjs';
 import {RAMPS,TRAPS} from '../street/Extras.mjs';
 import {GARAGE} from '../street/story.mjs';
@@ -26,7 +27,7 @@ export class Radar{
   for(const q of g.ammoShop?.shops||[])if(close(q))blip(q,'#e5bf7f','$',false,10);
   for(const q of g.metro?.stations||[])if(close(q.entry))blip(q.entry,q.color||'#78bdcb','站',false,10);
   for(const l of g.localLandmarks?.()||[])if(l.kind==='sight'&&close(l))blip(l,p.visited.includes(l.name)?'#93c6ac':'#f0e6cd','景',false,10);
-  if(st&&central){for(const q of st.business?.places||[])if(close(q))blip(q,q.id in st.business.owned?'#8fd3a6':'#b9d6e8','房',false,9);for(const v of st.craft?.list||[])if(v.active&&!v.occupied&&!v.burnt&&close(v))blip(v,'#f1e6cb',v.model==='boat'?'船':'飛',false,10);const air=st.chopper;if(air?.active){const L=at(air.light);ctx.fillStyle='rgba(214,230,255,.34)';ctx.beginPath();ctx.arc(L[0],L[1],8*k,0,7);ctx.fill();dot(air.v,Math.floor(g.clock*5)%2?'#7db4ff':'#ff6a60',9)}const x=st.extras;for(const r of RAMPS)if(close(r)&&!x.jumps.has(r.id))blip(r,'#b9a4ff','飛',false,9);for(const t of TRAPS)if(close(t))blip(t,'#9fb4bd','速',false,8);for(const q of x.cakes)if(!x.got.has(q.id)&&Math.hypot(q.x-p.x,q.z-p.z)<70)dot(q,'#ffd978',6);
+  if(st&&central){for(const q of st.business?.places||[])if(close(q))blip(q,q.id in st.business.owned?'#8fd3a6':'#b9d6e8','房',false,9);for(const v of st.craft?.list||[])if(v.active&&!v.occupied&&!v.burnt&&close(v))blip(v,'#f1e6cb',MODELS[v.model]?.water?'船':'飛',false,10);const air=st.chopper;if(air?.active){const L=at(air.light);ctx.fillStyle='rgba(214,230,255,.34)';ctx.beginPath();ctx.arc(L[0],L[1],8*k,0,7);ctx.fill();dot(air.v,Math.floor(g.clock*5)%2?'#7db4ff':'#ff6a60',9)}const x=st.extras;for(const r of RAMPS)if(close(r)&&!x.jumps.has(r.id))blip(r,'#b9a4ff','飛',false,9);for(const t of TRAPS)if(close(t))blip(t,'#9fb4bd','速',false,8);for(const q of x.cakes)if(!x.got.has(q.id)&&Math.hypot(q.x-p.x,q.z-p.z)<70)dot(q,'#ffd978',6);
    if(p.vehicle&&Math.hypot(GARAGE.x-p.x,GARAGE.z-p.z)<900&&(alert?.level||g.activeVehicle()?.hp<60)||close(GARAGE))blip(GARAGE,'#8fd3c6','修',!!alert?.level)}
   // Police and what they can see.
   const cone=(q,L,a)=>{const[x,y]=at(q),d=yaw-q.yaw;ctx.save();ctx.translate(x,y);ctx.rotate(d);ctx.fillStyle='rgba(126,180,255,.20)';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,L*k,-Math.PI/2-a,-Math.PI/2+a);ctx.fill();ctx.restore()};

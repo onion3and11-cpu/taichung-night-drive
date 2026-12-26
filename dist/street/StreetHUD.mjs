@@ -1,3 +1,4 @@
+import {MODELS} from './Models.mjs';
 import {STATIONS} from './Radio.mjs';
 import {STORY,CAST,SIDE} from './story.mjs';
 import {modelOf} from './Models.mjs';
@@ -24,8 +25,8 @@ const TIPS=[
  ['ramp',(g,p)=>p.vehicle&&RAMPS.some(r=>distance(r,p)<75),'前面有跳台。速度夠快就飛得過去'],
  ['trap',(g,p)=>p.vehicle&&TRAPS.some(r=>distance(r,p)<60),'前面有測速照相。這座城市會記住你最快的一次'],
  ['heli',(g)=>g.activeVehicle()?.model==='heli',`${K('空白鍵')} 上升　${K('Shift')} 下降　${K('W')} ${K('S')} 前後<br>${K('A')} ${K('D')} 轉向。高處按 ${K('F')} 可以跳傘`,'右邊的按鈕是上升和下降，左邊搖桿往前推就會前進。'],
- ['plane',(g)=>g.activeVehicle()?.model==='plane',`${K('W')} 加油門　${K('空白鍵')} 拉高　${K('Shift')} 壓低<br>跑快一點才飛得起來`,'搖桿往前推是油門，右邊的按鈕拉高和壓低。跑快一點才飛得起來。'],
- ['boat',(g)=>g.activeVehicle()?.model==='boat','外海浪比較大。靠近碼頭再下船，不然要用游的'],
+ ['plane',(g)=>MODELS[g.activeVehicle()?.model]?.air==='wing',`${K('W')} 加油門　${K('空白鍵')} 拉高　${K('Shift')} 壓低<br>跑快一點才飛得起來`,'搖桿往前推是油門，右邊的按鈕拉高和壓低。跑快一點才飛得起來。'],
+ ['boat',(g)=>!!MODELS[g.activeVehicle()?.model]?.water,'外海浪比較大。靠近碼頭再下船，不然要用游的'],
  ['swim',(g,p)=>p.swim,'水裡不能用武器。往岸邊游就會自己爬上去'],
  ['chopper',(g)=>g.street.chopper.active,'直升機的燈照到你，警察就知道你在哪。<br>騎樓底下它看不見'],
  ['west',(g,p)=>p.x<-1900,'翻過大肚山就是海。<br>山上有機場，港口有船，都可以開'],
@@ -78,7 +79,7 @@ export function drawStreet(g,at,game,overview,w,h,far=false){const s=game.street
  if(a.level&&a.search>.12&&a.lastKnown){const[x,y]=at(a.lastKnown);g.fillStyle='rgba(120,170,235,.17)';g.strokeStyle='rgba(150,195,245,.6)';g.lineWidth=1.5;g.beginPath();g.arc(x,y,62*scale,0,Math.PI*2);g.fill();g.stroke()}
  const badge=(o,color,mark)=>{let[x,y]=at(o);const edge=11,out=x<edge||x>w-edge||y<edge||y>h-edge;if(out&&overview)return;x=Math.max(edge,Math.min(w-edge,x));y=Math.max(edge,Math.min(h-edge,y));g.fillStyle='#14201f';g.beginPath();g.arc(x,y,overview?13:9,0,Math.PI*2);g.fill();g.fillStyle=color;g.beginPath();g.arc(x,y,overview?11:7.4,0,Math.PI*2);g.fill();if(mark){g.fillStyle='#14201f';g.font='bold '+(overview?13:9)+'px sans-serif';g.textAlign='center';g.fillText(mark,x,y+(overview?5:3.2))}};
  for(const o of m.offers()){if(far&&o.kind!=='story')continue;const d=Math.hypot(o.x-p.x,o.z-p.z);if(overview||o.kind==='story'||d<95)badge(o,o.color,o.mark)}
- if((overview||a.level)&&!far)badge({x:-44,z:106},'#8fd3c6','修');if(overview&&!far){for(const q of s.business.places)badge(q,q.id in s.business.owned?'#8fd3a6':'#b9d6e8','房');for(const v of s.craft.list)if(v.active&&!v.burnt&&!v.occupied)badge(v,'#f1e6cb',v.model==='boat'?'船':'飛')}
+ if((overview||a.level)&&!far)badge({x:-44,z:106},'#8fd3c6','修');if(overview&&!far){for(const q of s.business.places)badge(q,q.id in s.business.owned?'#8fd3a6':'#b9d6e8','房');for(const v of s.craft.list)if(v.active&&!v.burnt&&!v.occupied)badge(v,'#f1e6cb',MODELS[v.model]?.water?'船':'飛')}
  for(const v of game.vehicles){if(v.active===false)continue;const police=v.crew>0,foe=v.driver;if(!police&&!foe)continue;const[x,y]=at(v);if(x<0||x>w||y<0||y>h)continue;g.fillStyle=foe?'#ff7358':Math.floor(game.clock*5)%2?'#7db4ff':'#ff6a60';g.fillRect(x-4,y-4,8,8)}
  for(const e of game.entities){if(!e.active||e.hp<=0||!(e.responder||e.mission&&!e.leave))continue;const[x,y]=at(e);if(x<0||x>w||y<0||y>h)continue;g.fillStyle=e.responder?'#8ec6e4':'#ff7358';g.beginPath();g.arc(x,y,3,0,Math.PI*2);g.fill()}
  const way=s.waypoint;if(way)badge(way,'#f1e6cb','★');const t=m.marker();if(t)badge(t,t.hot?'#ff7358':'#ffc35e','')}

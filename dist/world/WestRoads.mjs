@@ -4,6 +4,9 @@ import {Builder} from './Geometry.mjs';
 import {groundHeight} from './StreetDesign.mjs';
 import {TURBINES} from './WestLayout.mjs';
 
+// Structures over water stay level, so they do not follow the land beneath them.
+const still=new Map();
+export function level(group){group.traverse(o=>{if(!o.isMesh)return;let m=still.get(o.material);if(!m){m=o.material.clone();m.onBeforeCompile=o.material.onBeforeCompile;const key=o.material.customProgramCacheKey();m.customProgramCacheKey=()=>key+'-flat';m.defines={...m.defines,NO_LIFT:''};still.set(o.material,m)}o.material=m;o.castShadow=false});return group}
 const TILE=320;
 // Triangles sorted into square tiles, so that only what is near is drawn.
 export class Strips{constructor(){this.tiles=new Map()}at(x,z){const k=Math.floor(x/TILE)+':'+Math.floor(z/TILE);let t=this.tiles.get(k);if(!t)this.tiles.set(k,t={p:[],n:[]});return t}
@@ -35,7 +38,7 @@ export function buildWestRoads(assets){const group=new T.Group();group.name='Wes
   const h=PADS[1];for(let a=0;a<32;a++){const t=a/32*6.283,x=-3052+Math.cos(t)*8,z=-716+Math.sin(t)*8,X=-3052+Math.cos(t+.2)*8,Z=-716+Math.sin(t+.2)*8,k=1.06;yellow.quad([x,.01,z],[-3052+(x+3052)*k,.01,-716+(z+716)*k],[-3052+(X+3052)*k,.01,-716+(Z+716)*k],[X,.01,Z])}for(const[x,z,w,d]of[[-3054,-716,.8,6],[-3050,-716,.8,6],[-3052,-716,3.4,.8]])white.quad([x-w/2,.012,z-d/2],[x-w/2,.012,z+d/2],[x+w/2,.012,z+d/2],[x+w/2,.012,z-d/2])}
  // Piers: planks over the water, level all the way, so they do not follow the land.
  const pier=new Builder(assets);for(const p of PADS)if(p.kind==='pier')for(let x=p.x-p.w/2;x<p.x+p.w/2;x+=2){const h=PIER-1.6;pier.box(x+1,h-.09,p.z,1.94,.18,p.d,Math.round(x)%4?'#8a7257':'#7d674e','plaster');for(const s of [-1,1]){if(Math.round(x)%6===0)pier.box(x+1,h-1.2,p.z+s*(p.d/2-.2),.24,3.4,.24,'#5f4d3b','plaster');if(p.id==='boardwalk'){pier.box(x+1,h+.95,p.z+s*(p.d/2-.12),2,.08,.09,'#d8cfb8');if(Math.round(x)%4===0){pier.box(x+1,h+.5,p.z+s*(p.d/2-.12),.09,.95,.09,'#d8cfb8');if(Math.round(x)%12===0)pier.box(x+1,h+1.05,p.z+s*(p.d/2-.12),.18,.14,.18,'#ffd79a','glow')}}else if(Math.round(x)%12===0){pier.cylinder(x+1,h+.32,p.z+s*(p.d/2-.35),.3,.62,.3,'#4c5653','metal');pier.box(x+1,h+.66,p.z+s*(p.d/2-.35),.36,.08,.36,'#ffd79a','glow')}}}
- const flat=pier.finish(),still=new Map();flat.traverse(o=>{if(!o.isMesh)return;let m=still.get(o.material);if(!m){m=o.material.clone();m.onBeforeCompile=o.material.onBeforeCompile;const key=o.material.customProgramCacheKey();m.customProgramCacheKey=()=>key+'-flat';m.defines={...m.defines,NO_LIFT:''};still.set(o.material,m)}o.material=m;o.castShadow=false});group.add(flat);
+ const flat=level(pier.finish());group.add(flat);
  road.finish(group,assets.roadMaterial);stone.finish(group,assets.material('#a7a499','stone'));yellow.finish(group,assets.material('#d6b367'));white.finish(group,assets.material('#e8dfc8'));
  const solid=b.finish();group.add(solid);const blades=turbines(assets,group);
  const tiles=[];group.traverse(o=>{if(o.userData.tile)tiles.push(o)});

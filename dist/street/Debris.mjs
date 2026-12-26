@@ -9,7 +9,7 @@ export class Debris{
    if(!b.prop){p.speed*=.985;if(g.clock-(this.rustle??-9)>.35){this.rustle=g.clock;g.emit('rustle','');g.getCombat().effect('dust',{x:b.x,y:.3,z:b.z},{x:0,y:1,z:0},.5)}continue}
    if(speed>=b.light&&n++<6)this.knock(b,Math.sin(p.yaw)*Math.sign(p.speed||1)*speed,Math.cos(p.yaw)*Math.sign(p.speed||1)*speed,v)}}
  // An explosion clears the pavement round it.
- blast(at,r){const B=this.game.boxes;if(!B.query)return;let n=0;for(const b of [...B.query(at.x,at.z,r)]){if(!b.light||!b.prop||b.solid===false)continue;const d=Math.hypot(b.x-at.x,b.z-at.z);if(d>r||n++>9)continue;const k=(13-d*1.4)/(d||1);this.knock(b,(b.x-at.x)*k,(b.z-at.z)*k)}}
+ blast(at,r){const B=this.game.boxes;if(!B.query)return;let n=0;for(const b of [...B.query(at.x,at.z,r)]){if(!b.light||b.light>50||!b.prop||b.solid===false)continue;const d=Math.hypot(b.x-at.x,b.z-at.z);if(d>r||n++>9)continue;const k=(13-d*1.4)/(d||1);this.knock(b,(b.x-at.x)*k,(b.z-at.z)*k)}}
  knock(b,vx,vz,v=null){const g=this.game,p=b.prop,kind=p.kind,s=Math.hypot(vx,vz)||1,R=g.random;b.solid=false;b.sight=false;p.gone=g.clock;this.gone.push(b);
   const side=v?((b.x-g.player.x)*vz-(b.z-g.player.z)*vx)/s:0,k=TALL.has(kind)?.12:.72+R()*.3,x=vx*k+vz/s*side*2.2,z=vz*k-vx/s*side*2.2,q={id:'d'+this.gone.length+':'+g.clock,prop:p,kind,x:p.x,y:0,z:p.z,yaw:p.yaw||0,vx:x,vz:z,vy:TALL.has(kind)?0:clamp(s*.22,1,4.2),axis:Math.atan2(vx,vz),tilt:.02,spin:TALL.has(kind)?.6+s*.05:(2+s*.32)*(R()<.5?1:.8),r:RADIUS[kind]||.2,rest:0,born:g.clock,tall:TALL.has(kind)};
   this.list.push(q);if(this.list.length>16)this.list.shift();
