@@ -10,9 +10,9 @@ export const OPEN=new Set(['jeep','tractor','atv','jetski','boat','balloon','for
 export const isOpen=v=>!!v&&(v.type==='bike'||OPEN.has(v.model));
 // Inside a closed body the vehicle takes what comes, until it is finished.
 export const shielded=v=>!!v&&!isOpen(v)&&v.hp>0;
-const WIDE={bus:1.25,garbage:1.11,firetruck:1.17,dumper:1.15,hauler:1.2,ambulance:.98,van:.95,heli:.95,plane:.62,jet:.88,trawler:1.3};
+const WIDE={bus:1.25,garbage:1.11,firetruck:1.17,dumper:1.15,hauler:1.2,ambulance:.98,van:.95,heli:.95,plane:.62,jet:.88,liner:1.9,trawler:1.3};
 // Closed vehicles with glass you can see through: here the arm shows. Behind dark panes only the shot is seen.
-const CLEAR=new Set(['sedan','taxi','coupe','van','heli','plane','comet','vintage','cruiser','jet']);
+const CLEAR=new Set(['sedan','taxi','coupe','van','heli','plane','comet','vintage','cruiser','jet','liner']);
 const unit=d=>{const l=Math.hypot(d.x,d.y,d.z)||1;return{x:d.x/l,y:d.y/l,z:d.z/l}};
 const SCATTER={shotgun:6,autoShotgun:6,doubleBarrel:9},FLYING=new Set(['rocket','flare']);
 export class Mounted{

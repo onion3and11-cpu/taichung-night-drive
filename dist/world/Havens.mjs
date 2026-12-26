@@ -1,11 +1,13 @@
 // The two kinds of house people wake up in front of: a clinic with a lit lantern tower, and a police post with a heron over the door.
+import {FLOORS} from './Floors.mjs';
 import {turned} from '../data/colliders.mjs';
 import {FREE,HAVENS} from '../data/havens.mjs';
 import {buildingModules} from './TaiwaneseBuildingKit.mjs';
 const span=v=>{if(v.haven?.free)return{w:v.w,d:v.d};const side=Math.abs(Math.sin(v.facing))>.5;return{w:side?v.d:v.w,d:side?v.w:v.d}};
 // What stops people: the same closed ground floor, open arcade and corner pillars as every house of the row.
 export function freeBoxes(v){const {w,d}=span(v),s=Math.sin(v.facing),c=Math.cos(v.facing),out=[],put=(u,f,W,D,o)=>{const x=v.x+u*c+f*s,z=v.z-u*s+f*c;for(const[X,Z,A,B]of turned(x,z,W,D,v.facing))out.push({x:X,z:Z,w:A,d:B,...o})};
- put(0,-1.2,w,d-2.4,{h:3.6,camera:true,layer:'building'});put(0,0,w,d,{y:3.46,h:v.h-3.46,solid:false,camera:true,sight:false,layer:'ceiling'});for(const e of[-1,1])put(e*(w/2-.35),d/2-.25,.42,.42,{h:3.6,camera:true,layer:'column'});put(0,d/2+2,w+1,4.2,{y:-.02,h:.1,solid:false,camera:false,sight:false,layer:'arcade-floor'});return out}
+ put(0,-1.2,w,d-2.4,{h:3.6,camera:true,layer:'building'});put(0,0,w,d,{y:3.46,h:v.h-3.46,solid:false,camera:true,sight:false,layer:'ceiling'});for(const e of[-1,1])put(e*(w/2-.35),d/2-.25,.42,.42,{h:3.6,camera:true,layer:'column'});return out}
+for(const v of FREE){const s=Math.sin(v.facing),c=Math.cos(v.facing);FLOORS.pave(v.x+s*(v.d/2+.85),v.z+c*(v.d/2+.85),v.w+1,6.6,v.facing,.07)}
 export const FREE_BOXES=FREE.flatMap(freeBoxes);
 export const nearHaven=(x,z,r=9)=>FREE.some(v=>Math.abs(v.x-x)<v.w/2+r&&Math.abs(v.z-z)<v.d/2+r);
 export function buildHaven(b,v,level){const H=v.haven,{w,d}=span(v),h=v.h,s=Math.sin(v.facing),c=Math.cos(v.facing),A=v.haven.free?3.6:buildingModules(v).arcade.height,care=H.kind==='care',art=b.assets.art;

@@ -16,7 +16,7 @@ const SEDAN=[.37,-.20,.44];
 let seats=null;export const useSeats=f=>{seats=f};
 const seatOf=v=>seats?.(v)||(v.type==='bike'?{seat:-.24,mount:{saddle:.94,lean:.26,grip:[.315,1.09,.610],peg:[.17,.40,.50]}}:{seat:SEDAN});
 // Where someone sits, as a point in the vehicle's space: across, hip height, ahead.
-export function seatAt(v){if(v.model==='jetski')return{x:0,y:.70,z:-.46};if(v.model==='balloon')return{x:0,y:1.32,z:0};const s=seatOf(v);return v.type==='bike'?{x:0,y:s.mount?.saddle??.94,z:s.seat??-.24}:{x:s.seat[0],y:s.seat[2],z:s.seat[1]}}
+export function seatAt(v){if(v.model==='liner')return{x:.75,y:3.55,z:8.6};if(v.model==='jetski')return{x:0,y:.70,z:-.46};if(v.model==='balloon')return{x:0,y:1.32,z:0};const s=seatOf(v);return v.type==='bike'?{x:0,y:s.mount?.saddle??.94,z:s.seat??-.24}:{x:s.seat[0],y:s.seat[2],z:s.seat[1]}}
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t),mix=(a,b,t)=>a+(b-a)*t;
 // Keys are [time, x, y, z, lift]; lift raises the middle of the step that ends there.
 function at(keys,t){let a=keys[0],b=a;for(const k of keys){if(k[0]>=t){b=k;break}a=b=k}if(a===b||b[0]===a[0])return[b[1],b[2],b[3]];const q=clamp((t-a[0])/(b[0]-a[0]),0,1),u=ease(q);return[mix(a[1],b[1],u),mix(a[2],b[2],u)+(b[4]||0)*Math.sin(q*Math.PI),mix(a[3],b[3],u)]}

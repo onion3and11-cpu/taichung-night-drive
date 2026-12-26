@@ -13,7 +13,7 @@ export function geometryOf(name,part){const k=name+':'+part;if(cache.has(k))retu
 const KIND={body:'model',roof:'model',wall:'model',paint:'model:paint',glass:'glass',lamp:'glow',rear:'glow'},TINT={glass:'#7fa3ab',lamp:'#ffe9bd',rear:'#ff4a35'};
 export const kindOf=part=>KIND[part]||'model',tintOf=(part,paint)=>part==='paint'?paint||'#ffffff':TINT[part]||'#ffffff';
 // Stands a model in a static builder batch.
-export function stand(b,name,x,y,z,yaw=0,s=1,paint='#ffffff'){for(const part of partsOf(name)){const k='tw:'+name+':'+part;b.assets.geometries[k]||=geometryOf(name,part);b.part(k,x,y,z,s,s,s,tintOf(part,paint),kindOf(part),yaw)}}
+export function stand(b,name,x,y,z,yaw=0,s=1,paint='#ffffff',change=null){for(const part of partsOf(name)){const k='tw:'+(change?change.key:name)+':'+part;b.assets.geometries[k]||=change?change.cut(geometryOf(name,part)):geometryOf(name,part);b.part(k,x,y,z,s,s,s,tintOf(part,paint),kindOf(part),yaw)}}
 // Many copies of one model, one draw per part. set(i,matrix,colour) then flush(count).
 export class Fleet{constructor(assets,group,name,max,opts={}){this.name=name;this.max=max;this.opts=opts;this.assets=assets;this.group=group;this.parts=null;this.n=0}
  make(){if(!set)return false;this.parts=partsOf(this.name).map(part=>{const kind=kindOf(part),m=new T.InstancedMesh(geometryOf(this.name,part),this.assets.material(kind==='glow'?tintOf(part):part==='glass'?TINT.glass:'#ffffff',kind),this.max);m.frustumCulled=false;m.castShadow=kind!=='glow'&&part!=='glass'&&!this.opts.noShadow;m.receiveShadow=true;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);if(part==='paint')m.setColorAt(0,new T.Color('#ffffff'));this.group.add(m);return{m,part}});return true}

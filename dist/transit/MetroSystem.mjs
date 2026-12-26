@@ -15,7 +15,9 @@ export class MetroSystem{
  station(id){return this.byId.get(id)}
  get active(){return!!this.trip}
  nearest(){return this.stations.reduce((a,b)=>distance(this.game.player,a.entry)<distance(this.game.player,b.entry)?a:b)}
- nearby(){if(!this.stations.length)return null;const s=this.nearest();return distance(this.game.player,s.entry)<4.2&&footPathClear(this.game.player,s.entry,this.game.boxes)?s:null}
+ // Upstairs, in front of the lift, counts as much as the street entrance.
+ upstairs(){const p=this.game.player;return p.deck>2?this.stations.find(s=>s.hall&&Math.abs(s.hall.deck-p.deck)<.6&&distance(p,s.hall)<4.6)||null:null}
+ nearby(){if(!this.stations.length)return null;if(this.game.player.deck>2)return this.upstairs();const s=this.nearest();return distance(this.game.player,s.entry)<4.2&&footPathClear(this.game.player,s.entry,this.game.boxes)?s:null}
  duration(from,to){const k=from.id<to.id?from.id+'>'+to.id:to.id+'>'+from.id;let v=times.get(k);if(v===undefined)times.set(k,v=journey(lineById[from.line],from.id,to.id)?.duration||0);return v}
  get plan(){const t=this.trip;return t?t.plan||=journey(lineById[this.station(t.from).line],t.from,t.to):null}
  // Where the player's own train is: distance along the line, speed, and the stop it stands at.
@@ -41,15 +43,15 @@ export class MetroSystem{
   if(near?.id===plan.origin.id&&step?.type==='ride'){if(this.begin(step.to)){if(step.to!==id)this.game.emit('toast','先搭 '+this.lineFor(near).name+' 到 '+this.station(step.to).name+'，出站後轉乘。');return true}return false}
   this.game.emit('toast','導航至 '+this.station(this.navigation).name+'站 · '+this.lineFor(this.station(this.navigation)).name+'入口；走到門口按 E／互動。');this.game.emit('save','');return true}
  begin(id){const g=this.game,p=g.player,from=this.nearby(),to=this.station(id);if(this.active||!from||!to||from===to||!this.sameLine(from,to)||g.dead)return false;
-  if(p.vehicle||p.height>.05){g.emit('toast','先下車並站穩，再進站搭乘。');return false}if(g.specialActors?.alert.level){g.emit('toast','警察在後面，站務員不讓你進站。先甩開他們。');return false}if(g.street?.missions.active){g.emit('toast','工作還沒做完，先完成或取消。');return false}
+  if(p.vehicle||Math.abs((p.height||0)-(p.deck||0))>.05){g.emit('toast','先下車並站穩，再進站搭乘。');return false}if(g.specialActors?.alert.level){g.emit('toast','警察在後面，站務員不讓你進站。先甩開他們。');return false}if(g.street?.missions.active){g.emit('toast','工作還沒做完，先完成或取消。');return false}
   p.speed=0;p.vy=0;g.reload=0;g.attack=null;g.getCombat().clear();this.trip={from:from.id,to:to.id,elapsed:0,seat:null};this.navigation=null;this.follow();g.emit('metro','');g.emit('save','');return true}
  // The player rides along on the flat plane, so streets, towns and forests load ahead of the train.
- follow(){const p=this.game.player,m=this.motion,q=trackAt(this.plan.line,m.s,this.at||={});p.x=q.x;p.z=q.z;p.yaw=q.yaw+(this.plan.dir<0?Math.PI:0);p.px=p.x;p.pz=p.z;p.pyaw=p.yaw;p.speed=0;p.height=0}
+ follow(){const p=this.game.player,m=this.motion,q=trackAt(this.plan.line,m.s,this.at||={});p.x=q.x;p.z=q.z;p.yaw=q.yaw+(this.plan.dir<0?Math.PI:0);p.px=p.x;p.pz=p.z;p.pyaw=p.yaw;p.speed=0;p.height=p.deck=0;p.roof=false}
  step(dt){if(!this.trip)return;const before=this.phase;this.trip.elapsed=Math.min(BOARD+this.plan.duration+LEAVE,this.trip.elapsed+dt);this.follow();const now=this.phase;if(now!==before&&['closing','stopping','arriving'].includes(now))this.game.emit(now==='closing'?'train-chime':'train-brake','');}
  skip(){if(!this.trip||this.phase==='arrived')return false;this.trip.elapsed=BOARD+this.plan.duration+LEAVE;this.follow();this.game.emit('metro-skip','');return true}
  exitPoint(s){const g=this.game,o=s.entry,candidates=[o];for(const r of[1.2,2.4,3.6,5])for(let i=0;i<16;i++){const a=i*Math.PI/8;candidates.push({x:o.x+Math.sin(a)*r,z:o.z+Math.cos(a)*r,yaw:o.yaw})}
   return candidates.find(q=>fits(q.x,q.z,q.yaw,'foot',g.boxes)&&!g.vehicles.some(v=>v.active!==false&&bodiesOverlap(q,'foot',v,v.type,.15))&&!g.entities.some(e=>e.active&&e.hp>0&&distance(q,e)<actorRadius(e)+.6))||o}
- exit(){const to=this.exitStation;if(!to)return false;const g=this.game,safe=this.exitPoint(to);Object.assign(g.player,{...safe,px:safe.x,pz:safe.z,pyaw:safe.yaw,speed:0,vehicle:null,height:0,ph:0,vy:0,inv:3});this.trip=null;this.navigation=null;this.rides++;if(this.destination===to.id)this.destination=null;if(g.ammoShop)g.ammoShop.navigation=null;g.lastSafe=null;
+ exit(){const to=this.exitStation;if(!to)return false;const g=this.game,safe=this.exitPoint(to);Object.assign(g.player,{...safe,px:safe.x,pz:safe.z,pyaw:safe.yaw,speed:0,vehicle:null,height:0,ph:0,deck:0,roof:false,vy:0,inv:3});this.trip=null;this.navigation=null;this.rides++;if(this.destination===to.id)this.destination=null;if(g.ammoShop)g.ammoShop.navigation=null;g.lastSafe=null;
   if(g.pedestrianManager){g.pedestrianManager.timer=0;g.pedestrianManager.initial=true}if(g.trafficManager)g.trafficManager.populationTimer=0;g.population?.(0);g.specialActors?.update(0,true);if(this.destination)this.updateNavigation();g.emit('recover','已抵達 '+to.name+(this.destination?'；下一步 '+this.routeText(this.routeTo(this.destination)):' · '+this.lineFor(to).name));g.emit('metro','');g.emit('save','');g.street?.arrived?.(to);return true}
  cancelForRescue(){this.trip=null;this.navigation=null;this.destination=null}
  serialize(){return{networkVersion:3,destination:this.destination,rides:this.rides,trip:this.trip?{from:this.trip.from,to:this.trip.to}:null}}

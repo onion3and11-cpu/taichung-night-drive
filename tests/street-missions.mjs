@@ -21,7 +21,7 @@ const layout=createRegionalLayout(),boxes=spatialIndex(layout.boxes,32,CONFIG.bo
 // Every town of the island is laid out before the first chapter.
 const add=(type,p)=>{const cx=Math.floor(p.x/64),cz=Math.floor(p.z/64),id=cx+':'+cz;if(!layout.chunks.has(id))layout.chunks.set(id,{id,x:cx*64+32,z:cz*64+32,buildings:[],props:[]});const c=layout.chunks.get(id);(c[type]||(c[type]=[])).push(p)};
 const towns=TOWNS.map(t=>{const run=layTown(t,layout,boxes,add);for(;;){const s=run.next();if(s.done)return s.value}});boxes.insert(railBoxes());boxes.insert(SIGHTS.filter(s=>s.pad).flatMap(sightBoxes));boxes.water=CONFIG.waterAt;
-export const fresh=(raw=null,seed=381)=>{const g=new CityGame(boxes,raw,seeded(seed),config);g.groundAt=(x,z)=>regionalGround(x,z,config.roads,boxes);for(const t of towns)g.openTown(t);return g};
+export const fresh=(raw=null,seed=381,more={})=>{const g=new CityGame(boxes,raw,seeded(seed),{...config,...more});g.groundAt=(x,z)=>regionalGround(x,z,config.roads,boxes);for(const t of towns)g.openTown(t);return g};
 export {layout,towns,boxes};
 const verbose=process.argv.includes('-v');
 function drive(g,goal,dt,{stop=true,fast=22,chase=false}={}){const p=g.player,s=g.bot;s.repath-=dt;const d=distance(p,goal);let t=goal;

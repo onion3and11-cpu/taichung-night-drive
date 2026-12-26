@@ -3,11 +3,13 @@ import {MODELS} from './Models.mjs';
 import {scooterLook} from '../data/props.mjs';
 // Every vehicle in sight can be taken. The rows of scooters along the pavement are scenery until someone wants one:
 // then the scenery gives up its copy and a real one stands in the same place.
-export const HULL={heli:{w:1.1,front:2.6,back:6.5},plane:{w:5.6,front:2.9,back:4.7},jet:{w:6.4,front:6.8,back:7.0},boat:{w:1.2,front:3.5,back:3.3},jetski:{w:.6,front:1.6,back:1.5},balloon:{w:1.3,front:1.3,back:1.3},trawler:{w:2.1,front:7.3,back:6.4},yacht:{w:2.0,front:6.8,back:6.2}};
+// The airliner is built like the small jet, this many times as large; its door is ahead of the wing on the left.
+export const BIG=2.1,DOOR={x:1.8,y:3.1,z:7.0};
+export const HULL={heli:{w:1.1,front:2.6,back:6.5},plane:{w:5.6,front:2.9,back:4.7},jet:{w:6.4,front:6.8,back:7.0},liner:{w:13.4,front:14.2,back:14.7},boat:{w:1.2,front:3.5,back:3.3},jetski:{w:.6,front:1.6,back:1.5},balloon:{w:1.3,front:1.3,back:1.3},trawler:{w:2.1,front:7.3,back:6.4},yacht:{w:2.0,front:6.8,back:6.2}};
 // From a point to the outside of a vehicle; zero when touching it.
 export function gap(p,v){const dx=p.x-v.x,dz=p.z-v.z,c=Math.cos(v.yaw||0),s=Math.sin(v.yaw||0),x=c*dx-s*dz,z=s*dx+c*dz,h=HULL[v.model],w=h?h.w:v.type==='bike'?.35:.93,f=h?h.front:v.type==='bike'?.95:MODELS[v.model]?.long||2.2,b=h?h.back:f;
  // Wings and tails count along their own strip only.
- if(v.model==='plane'||v.model==='jet'){const body=Math.hypot(Math.max(0,Math.abs(x)-.9),Math.max(0,z-f,-b-z)),wing=Math.hypot(Math.max(0,Math.abs(x)-w),Math.max(0,Math.abs(z+(v.model==='jet'?.6:-.3))-1.1));return Math.min(body,wing)}
+ if(v.model==='plane'||v.model==='jet'||v.model==='liner'){const k=v.model==='liner'?BIG:1,body=Math.hypot(Math.max(0,Math.abs(x)-.9*k),Math.max(0,z-f,-b-z)),wing=Math.hypot(Math.max(0,Math.abs(x)-w),Math.max(0,Math.abs(z+(v.model==='plane'?-.3:.6*k))-1.1*k));return Math.min(body,wing)}
  return Math.hypot(Math.max(0,Math.abs(x)-w),Math.max(0,z-f,-b-z))}
 export const REACH={foot:2.35,craft:2.9};
 // Clear to any side of it will do: a lamp post in front of one door does not lock the car.
