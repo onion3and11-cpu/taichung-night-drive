@@ -77,7 +77,7 @@ function drain(){for(const e of game.drain()){
  if(e.type==='shop-menu'){openMenu('shop');continue}if(e.type==='indoors'){fadeTo(1);environment.lampTimer=0;cameraControl.reset(game.player);input.clear?.();if(!e.on)world.update(game.player,0,game.clock,true)}if(e.type==='outfit'){setHero(heroChoice().sex,e.i);persistSettings()}if(e.type==='toast'&&$('menu').open&&!$('shopPanel').hidden)$('shopFeedback').textContent=e.text;
  if(e.type==='garage-menu'){openMenu('garage');continue}if(e.type==='metro-menu'){openMenu('metro');continue}if(e.type==='metro'){input.clear();feedback.stop();hud.route=[];hud.routeTimer=0;environment.lampTimer=0;if(game.metro.active){actions.transitView('window');fadeTo(1)}}if(e.type==='metro-skip'){fadeTo(1);world.update(game.player,0,game.clock,true)}
  if(e.type==='shot')feedback.shot(e.weapon,{mobile:mode==='mobile',aim:combat.aiming,clock:game.clock});
- if(e.type==='story')hud.story(e);else if(e.text)hud.toast(e.text);
+ if(e.type==='story')hud.story(e);else if(e.text&&!e.wake?.name)hud.toast(e.text);
  if(e.type==='save')saveNow();if(e.type==='recover'){if(e.wake)fadeTo(1);cameraControl.reset(game.player);input.clear?.();world.update(game.player,0,game.clock,true)}
  if(e.type==='death'){input.clear();saveNow()}
 }}

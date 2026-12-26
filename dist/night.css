@@ -121,3 +121,5 @@ body[data-controls=desktop] #altitude:not(.hidden){position:absolute;right:calc(
 #noseSight small{position:absolute;left:-40px;width:80px;top:31px;text-align:center;font:700 14px/1.2 var(--sans,sans-serif)}#noseSight.on{color:#ff7a5c}#noseSight.hot em{background:#ff8a4d}#noseSight.locked{color:#ff6a4d}#noseSight.locked em{background:#ff4b38}
 body[data-cannon=on] #reticle{display:none}
 .drive-pad #cannonSwitch{right:94px;bottom:158px;width:78px;height:46px;border-radius:14px!important;font-size:14px!important}.drive-pad #cannonSwitch[aria-pressed=true]{background:#c98a35e8!important;color:#1b1408!important}
+/* Without motion the name of the place simply stands there until it is taken away. */
+@media (prefers-reduced-motion:reduce){#wakeCard.on{animation:none!important;opacity:1}}
