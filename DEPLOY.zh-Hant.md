@@ -16,7 +16,7 @@ node server/server.mjs
   1. 打開 <https://render.com/deploy?repo=https://github.com/onion3and11-cpu/taichung-night-drive>，用 GitHub 帳號登入。
   2. 它會自己讀 `render.yaml`，按「Apply」或「Deploy」，等幾分鐘。
   3. 完成後會給一個 `https://…….onrender.com` 網址，打開就能玩，朋友用同一個網址就會碰面。
-  4. 之後每次推送到 GitHub，它會自己更新。
+  4. 之後推送到 GitHub 不會自動更新，要在 Render 按 Manual Deploy > Deploy latest commit。
 
   免費方案的限制：15 分鐘沒人玩會睡著，下一個人打開要等約一分鐘；重新啟動後排行和雲端進度會消失；每月流量有上限。付費方案加上硬碟就會保留。
   現在 GitHub Pages 的網頁已經接到 <https://taichung-night-drive.onrender.com/>（寫在 `dist/index.html` 的 `night-server`），伺服器只負責連線，省流量。換伺服器時改那一行，並把新伺服器的 `ALLOW_ORIGIN` 填成 Pages 網址。

@@ -1,0 +1,15 @@
+// Step 1 of 2. Writes the coast, roads, railways and sights for raster.py, and prints a check of every sight.
+// node tools/land/export.mjs   then   python3 tools/land/raster.py
+import fs from 'fs';import os from 'os';import path from 'path';const D=new URL('../../dist/data/',import.meta.url).href,TMP=path.join(os.tmpdir(),'night-land');fs.mkdirSync(TMP,{recursive:true});const GEO=path.join(TMP,'geo.json');
+const r=await import(D+'routes.mjs'),g=await import(D+'geo.mjs'),w=await import(D+'west.mjs');
+fs.writeFileSync(GEO,JSON.stringify({coast:g.COAST,isles:g.ISLES,towns:g.TOWNS.map(t=>({id:t.id,b:t.bounds,base:t.base??null,small:!!t.small})),routes:r.ROUTES.map(q=>({id:q.id,w:q.width,p:q.points,len:q.length,tunnel:q.tunnel})),lines:r.LINES.map(l=>({id:l.id,p:l.points,stops:l.stops}))}));
+for(const l of r.LINES)console.log(l.id,'max y',Math.max(...l.points.map(p=>p.y)).toFixed(1),l.stops.filter(s=>!s.under&&Math.abs(s.y-8.4)>.05).map(s=>s.name+' '+s.y.toFixed(1)).join(','));
+// the west hill on the 24 m grid
+const W=960,H=1152,X0=-11520,Z0=-9600,f=new Float32Array(W*H);const L=w.oldLift||w.lift;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=X0+i*24,z=Z0+j*24;if(x>-4700&&x<-2140&&z>-2200&&z<2200)f[j*W+i]=L(x,z)}fs.writeFileSync(path.join(TMP,'west.f32'),Buffer.from(f.buffer));
+const {SIGHTS,LANES}=await import(D+'sights.mjs');const j=JSON.parse(fs.readFileSync(GEO));for(const l of LANES)if(!l.turn)j.routes.push({id:l.id,w:l.width,p:l.points,len:l.length,lane:1});j.sights=SIGHTS.filter(s=>s.pad).map(s=>({id:s.id,x:s.modelX,z:s.modelZ,r:Math.max(s.w,s.d)/2+8}));fs.writeFileSync(GEO,JSON.stringify(j));
+let L2;try{L2=await import(D+'land.mjs')}catch{};const segd=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz)));return Math.hypot(p.x-a.x-dx*t,p.z-a.z-dz*t)};
+for(const s of SIGHTS){const p={x:s.modelX,z:s.modelZ};let best=[1e9],rail=[1e9];for(const q of r.ROUTES)for(let i=1;i<q.points.length;i++){const d=segd(p,q.points[i-1],q.points[i])-q.width/2;if(d<best[0])best=[Math.round(d),q.id]}for(const q of r.LINES)for(let i=1;i<q.points.length;i++){if(q.points[i].y<-2)continue;const d=segd(p,q.points[i-1],q.points[i]);if(d<rail[0])rail=[Math.round(d),q.id]}
+ const t=g.TOWNS.find(t=>p.x>t.bounds.minX&&p.x<t.bounds.maxX&&p.z>t.bounds.minZ&&p.z<t.bounds.maxZ),clash=t&&t.roads.filter(q=>{const o=q.axis==='x'?p.z:p.x,l=q.axis==='x'?p.x:p.z,h=(q.axis==='x'?s.d:s.w)/2;return l>q.start&&l<q.end&&Math.abs(o-q.fixed)<h+q.width/2+q.sidewalk-1}).map(q=>q.name+' '+Math.round(Math.abs((q.axis==='x'?p.z:p.x)-q.fixed)-q.width/2-q.sidewalk-(q.axis==='x'?s.d:s.w)/2));
+ console.log(s.id,Math.round(p.x),Math.round(p.z),t?t.id:'-','road',best.join(' '),'rail',rail.join(' '),L2?'h '+L2.rise(p.x,p.z).toFixed(1)+' ends '+[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>L2.rise(p.x+a*s.w/2,p.z+b*s.d/2).toFixed(0)):'',clash?.length?'CLASH '+clash:'')}
+
+if(process.argv[2]){for(const q of process.argv.slice(2)){const [x,z,dx,dz]=q.split(',').map(Number);console.log(q,Array.from({length:24},(_,i)=>L2.rise(x+dx*i,z+dz*i).toFixed(1)).join(' '))}}

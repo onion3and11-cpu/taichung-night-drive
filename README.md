@@ -6,7 +6,7 @@ Original browser-based open-world game that starts in Taichung and covers a redu
 
 - `dist/street/Kerb.mjs`: reach is measured to the hull, not the middle. Parked scooters and cars that were scenery become real vehicles when F is pressed next to them.
 - `dist/street/Mounted.mjs`: every gun and thrown item works from every vehicle, bats from the open ones. A closed vehicle takes all damage until it is finished; on an open one a hit counts against the person only when it meets the body.
-- `dist/street/Depots.mjs`, `dist/data/depots.mjs` (a generated list of checked places): 68 aircraft and boats and 223 ready vehicles at airfields, harbours and stations.
+- `dist/street/Depots.mjs`, `dist/data/depots.mjs` (made by `tools/gen_depots.mjs`): 68 aircraft and boats and 223 ready vehicles at airfields, harbours and stations.
 - `dist/data/docks.mjs`, `dist/world/Harbours.mjs`: ten quays with jetties. Aprons at five airfields, a runway at Kaohsiung.
 - New models: jet, trawler, yacht, forklift, baggage tug, container lorry, boarding stairs (`blender/tw_ports.py`).
 - `node tests/ride-all.mjs`, `node tests/on-board.mjs`.
