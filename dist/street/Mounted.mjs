@@ -1,6 +1,6 @@
 import {ITEMS} from '../simulation.mjs';
 import {FEEL,LONG} from '../data/armory.mjs';
-import {clamp,angleDelta,distance,visibleLine} from '../core.mjs';
+import {clamp,angleDelta,distance,clearSight} from '../core.mjs';
 import {seatAt} from './Boarding.mjs';
 import {MODELS} from './Models.mjs';
 import {HULL} from './Kerb.mjs';
@@ -12,29 +12,31 @@ export const isOpen=v=>!!v&&(v.type==='bike'||OPEN.has(v.model));
 export const shielded=v=>!!v&&!isOpen(v)&&v.hp>0;
 const WIDE={bus:1.25,garbage:1.11,firetruck:1.17,dumper:1.15,hauler:1.2,ambulance:.98,van:.95,heli:.95,plane:.62,jet:.88,trawler:1.3};
 // Closed vehicles with glass you can see through: here the arm shows. Behind dark panes only the shot is seen.
-const CLEAR=new Set(['sedan','taxi','coupe','van','heli','plane','comet','vintage','cruiser']);
+const CLEAR=new Set(['sedan','taxi','coupe','van','heli','plane','comet','vintage','cruiser','jet']);
 const unit=d=>{const l=Math.hypot(d.x,d.y,d.z)||1;return{x:d.x/l,y:d.y/l,z:d.z/l}};
 const SCATTER={shotgun:6,autoShotgun:6,doubleBarrel:9},FLYING=new Set(['rocket','flare']);
 export class Mounted{
  constructor(game){this.game=game;this.until=-1;this.count=0;this.was=false;this.swingT=9;this.side=1}
  // The rider's shoulder in the world, and in the vehicle's own space.
  shoulder(v){const g=this.game,p=g.player,s=seatAt(v),c=Math.cos(p.yaw),n=Math.sin(p.yaw),y=(g.groundAt?.(p.x,p.z)||0)+(p.height||0);return{local:s,x:p.x+c*s.x+n*s.z,y:y+s.y+.50,z:p.z-n*s.x+c*s.z,ground:y}}
+ // From the air a round has further to go before it is spent: the longer slant down to the street is added to its reach, and the spread is kept as wide on the ground as it would be at the usual distance.
+ reach(id=this.game.player.weapon){const w=ITEMS[id],h=this.game.activeVehicle()?.craft?this.game.player.height||0:0;return h>4&&!SCATTER[id]&&id!=='taser'?Math.min(560,w.range+h*1.9):w.range}
  // Where the crosshair points, past the player's own vehicle.
  aim(v,range){const g=this.game,c=g.getCombat(),p=g.player,ray=c.cameraRay;if(!ray)return{x:p.x+Math.sin(p.yaw)*range,y:(g.groundAt?.(p.x,p.z)||0)+(p.height||0)+1.2,z:p.z+Math.cos(p.yaw)*range};
   // Start level with the vehicle, so nothing between the camera and it is shot by mistake.
   const back=Math.max(0,(p.x-ray.origin.x)*ray.direction.x+(p.z-ray.origin.z)*ray.direction.z),o={x:ray.origin.x+ray.direction.x*back,y:ray.origin.y+ray.direction.y*back,z:ray.origin.z+ray.direction.z*back},hit=c.trace(o,ray.direction,range,{ignoreVehicle:v});let at=hit.point;
   // A moving seat is a poor place to aim from: help onto a target close to the crosshair. Thumbs get more help than a mouse.
-  if(!hit.target){const cone=g.touch?.26:.075,yaw=Math.atan2(ray.direction.x,ray.direction.z),level=g.specialActors?.alert.level||0;let best=null;for(const e of [...g.entities.filter(e=>e.active&&e.hp>0&&(e.role==='police'&&level||e.role==='team'&&(e.aggro>0||e.mission))),...g.vehicles.filter(o=>o.active!==false&&o!==v&&!o.burnt&&(o.crew>0||o.driver)),...(g.street.chopper?.active?[g.street.chopper.v]:[])]){const d=distance(e,p);if(d>range||d<1)continue;const a=Math.abs(angleDelta(yaw,Math.atan2(e.x-p.x,e.z-p.z)));if(a>cone+1.2/d*(g.touch?1:.5)||!visibleLine(p,e,g.boxes))continue;if(!best||a+d*.002<best.s)best={e,s:a+d*.002}}
+  if(!hit.target){const cone=g.touch?.26:.075,yaw=Math.atan2(ray.direction.x,ray.direction.z),level=g.specialActors?.alert.level||0,eye=this.shoulder(v),high=p.height>4,pitch=Math.atan2(ray.direction.y,Math.hypot(ray.direction.x,ray.direction.z));let best=null;for(const e of [...g.entities.filter(e=>e.active&&e.hp>0&&(e.role==='police'&&level||e.role==='team'&&(e.aggro>0||e.mission))),...g.vehicles.filter(o=>o.active!==false&&o!==v&&!o.burnt&&(o.crew>0||o.driver)),...(g.street.chopper?.active?[g.street.chopper.v]:[])]){const d=distance(e,p);const y=(g.groundAt?.(e.x,e.z)||0)+(e.h||e.deck||0)+(e.kind?1.15:.95),far=Math.hypot(d,eye.y-y);if(far>range||far<1)continue;const a=Math.abs(angleDelta(yaw,Math.atan2(e.x-p.x,e.z-p.z))),wide=cone+1.2/d*(g.touch?1:.5);if(a>wide||high&&Math.abs(pitch-Math.atan2(y-eye.y,d))>wide*1.3||!clearSight(eye,{x:e.x,y,z:e.z},g.boxes))continue;if(!best||a+d*.002<best.s)best={e,s:a+d*.002}}
    if(best){const e=best.e;at={x:e.x,y:(g.groundAt?.(e.x,e.z)||0)+(e.h||e.deck||0)+(e.kind?1.15:.95),z:e.z}}}
   return at}
  // The hand goes out on the side being aimed at; the shot leaves clear of the bodywork.
  muzzle(v,at){const p=this.game.player,S=this.shoulder(v),yaw=Math.atan2(at.x-S.x,at.z-S.z),a=angleDelta(p.yaw,yaw),long=LONG.has(p.weapon),reach=long?1.05:.78;let x=S.local.x+Math.sin(a)*reach,z=S.local.z+Math.cos(a)*reach;if(!isOpen(v)){const w=(WIDE[v.model]||.93)+.24,s=Math.abs(Math.sin(a))>.25?Math.sign(Math.sin(a)):S.local.x<0?-1:1;x=s*Math.max(w,Math.abs(x));this.side=s}else this.side=Math.sin(a)>=-.12?1:-1;const c=Math.cos(p.yaw),n=Math.sin(p.yaw);return{x:p.x+c*x+n*z,y:S.y+.04,z:p.z-n*x+c*z,a,S}}
  fire(){const g=this.game,p=g.player,v=g.activeVehicle(),w=ITEMS[p.weapon],c=g.getCombat(),f=FEEL[p.weapon];
   if(p.ammo<=0){if(p.reserve)g.reloadGun();else{g.cool=.4;c.message('彈藥用盡 · 背包可使用彈藥箱');g.emit('empty','')}return false}
-  const target=this.aim(v,w.range),m=this.muzzle(v,target),d0=unit({x:target.x-m.x,y:target.y-m.y,z:target.z-m.z});this.look(d0);p.ammo--;g.cool=w.cool*(LONG.has(p.weapon)?1.2:1.05);g.stashAmmo();const loose=((f?.hip||.02)*.7+Math.min(.022,Math.abs(p.speed)*.0006)+(c.bloom||0)*.6)*g.street.growth.spread;c.kick=1;c.since=0;c.ready=1;c.bloom=Math.min(f?.max||.05,(c.bloom||0)+(f?.bloom||0));
-  if(FLYING.has(p.weapon)){const r=g.street.gadgets.fire(p.weapon,m,d0);if(r){r.vx+=Math.sin(p.yaw)*p.speed;r.vz+=Math.cos(p.yaw)*p.speed}const flash=c.effect('flash',m,target,.09);flash.weapon=p.weapon;g.street.shake=Math.max(g.street.shake,.3)}
-  else{const n=SCATTER[p.weapon]||1,hits=new Map();for(let i=0;i<n;i++){const s=loose*(n>1?1.6:2)+(n>1?.05:0),d={x:d0.x+(g.random()-.5)*s,y:d0.y+(g.random()-.5)*s,z:d0.z+(g.random()-.5)*s},hit=c.trace(m,d,w.range,{ignoreVehicle:v});c.effect('trace',m,hit.point,.14+Math.min(.28,hit.distance/250));if(hit.kind!=='air'){c.effect(hit.kind==='person'?'hit':'spark',hit.point,hit.point,.2);if(!i&&hit.kind!=='person')g.emit('impact','',{surface:hit.kind,distance:hit.distance})}
-    if(hit.target){const q=hits.get(hit.target)||{amount:0,headshot:false,point:hit.point,direction:d};q.amount+=w.damage/n*(n>1?clamp(1-hit.distance/w.range*.65,.35,1):1);q.headshot||=hit.part==='head';hits.set(hit.target,q)}}
+  const range=this.reach(),target=this.aim(v,range),m=this.muzzle(v,target),d0=unit({x:target.x-m.x,y:target.y-m.y,z:target.z-m.z});this.look(d0);p.ammo--;g.cool=w.cool*(LONG.has(p.weapon)?1.2:1.05);g.stashAmmo();const loose=((f?.hip||.02)*.7+Math.min(.022,Math.abs(p.speed)*.0006)+(c.bloom||0)*.6)*g.street.growth.spread*(w.range/range);c.kick=1;c.since=0;c.ready=1;c.bloom=Math.min(f?.max||.05,(c.bloom||0)+(f?.bloom||0));
+  if(FLYING.has(p.weapon)){const r=g.street.gadgets.fire(p.weapon,m,d0);if(r){if(range>w.range)r.life*=range/w.range;r.vx+=Math.sin(p.yaw)*p.speed;r.vz+=Math.cos(p.yaw)*p.speed}const flash=c.effect('flash',m,target,.09);flash.weapon=p.weapon;g.street.shake=Math.max(g.street.shake,.3)}
+  else{const n=SCATTER[p.weapon]||1,hits=new Map();for(let i=0;i<n;i++){const s=loose*(n>1?1.6:2)+(n>1?.05:0),d={x:d0.x+(g.random()-.5)*s,y:d0.y+(g.random()-.5)*s,z:d0.z+(g.random()-.5)*s},hit=c.trace(m,d,range,{ignoreVehicle:v});c.effect('trace',m,hit.point,.14+Math.min(.28,hit.distance/250));if(hit.kind!=='air'){c.effect(hit.kind==='person'?'hit':'spark',hit.point,hit.point,.2);if(!i&&hit.kind!=='person')g.emit('impact','',{surface:hit.kind,distance:hit.distance})}
+    if(hit.target){const q=hits.get(hit.target)||{amount:0,headshot:false,point:hit.point,direction:d};q.amount+=w.damage/n*(n>1?clamp(1-hit.distance/range*.65,.35,1):1);q.headshot||=hit.part==='head';hits.set(hit.target,q)}}
    for(const[e,q]of hits){if(e.kind&&p.weapon==='taser')c.zap(e,q);else if(e.kind){g.damageEntity(e,q.amount,q);g.street.growth.add('aim',q.headshot?12:6)}else{g.street.bullet(e,q.amount);c.hitUntil=g.clock+.18;c.hitDown=false;c.message(e.hp?'車輛受損 '+Math.ceil(e.hp)+'%':'車輛起火')}}
    c.effect('flash',m,target,.07).weapon=p.weapon}
   c.alarm(p,f?.quiet?13:34);g.street.lastFight=g.clock;g.specialActors?.report(f?.quiet?5:p.weapon==='rocket'?26:g.witness(p)||g.specialActors.alert.level?12:4,p);g.emit('shot','',{weapon:p.weapon});return true}
@@ -48,7 +50,7 @@ export class Mounted{
  look(d){this.dir=d;this.until=this.game.clock+1.5}
  step(dt,input){const g=this.game,p=g.player,v=g.activeVehicle();this.swingT+=dt;if(!v||g.dead||g.boarding&&g.boarding.t<g.boarding.free){this.was=false;return}const w=ITEMS[p.weapon],on=!!input.driveby,fresh=on&&!this.was;this.was=on;
   // Holding the weapon up, following the crosshair, while the button for aiming is down or just after a shot.
-  if(input.level&&w.kind==='gun')this.until=g.clock+.25;if(g.clock<this.until&&w.kind==='gun'){const at=this.aim(v,w.range),m=this.muzzle(v,at);this.dir=unit({x:at.x-m.x,y:at.y-m.y,z:at.z-m.z});g.getCombat().ready=1}
+  if(input.level&&w.kind==='gun')this.until=g.clock+.25;if(g.clock<this.until&&w.kind==='gun'){const at=this.aim(v,this.reach()),m=this.muzzle(v,at);this.dir=unit({x:at.x-m.x,y:at.y-m.y,z:at.z-m.z});g.getCombat().ready=1}
   if(!on||g.cool>0||g.reload>0)return;if(w.kind==='gun')this.fire();else if(w.kind==='melee')this.swing();else if(fresh){if(w.kind==='throw')this.toss();else g.useItem()}}
  // For the figure on screen: which arm, and which way, in the vehicle's space.
  pose(){const g=this.game,p=g.player;if(g.clock>=this.until||!this.dir||!p.vehicle)return null;const v=g.activeVehicle();if(!isOpen(v)&&!CLEAR.has(v?.model))return null;const c=Math.cos(p.yaw),s=Math.sin(p.yaw),d=this.dir;return{side:this.side,x:c*d.x-s*d.z,y:d.y,z:s*d.x+c*d.z,raise:isOpen(v)?0:.19,weapon:p.weapon,kick:g.combat?.kick||0,swing:this.swingT<.45?this.swingT/.45:-1,long:LONG.has(p.weapon)}}

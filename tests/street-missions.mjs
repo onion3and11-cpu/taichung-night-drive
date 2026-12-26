@@ -22,6 +22,7 @@ const layout=createRegionalLayout(),boxes=spatialIndex(layout.boxes,32,CONFIG.bo
 const add=(type,p)=>{const cx=Math.floor(p.x/64),cz=Math.floor(p.z/64),id=cx+':'+cz;if(!layout.chunks.has(id))layout.chunks.set(id,{id,x:cx*64+32,z:cz*64+32,buildings:[],props:[]});const c=layout.chunks.get(id);(c[type]||(c[type]=[])).push(p)};
 const towns=TOWNS.map(t=>{const run=layTown(t,layout,boxes,add);for(;;){const s=run.next();if(s.done)return s.value}});boxes.insert(railBoxes());boxes.insert(SIGHTS.filter(s=>s.pad).flatMap(sightBoxes));boxes.water=CONFIG.waterAt;
 export const fresh=(raw=null,seed=381)=>{const g=new CityGame(boxes,raw,seeded(seed),config);g.groundAt=(x,z)=>regionalGround(x,z,config.roads,boxes);for(const t of towns)g.openTown(t);return g};
+export {layout,towns,boxes};
 const verbose=process.argv.includes('-v');
 function drive(g,goal,dt,{stop=true,fast=22,chase=false}={}){const p=g.player,s=g.bot;s.repath-=dt;const d=distance(p,goal);let t=goal;
  if(!(d<60&&carClear(p,goal,boxes))){if(s.repath<=0){s.path=roadRoute(p,goal,boxes,g.navigationGraph||g.trafficManager.graph);s.repath=1.2}while(s.path?.length>1&&distance(p,s.path[0])<9+(s.easy?Math.max(0,p.speed)*.35:0))s.path.shift();t=s.path?.[0]||goal;const n=s.path?.[1];s.easy=!!n&&Math.abs(angleDelta(Math.atan2(t.x-p.x,t.z-p.z),Math.atan2(n.x-t.x,n.z-t.z)))<.3}else s.easy=false

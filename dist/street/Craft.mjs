@@ -22,7 +22,8 @@ CRAFT.push({id:'balloon0',model:'balloon',color:'#d9773f',x:3592,z:9441,yaw:0},.
 // Boats are kept alongside, one step from dry land, and every airfield and harbour has a fleet.
 for(const c of CRAFT)if(BERTHS[c.id])Object.assign(c,BERTHS[c.id]);
 for(const f of FLEET)CRAFT.push({...f,color:paintFor(f.model,()=>Math.abs(Math.sin(f.x*2.7+f.z*1.3))%1)});
-export const CEILING=190;
+// CEILING: room above any ground. PEAK: the highest summit on the map.
+export const CEILING=190,PEAK=350;
 export class Craft{
  constructor(game){this.game=game;this.list=CRAFT.map(c=>{const v={id:c.id,type:'car',craft:true,home:c,x:c.x,z:c.z,yaw:c.yaw,px:c.x,pz:c.z,pyaw:c.yaw,model:c.model,color:c.color,speed:0,hp:100,owned:false,gift:true,traffic:false,active:true,occupied:false,impact:0,h:0};game.vehicles.push(v);return v});this.warned=0}
  kind(v){const m=MODELS[v?.model];return m?.air||m?.water||null}
@@ -31,6 +32,8 @@ export class Craft{
  free(on){const b=this.game.boxes,p=this.game.player;b.swim=on;b.level=on&&p.height>1.3?p.height:0}
  // Room above the ground: more over the sea than over a summit, but always enough to clear a town.
  top(p){return Math.max(CEILING*.5,430-Math.max(0,lift(p.x,p.z)))}
+ // The most that can be right for something in the air here. Coming off a mountain at full height leaves the ground far below, so it is counted from the sea.
+ limit(p){return Math.max(430,PEAK+CEILING*.5)-Math.max(0,lift(p.x,p.z))+24}
  // Flying keeps its height above the sea, so the ground can come up to meet it.
  level(h0,crash){const p=this.game.player,d=lift(p.x,p.z)-h0;if(!d||p.height<2.5)return;p.height-=d;if(p.height<1){p.height=1;crash?.()}}
  boxes(x,z,r){const b=this.game.boxes;return b.query?b.query(x,z,r):b}

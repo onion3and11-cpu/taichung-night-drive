@@ -60,7 +60,9 @@ export class Combat{
  update(dt,input={}){const g=this.game,p=g.player;this.aiming=!!input.aim&&!p.vehicle&&!g.dead;g.aiming=this.aiming;this.kick=Math.max(0,this.kick-dt*5);this.swing=Math.max(0,this.swing-dt);for(const e of this.effects)e.life=Math.max(0,e.life-dt);
   const item=ITEMS[p.weapon];if(item.kind==='gun'&&!p.vehicle){const target=this.aimPoint(item.range),vertical=target.y-((g.groundAt?.(p.x,p.z)||0)+(p.height||0)+1.4);this.pitch=clamp(-Math.atan2(vertical,Math.hypot(target.x-p.x,target.z-p.z)),-.95,.95)}else this.pitch=0;
   this.cover=false;if(item.kind==='gun'&&!p.vehicle){const muzzle=this.muzzle(),chest={x:p.x,y:(g.groundAt?.(p.x,p.z)||0)+(p.height||0)+1.4,z:p.z},reach=Math.hypot(muzzle.x-chest.x,muzzle.y-chest.y,muzzle.z-chest.z);this.cover=this.trace(chest,toward(chest,muzzle),reach,{people:false}).distance<reach-.04}
-  if(this.salvo&&this.salvo!==p.weapon)this.salvo='',this.salvoLeft=0;const fire=!!input.fire;if(g.street){if(fire&&!this.held&&g.cool>0)this.early=.24;else this.early=Math.max(0,(this.early||0)-dt)}
+  if(this.salvo&&this.salvo!==p.weapon)this.salvo='',this.salvoLeft=0;
+  // On or in a vehicle the trigger belongs to street/Mounted.mjs alone.
+  if(g.street&&p.vehicle){this.early=this.salvoLeft=0;this.held=!!input.fire;this.street(dt,item);return}const fire=!!input.fire;if(g.street){if(fire&&!this.held&&g.cool>0)this.early=.24;else this.early=Math.max(0,(this.early||0)-dt)}
   if(fire&&(!this.held||['gun','melee'].includes(item.kind))||this.early>0&&g.cool<=0||this.salvoLeft>0&&g.cool<=0){if(g.cool<=0)this.early=0;this.attack()}this.held=fire;if(g.street)this.street(dt,item);
  }
  attack(){const g=this.game,p=g.player,w=ITEMS[p.weapon],f=g.street&&FEEL[p.weapon];if(g.shells&&p.ammo>0&&g.reload>0){g.reload=0;g.shells=false}if(g.dead||g.cool>0||g.reload>0)return false;

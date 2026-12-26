@@ -29,6 +29,8 @@ export function segmentHitsBox(a,b,box,r=0){
 }
 export function segmentCandidates(a,b,boxes,padding=0){return boxes.line?boxes.line(a,b,padding):boxes.query?boxes.query((a.x+b.x)/2,(a.z+b.z)/2,Math.max(Math.abs(b.x-a.x),Math.abs(b.z-a.z))/2+padding):boxes}
 export function visibleLine(a,b,obstacles){for(const o of segmentCandidates(a,b,obstacles,.04))if(o.sight!==false&&segmentHitsBox(a,b,o,.04))return false;return true}
+// The same for two points with a height: a shot from the air passes over the roofs it clears.
+export function clearSight(a,b,obstacles){for(const o of segmentCandidates(a,b,obstacles,.04)){if(o.sight===false||o.off)continue;let lo=0,hi=1;const y=o.y||0;for(const[p,q,min,max]of[[a.x,b.x,o.x-o.w/2,o.x+o.w/2],[a.y,b.y,y,y+(o.h??20)],[a.z,b.z,o.z-o.d/2,o.z+o.d/2]]){const d=q-p;if(Math.abs(d)<1e-9){if(p<min||p>max){lo=2;break}continue}let s=(min-p)/d,t=(max-p)/d;if(s>t)[s,t]=[t,s];lo=Math.max(lo,s);hi=Math.min(hi,t);if(lo>hi)break}if(lo<=hi)return false}return true}
 export const actorRadius=e=>Math.max(.43,.43*(e?.bodyWidth||1),.34*(e?.bodyDepth||1));
 // `radius` of a vehicle is its half length when it is longer than a car (bus, refuse truck).
 export function samplesAt(x,z,yaw,type='foot',radius=.43){
