@@ -2,6 +2,7 @@ import {Journey} from './Journey.mjs';
 import {distance,fits,clamp,angleDelta,bodiesOverlap,sweepMove,visibleLine} from '../core.mjs';
 import {ITEMS} from '../simulation.mjs';
 import {MODELS,modelOf,tuned,trafficModel,paintFor} from './Models.mjs';
+import {Cannon} from './Cannon.mjs';
 import {Airstair} from './Airstair.mjs';
 import {Wake} from './Wake.mjs';
 import {Pursuit} from './Pursuit.mjs';
@@ -29,7 +30,7 @@ const HOME={bike0:{x:23,z:144,yaw:0},car0:{x:49,z:145,yaw:-Math.PI/2}};
 
 // Everything that turns the city into an action sandbox. All collections have a fixed size.
 export class StreetSystems{
- constructor(game,saved){this.game=game;this.lastFight=-10;this.hurtAt=-20;this.drops=Array.from({length:12},()=>({active:false,x:0,z:0,cash:0,life:0}));this.pursuit=new Pursuit(game);this.gadgets=new Gadgets(game);this.craft=new Craft(game);this.chopper=new Chopper(game);this.wake=new Wake(game);this.airstair=new Airstair(game);this.business=new Business(game,saved?.business);this.garage=new Garage(game);this.growth=new Growth(game,saved?.skills);this.missions=new Missions(game,saved);this.journey=new Journey(game,saved?.journey);this.parked=new Parked(game);this.extras=new Extras(game,saved?.extras);this.debris=new Debris(game);this.kerb=new Kerb(game);this.depots=new Depots(game);this.mounted=new Mounted(game);this.rides=new Rides(game,saved?.rides);this.counties=new Counties(game,saved?.counties);this.stores=game.config.buildings?new Stores(game,saved?.stores,game.config.buildings):null;this.smoke=0;this.honk=0;this.shake=0;this.skid=0;
+ constructor(game,saved){this.game=game;this.lastFight=-10;this.hurtAt=-20;this.drops=Array.from({length:12},()=>({active:false,x:0,z:0,cash:0,life:0}));this.pursuit=new Pursuit(game);this.gadgets=new Gadgets(game);this.craft=new Craft(game);this.chopper=new Chopper(game);this.wake=new Wake(game);this.airstair=new Airstair(game);this.cannon=new Cannon(game);this.business=new Business(game,saved?.business);this.garage=new Garage(game);this.growth=new Growth(game,saved?.skills);this.missions=new Missions(game,saved);this.journey=new Journey(game,saved?.journey);this.parked=new Parked(game);this.extras=new Extras(game,saved?.extras);this.debris=new Debris(game);this.kerb=new Kerb(game);this.depots=new Depots(game);this.mounted=new Mounted(game);this.rides=new Rides(game,saved?.rides);this.counties=new Counties(game,saved?.counties);this.stores=game.config.buildings?new Stores(game,saved?.stores,game.config.buildings):null;this.smoke=0;this.honk=0;this.shake=0;this.skid=0;
   for(const v of game.vehicles)this.dress(v);
  }
  serialize(){return{...this.missions.serialize(),skills:this.growth.serialize(),extras:this.extras.serialize(),journey:this.journey.serialize(),business:this.business.serialize(),rides:this.rides.serialize(),counties:this.counties.serialize(),...(this.stores?{stores:this.stores.serialize()}:{})}}

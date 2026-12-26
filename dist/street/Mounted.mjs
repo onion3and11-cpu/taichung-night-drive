@@ -48,7 +48,9 @@ export class Mounted{
   if(e){g.damageEntity(e,w.damage*fast*g.street.growth.power,{point:{x:e.x,y:(g.groundAt?.(e.x,e.z)||0)+1.3,z:e.z},direction:{x:Math.sin(p.yaw),y:.1,z:Math.cos(p.yaw)},heavy:Math.abs(p.speed)>6});g.street.growth.add('power',10);g.emit('strike','',{weapon:p.weapon,heavy:true});g.street.shake=Math.max(g.street.shake,.18)}
   else{const o=g.vehicles.filter(o=>o!==v&&o.active!==false&&!o.burnt&&distance(o,p)<reach+1).sort((x,y)=>front(x)-front(y))[0];if(o&&front(o)<1.2){if(p.weapon!=='fist')g.street.damageVehicle(o,w.damage*.2*fast);c.effect('sparks',{x:(o.x+p.x)/2,y:S.y-.2,z:(o.z+p.z)/2},{x:0,y:1.6,z:0},.35);g.emit('strike','',{weapon:p.weapon,hard:true})}}c.alarm(p,12);g.street.lastFight=g.clock;return true}
  look(d){this.dir=d;this.until=this.game.clock+1.5}
- step(dt,input){const g=this.game,p=g.player,v=g.activeVehicle();this.swingT+=dt;if(!v||g.dead||g.boarding&&g.boarding.t<g.boarding.free){this.was=false;return}const w=ITEMS[p.weapon],on=!!input.driveby,fresh=on&&!this.was;this.was=on;
+ step(dt,input){const g=this.game,p=g.player,v=g.activeVehicle();this.swingT+=dt;if(!v||g.dead||g.boarding&&g.boarding.t<g.boarding.free){this.was=false;g.street.cannon.step(dt,null,{});return}
+  // The gun in the nose has its own trigger finger; the hand weapon stays down meanwhile.
+  if(g.street.cannon.step(dt,v,input)){this.was=!!input.driveby;this.until=0;return}const w=ITEMS[p.weapon],on=!!input.driveby,fresh=on&&!this.was;this.was=on;
   // Holding the weapon up, following the crosshair, while the button for aiming is down or just after a shot.
   if(input.level&&w.kind==='gun')this.until=g.clock+.25;if(g.clock<this.until&&w.kind==='gun'){const at=this.aim(v,this.reach()),m=this.muzzle(v,at);this.dir=unit({x:at.x-m.x,y:at.y-m.y,z:at.z-m.z});g.getCombat().ready=1}
   if(!on||g.cool>0||g.reload>0)return;if(w.kind==='gun')this.fire();else if(w.kind==='melee')this.swing();else if(fresh){if(w.kind==='throw')this.toss();else g.useItem()}}

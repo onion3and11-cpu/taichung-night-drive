@@ -51,7 +51,7 @@ export class Combat{
  }
  aimPoint(range){const p=this.game.player;if(this.cameraRay)return this.trace(this.cameraRay.origin,this.cameraRay.direction,range+12).point;return{x:p.x+Math.sin(p.yaw)*range,y:(this.game.groundAt?.(p.x,p.z)||0)+1.4,z:p.z+Math.cos(p.yaw)*range}}
  muzzle(){const p=this.game.player,y=(this.game.groundAt?.(p.x,p.z)||0)+(p.height||0)+1.4,reach=LONG_GUNS.has(p.weapon)?1.06:.74,c=Math.cos(p.yaw),s=Math.sin(p.yaw);return{x:p.x-c*.29+s*reach*Math.cos(this.pitch),y:y-Math.sin(this.pitch)*reach,z:p.z+s*.29+c*reach*Math.cos(this.pitch)}}
- effect(kind,start,end,life){const e=this.effects[this.cursor++%this.effects.length];Object.assign(e,{kind,life,maxLife:life,seen:false,own:false,placed:false,weapon:'',shell:false});Object.assign(e.start,start);Object.assign(e.end,end);return e}
+ effect(kind,start,end,life){const e=this.effects[this.cursor++%this.effects.length];Object.assign(e,{kind,life,maxLife:life,seen:false,own:false,placed:false,weapon:'',shell:false,wide:1});Object.assign(e.start,start);Object.assign(e.end,end);return e}
  // A newly drawn item starts low and is brought up.
  drawn(id){Object.assign(this,{ready:0,bloom:0,swingTime:-1,use:0,throwTime:-1,since:9,combo:0});if(id==='umbrella')this.umbrella=this.game.weather==='rain';this.game.emit('rustle','')}
  using(time){this.use=this.useTotal=time}
