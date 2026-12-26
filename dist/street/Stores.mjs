@@ -35,7 +35,9 @@ export function roomOf(v,county){
  const plan=KINDS[kind].plan;
  // A real first floor: a flight along the side wall, a passage with a vending machine, and two rooms with a bed each.
  const upstairs=beds=>{const w=1.16,su=E*(W/2-w/2-.06),d0=2.1,d1=6.75,e=su-E*(w/2+.05),pu=e-E*1.55,mid=D*.5,high=(u,d,a,l,h,x={})=>block(u,d,a,l,h,UP,{over:true,camera:false,sight:false,...x}),A=at(su,d0),B=at(su,d1),line=(d,o)=>{const p=at(0,d),q=at(0,d+1),r=at(o,d);return(r.x-p.x)*(q.z-p.z)-(r.z-p.z)*(q.x-p.x)>0?'l':'r'};
-  room.upper={su,w,d0,d1,e,pu,mid,E};room.strips=[{a:A,b:B,ya:0,yb:UP,w:w/2,rail:'lr',ground:.14},{a:at(0,d1),b:at(0,D),ya:UP,yb:UP,w:W/2},{a:at((e-E*W/2)/2,0),b:at((e-E*W/2)/2,d1),ya:UP,yb:UP,w:Math.abs(e+E*W/2)/2,rail:line(1,E)}];
+  room.upper={su,w,d0,d1,e,pu,mid,E};room.strips=[{a:A,b:B,ya:0,yb:UP,w:w/2,rail:'lr',ground:.14},{a:at(0,d1),b:at(0,D),ya:UP,yb:UP,w:W/2},{a:at((e-E*W/2)/2,0),b:at((e-E*W/2)/2,d1),ya:UP,yb:UP,w:Math.abs(e+E*W/2)/2,rail:line(1,E)},
+   // The ledge in front of the stairwell: only someone who climbs over the banister gets there, and it carries them.
+   {a:at((e+E*W/2)/2,0),b:at((e+E*W/2)/2,d0+.75),ya:UP,yb:UP,w:Math.abs(E*W/2-e)/2}];
   for(const s of[-1,1])high(s*(W/2+.10),D/2,.2,D+.4,2.7,{camera:true});high(0,D+.10,W+.4,.2,2.7,{camera:true});high(0,-.10,W+.4,.2,2.7,{camera:true});
   // The slab, seen from below and from above, but open over the flight.
   const slab=(u,d,a,l)=>block(u,d,a,l,.18,HIGH,{solid:false,camera:true,sight:false,shot:true,layer:'ceiling'});slab((e-E*W/2)/2,D/2,Math.abs(e+E*W/2),D);slab((e+E*W/2)/2,(d1+D)/2,Math.abs(E*W/2-e),D-d1);slab((e+E*W/2)/2,(d0+.75)/2,Math.abs(E*W/2-e),d0+.75);block(0,D/2,W,D,.2,UP+2.62,{solid:false,camera:true,sight:false,layer:'ceiling'});

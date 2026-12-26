@@ -50,7 +50,7 @@ export function safeVehicleExit(player,vehicle,vehicles,boxes,actors=[]){
 }
 export function fits(x,z,yaw,type,obstacles,radius=.43,h=0){if(type==='foot')return !blocked(x,z,obstacles,radius,h);const D=obstacles.decks;D?.wheels?.(true);const ok=samplesAt(x,z,yaw,type,radius).every(p=>!blocked(p.x,p.z,obstacles,p.r,h));D?.wheels?.(false);return ok}
 // The raised road a body is held on. High enough in a jump, the railing no longer counts.
-export const deckOf=o=>o?.deck>0&&Math.abs((o.height??o.deck)-o.deck)<.8?o.deck:0;
+export const deckOf=o=>o?.deck>0&&Math.abs((o.height??o.deck)-o.deck)<(o.vehicle||o.type?.8:.45)?o.deck:0;
 // Someone on a vehicle's own steps is not run into by it.
 export const onSteps=(q,v,boxes,h=q.deck||0)=>v.model==='stairs'&&boxes.decks?.strip?.(q.x,q.z,h)?.id==='stair:'+v.id;
 export const apart=(a,b)=>Math.abs((a.height??a.h??0)-(b.height??b.h??0))>2.4;

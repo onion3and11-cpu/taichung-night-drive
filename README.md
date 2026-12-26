@@ -2,7 +2,16 @@
 
 Original browser-based open-world game that starts in Taichung and covers a reduced Taiwan, single-player with optional shared play. Buildless ES modules with vendored Three.js 0.170.0. The site is served from `dist/`.
 
-## Version 9.3 — Everything drives (current)
+## Version 9.4 — Mechanics (current)
+
+- Shooting from vehicles: in a vehicle the trigger goes to `dist/street/Mounted.mjs` alone. Range grows with height, line of sight is checked in three dimensions, and the camera helps the aim up and down.
+- `CityGame.ensureSafe()` keeps the height and goes back along the recent path; a craft in the air is never put on the ground.
+- `dist/data/havens.mjs`, `dist/world/Havens.mjs`, `dist/street/Wake.mjs`: 53 clinics and 52 police posts. Whoever goes down or is arrested wakes up at the nearest one on the same island, in front of its door.
+- `dist/world/Floors.mjs`: one answer to "what is underfoot at this height" for people, pursuers, bullets and the camera. Used by raised roads, `dist/transit/Halls.mjs` (stairs and concourses of 16 elevated metro stations), the upper floor of the hotels in `Stores.mjs` and `dist/street/Airstair.mjs` (boarding stairs, with a new airliner).
+- `dist/street/Cannon.mjs`, `dist/ui/NoseSight.mjs`: a gun in the nose of the helicopter and the jet, with heat instead of ammunition.
+- `node tests/air-fire.mjs`, `havens.mjs`, `stairs.mjs`, `cannon.mjs`. They drive the real input code (`tests/fixtures/pad.mjs`) through `game.step`.
+
+## Version 9.3 — Everything drives
 
 - `dist/street/Kerb.mjs`: reach is measured to the hull, not the middle. Parked scooters and cars that were scenery become real vehicles when F is pressed next to them.
 - `dist/street/Mounted.mjs`: every gun and thrown item works from every vehicle, bats from the open ones. A closed vehicle takes all damage until it is finished; on an open one a hit counts against the person only when it meets the body.
