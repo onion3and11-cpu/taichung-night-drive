@@ -44,5 +44,5 @@ export function buildHaven(b,v,level){const H=v.haven,{w,d}=span(v),h=v.h,s=Math
  // Side windows and something on the roof.
  for(const e of[-1,1])for(let k=0;k<rows;k++)for(const q of[.28,.62]){const y=y0+k*3.05;if(y>h-.7)break;box(e*(w/2+.02),y,-d*q,.07,1.2,1.3,(v.id+k+e+(q>.5?1:0))%3===0?'#e3bd7c':'#344950',(v.id+k+e+(q>.5?1:0))%3===0?'glow':'glass')}
  if(level===0){box(w*.18,h+.95,-d*.62,2.4,1.2,1.8,'#9aa5a0','metal');round(-w*.2,h+1.1,-d*.72,1.5,1.7,'#b9c1ba')}
- const[lx,lz]=at(0,.6);b.lamps.push({x:lx,y:A-.5,z:lz,color:care?'#fff0d6':'#ffc777'})}
+ const[lx,lz]=at(0,.6);b.lamps.push({x:lx,y:A-.5,z:lz,color:care?'#fff0d6':'#ffc777',power:.2})}
 export {FREE,HAVENS};

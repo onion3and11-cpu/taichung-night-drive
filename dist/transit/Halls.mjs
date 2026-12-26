@@ -65,7 +65,7 @@ export function drawHall(b,h,color){const s=h.s,yawA=h.yaw+(h.side<0?Math.PI:0),
  const back=yawA+Math.PI;text('往月台',6,l1-1.08,TOP+2.32,1.7,back,.34);text(s.name,i0+.10,13.6,TOP+1.75,3.0,out,.6);text('往站廳',OUT,FOOT-.1,TOP-.95,1.9,back,.44);box(OUT,FOOT-.04,2.5,.08,TOP-.95,.56,'#1f5145','metal');for(const e of[-1,1])box(OUT+e*(HALF+.05),FOOT-.04,.1,.1,(TOP-.7)/2,TOP-.7,STEEL,'metal');box(i1+.03,12,.05,3.5,TOP+1.9,.78,'#1f5145','metal');text(s.name,i1+.08,12,TOP+1.9,3.4,out,.7);
  // Where to go from the front of the entrance.
  text('往站廳',17.4,FOOT+.75,2.2,1.5,back,.36);cyl(17.4+.95,FOOT+.8,1.15,.08,2.3,STEEL);box(17.4,FOOT+.8,1.95,.06,2.2,.44,'#1f5145','metal');
- for(const a of[4,12,20]){const q=h.at(6,a);b.lamps.push({x:q.x,y:TOP+2.4,z:q.z,color:'#fff0d6'})}{const q=h.at(OUT,-1);b.lamps.push({x:q.x,y:TOP+2.6,z:q.z,color:'#fff0d6'})}}
+ for(const a of[4,12,20]){const q=h.at(6,a);b.lamps.push({x:q.x,y:TOP+2.4,z:q.z,color:'#fff0d6',power:.2})}{const q=h.at(OUT,-1);b.lamps.push({x:q.x,y:TOP+2.6,z:q.z,color:'#fff0d6',power:.2})}}
 // Stairs of the other elevated stations lead nowhere yet: an iron gate across the first step, and the flight itself stops people.
 const SHUT={tra:{o:7.9,a0:-14,run:13,y:6.3,w:2.2},hsr:{o:9,a0:-40,run:14,y:6.2,w:2.6}};
 const FLIGHTS=TRANSIT_STATIONS.filter(s=>!s.under&&SHUT[lineById[s.line]?.car]).flatMap(s=>[-1,1].map(e=>({s,q:SHUT[lineById[s.line].car],e,at:(o,a)=>{const c=Math.cos(s.yaw),n=Math.sin(s.yaw);return{x:s.x+e*o*c+e*a*n,z:s.z-e*o*n+e*a*c}}})));

@@ -27,6 +27,8 @@ export const FLOORS={
  strip(x,z,h){let best=null,y=-1;for(const s of at(x,z))if(over(s,x,z)&&Math.abs(q.y-h)<RISE&&q.y>y){best=s;y=q.y}return best},
  // How much higher the picture is than the flat plane at the foot of a flight; nothing at its top.
  lead(x,z,h){const s=this.strip(x,z,h);if(!s?.ground)return 0;on(s,x,z);return s.ground*Math.max(0,1-q.y/1.2)},
+ // Someone who walks at a flight a little off its middle: which way leads in between the banisters.
+ guide(x,z,h,dx,dz){for(const s of at(x+dx*.6,z+dz*.6)){if(!s.flight||!s.rail)continue;const go=dx*s.ux+dz*s.uz;if(Math.abs(go)<.6)continue;on(s,x,z);const d=q.d,raw=q.raw,end=go>0?raw:s.l-raw,y=go>0?s.ya:s.yb;if(end<-.9||end>.9||Math.abs(y-h)>RISE+.2||Math.abs(d)<s.w-.46||Math.abs(d)>s.w+.4)continue;const k=-Math.sign(d);return{x:s.uz*k,z:-s.ux*k}}return null},
  slope(x,z,h,yaw){const s=this.strip(x,z,h);return s?.flight?(s.yb-s.ya)/s.l*(Math.sin(yaw)*s.ux+Math.cos(yaw)*s.uz):0},
  // Can a body of radius r not be here? h: the surface it is held on (0 on the ground); level: its feet when higher.
  blocks(x,z,r,h=0,level=0){const list=at(x,z);if(!list.length)return DECKS.blocks(x,z,r,h,level);const feet=Math.max(h,level);let held=false;
