@@ -4,7 +4,8 @@ import * as T from '../three.module.js';
 import {DECKS} from '../data/decks.mjs';
 import {routeAt} from '../data/routes.mjs';
 import {laneAt} from '../data/sights.mjs';
-import {TRANSIT_STATIONS} from '../data/regions.mjs';
+import {TRANSIT_STATIONS,townAt} from '../data/regions.mjs';
+import {GREATER_ROADS} from '../data/greater.mjs';
 import {lineById} from './Rail.mjs';
 import {turned} from '../data/colliders.mjs';
 import {FLOORS} from '../world/Floors.mjs';
@@ -21,6 +22,8 @@ export function hallBoxes(){const out=[];for(const h of HALLS){const put=(o,a,w,
   const mid=(LONG[0]+LONG[1])/2,L=LONG[1]-LONG[0],W=IN[1]-IN[0],cx=(IN[0]+IN[1])/2;
   put(IN[0],mid,.12,L,TOP,2.6);put(IN[1],(LAND+LONG[1])/2,.12,LONG[1]-LAND,TOP,2.6);for(const a of LONG)put(cx,a,W,.12,TOP,2.6);
   for(const[o,a,w,l,H]of[...GATES,...THINGS])put(o,a,w,l,TOP,H);for(const[o,a,w,l,H]of PILLARS)put(o,a,w,l,TOP,H,{camera:true});
+  // What carries the stairs and the landing, for whoever walks beside them.
+  for(const a of[-3.2,-.4])for(const e of[-1,1])put(OUT+e*.9,a,.24,.24,0,(a-FOOT)/(LONG[0]-FOOT)*TOP-.3);for(const e of[0,1])put(OUT+HALF-.2,LAND-.3-e*(LAND-LONG[0]-.7),.4,.4,0,TOP-.3);
   // The picture's own floor, roof and pillars, for the camera and for whoever walks below.
   put(cx,mid,W+.3,L,TOP-.3,.28,{solid:false,camera:true});put(cx,mid,W+.3,L,6.5,.3,{solid:false,camera:true});
   for(const k of[-1,1])for(const a of[-27.5,-16.5,-5.5,5.5,16.5,27.5])if(k>0||true){const q=h.at(k*6.4,a);for(const[X,Z,w,d]of turned(q.x,q.z,1.1,1.1,h.yaw))out.push({x:X,z:Z,w,d,y:0,h:3.55,camera:false,sight:false,layer:'hall'})}}
@@ -73,6 +76,14 @@ const FLIGHTS=TRANSIT_STATIONS.filter(s=>!s.under&&SHUT[lineById[s.line]?.car]).
 const onRoad=g=>{for(let a=g.q.a0-.3;a<g.q.a0+g.q.run*.75;a+=.8){const p=g.at(g.q.o,a);if(routeAt(p.x,p.z,g.q.w/2))return true}return false};
 export const BARE=FLIGHTS.filter(onRoad),CLOSED=FLIGHTS.filter(g=>!BARE.includes(g));
 // The same model without the flight on one side or the other.
+// Elevated metro stations over a street have no hall of their own. Their legs stand on the pavement; one that would stand in a lane is
+// left out of the picture, the others stop people and cars.
+const LEGS=[-27.5,-16.5,-5.5,5.5,16.5,27.5],inLane=(x,z)=>{const t=townAt(x,z);return!!(routeAt(x,z,.7)||laneAt(x,z,.7)||(t?.roads||GREATER_ROADS).some(r=>{const o=r.axis==='x'?z:x,q=r.axis==='x'?x:z;return Math.abs(o-r.fixed)<r.width/2+.7&&q>r.start&&q<r.end}))};
+export const OPEN_LEGS=TRANSIT_STATIONS.filter(s=>!s.under&&lineById[s.line]?.car==='metro'&&!byId.has(s.id)).map(s=>({s,legs:[-1,1].flatMap(k=>LEGS.map(a=>{const x=s.x+Math.cos(s.yaw)*k*6.4+Math.sin(s.yaw)*a,z=s.z-Math.sin(s.yaw)*k*6.4+Math.cos(s.yaw)*a;return{k,a,x,z,gone:inLane(x,z)}}))}));
+export function legless(s){const q=OPEN_LEGS.find(o=>o.s.id===s.id),gone=q?.legs.filter(l=>l.gone)||[],all=gone.length===q?.legs.length;if(!gone.length)return null;return{key:'st_metro_'+(all?'none':gone.map(l=>(l.k>0?'r':'l')+l.a).join('')),cut(geometry){const g=geometry.clone(),p=g.attributes.position,I=g.index.array,keep=[];for(let i=0;i<I.length;i+=3){let x=0,z=0,low=1e9;for(let k=0;k<3;k++){x+=p.getX(I[i+k])/3;z+=p.getZ(I[i+k])/3;low=Math.min(low,p.getY(I[i+k]))}
+  // Where no leg can stand the stairs would end in a lane, too; the station rests on the piers of the line.
+  if(!(low<-5.2&&(all&&Math.abs(x)>3.2||gone.some(l=>Math.abs(x-l.k*6.4)<1.1&&Math.abs(z-l.a)<1.1))))keep.push(I[i],I[i+1],I[i+2])}g.setIndex(keep);return g}}}
+export const legBoxes=()=>OPEN_LEGS.flatMap(o=>o.legs.filter(l=>!l.gone).map(l=>({x:l.x,z:l.z,w:1.2,d:1.2,y:0,h:6.4,camera:true,layer:'column'})));
 export function without(name,s){const sides=BARE.filter(g=>g.s.id===s.id);if(!sides.length)return null;const q=sides[0].q;return{key:name+sides.map(g=>g.e).join(''),cut(geometry){const g=geometry.clone(),p=g.attributes.position,I=g.index.array,keep=[];for(let i=0;i<I.length;i+=3){let x=0,y=0,z=0;for(let k=0;k<3;k++){x+=p.getX(I[i+k])/3;y+=p.getY(I[i+k])/3;z+=p.getZ(I[i+k])/3}const e=Math.sign(x),o=Math.abs(x),a=z*e;if(!(sides.some(g=>g.e===e)&&Math.abs(o-q.o)<q.w/2+.35&&a>q.a0-.8&&a<q.a0+q.run+.2&&y<-.05))keep.push(I[i],I[i+1],I[i+2])}g.setIndex(keep);return g}}}
 export function closedBoxes(){const out=[];for(const g of CLOSED){const n=8;for(let i=0;i<n;i++){const a=g.q.a0+(i+.5)*g.q.run/n,p=g.at(g.q.o,a),top=(i+1)*g.q.y/n,low=Math.max(0,top-1.5);if(low>2.6)continue;for(const[x,z,w,d]of turned(p.x,p.z,g.q.w,g.q.run/n+.02,g.s.yaw))out.push({x,z,w,d,y:0,h:top+.9,camera:false,sight:false,layer:'hall'})}const p=g.at(g.q.o,g.q.a0-.12);for(const[x,z,w,d]of turned(p.x,p.z,g.q.w+.2,.16,g.s.yaw))out.push({x,z,w,d,y:0,h:2.3,camera:false,sight:false,layer:'hall'})}return out}
 export function drawClosed(b,s){for(const g of CLOSED){if(g.s!==s)continue;const box=(o,a,w,l,y,H,c,kind='metal')=>{const q=g.at(o,a);b.box(q.x,y,q.z,w,H,l,c,kind,s.yaw)},{o,a0,w}=g.q,a=a0-.12;for(const e of[-1,1])box(o+e*(w/2+.06),a,.12,.12,1.15,2.3,'#39443f');for(const y of[.12,1.15,2.2])box(o,a,w,.06,y,.07,'#39443f');for(let k=1;k<12;k++)box(o-w/2+k*w/12,a,.035,.035,1.15,2.1,'#5f6b66');box(o,a-.05,1.25,.03,1.45,.42,'#d8b13a','solid');const q=g.at(o,a-.075);b.label('樓梯未開放',q.x,1.45,q.z,1.18,s.yaw+(g.e<0?0:Math.PI),.34)}}

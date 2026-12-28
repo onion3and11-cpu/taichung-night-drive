@@ -1,4 +1,4 @@
-import {distance,clamp,fits,angleDelta,footPathClear} from '../core.mjs';
+import {distance,clamp,fits,angleDelta,footPathClear,bodiesOverlap} from '../core.mjs';
 import {ITEMS} from '../simulation.mjs';
 import {kindOf,KINDS,GOODS,dishOf,BOOKS,BOOK_COST,BOOK_XP,HOURS,HAIR,SPECS} from '../data/stores.mjs';
 import {SUPPLY,ARMS,NOTES,FEEL} from '../data/armory.mjs';
@@ -8,6 +8,8 @@ import {OUTFITS,heroChoice,heroStyle,setHero,setStyle} from '../data/characters.
 import {CATALOGUE} from './Rides.mjs';
 import {MODELS} from './Models.mjs';
 import {SUPPLY_LIMIT} from '../core/AmmoShop.mjs';
+import {VENUES} from '../data/venues.mjs';
+import {venueRoom} from './VenueRoom.mjs';
 // Every shopfront opens. The room sits inside the building it belongs to; while someone is in it, the solid block of
 // that building gives way to walls, shelves and a counter. Room measures: u to the left when walking in, d from the door.
 export const HIGH=3.25,SKIN=3.75,UP=3.44; // how far behind the kerb-side front the room begins
@@ -95,11 +97,15 @@ export function roomOf(v,county){
  if(!v.shop&&room.clerk&&plan!=='tables'){const q=room.clerk;block(q.u,q.d,.5,.5,1.7,0,{camera:false,sight:false})}
  for(const [u,d]of [[-W/4,D*.28],[W/4,D*.28],[-W/4,D*.74],[W/4,D*.74]])room.lamps.push({...at(u,d),y:HIGH-.35});
  return room}
+// Standing at the desk of a hall: what is on, and where.
+const r_=S=>{const r=S.room,k=r?.venue&&r.clerk;return k&&(S.game.player.height||0)<1&&distance(k,S.game.player)<2.6?r.venue.zones.map(z=>z.name).join('、')+'。免費參觀，全天開放。':''};
 // ---- the visit -------------------------------------------------------------------------------------------
 export class Stores{
  constructor(game,saved,buildings){this.game=game;this.buildings=buildings;this.grid=new Map();this.seen=0;this.rooms=new Map();this.room=null;this.focus=null;this.seat=null;this.visits=0;const s=saved&&typeof saved==='object'?saved:{};
-  this.outfits=new Set((Array.isArray(s.outfits)?s.outfits:[]).filter(i=>Number.isInteger(i)&&OUTFITS[i]?.cost));this.read=Object.fromEntries(BOOKS.map(b=>[b.skill,clamp(Math.floor(Number(s.read?.[b.skill])||0),0,3)]));const has=(sex,id)=>HAIR[sex].some(h=>h[0]===id);this.hair={};for(const q of ['m','f'])if(has(q,s.hair?.[q]))this.hair[q]=s.hair[q];this.specs=SPECS.some(q=>q.id===s.specs)?s.specs:null;this.owned=new Set((Array.isArray(s.owned)?s.owned:[]).filter(id=>SPECS.some(q=>q.id===id)));this.wear()}
- serialize(){return{outfits:[...this.outfits],read:this.read,hair:this.hair,specs:this.specs,owned:[...this.owned]}}
+  this.outfits=new Set((Array.isArray(s.outfits)?s.outfits:[]).filter(i=>Number.isInteger(i)&&OUTFITS[i]?.cost));this.read=Object.fromEntries(BOOKS.map(b=>[b.skill,clamp(Math.floor(Number(s.read?.[b.skill])||0),0,3)]));const has=(sex,id)=>HAIR[sex].some(h=>h[0]===id);this.hair={};for(const q of ['m','f'])if(has(q,s.hair?.[q]))this.hair[q]=s.hair[q];this.specs=SPECS.some(q=>q.id===s.specs)?s.specs:null;this.owned=new Set((Array.isArray(s.owned)?s.owned:[]).filter(id=>SPECS.some(q=>q.id===id)));this.wear();
+  // The public halls are filed with the shops. Whoever saved the game in one is put back there.
+  this.venues=game.config?.street?VENUES.map(V=>({v:{id:'hall-'+V.id,sign:V.name,venue:V,x:V.x,z:V.z,facing:V.facing,entry:V.entry},x:V.entry.x,z:V.entry.z,yaw:V.entry.yaw})):[];for(const d of this.venues){const k=Math.floor(d.x/24)+':'+Math.floor(d.z/24);(this.grid.get(k)||this.grid.set(k,[]).get(k)).push(d)}this.read_=null;this.looked=new Set();const i=s.inside;this.back=i&&[i.u,i.d,i.h,i.yaw].every(Number.isFinite)&&this.venues.find(d=>d.v.venue.id===i.id)?{...i}:null}
+ serialize(){const r=this.room,p=this.game.player,l=r?.venue&&this.local(p);return{...(l?{inside:{id:r.venue.id,u:+l.u.toFixed(2),d:+l.d.toFixed(2),h:+(p.height||0).toFixed(2),yaw:+p.yaw.toFixed(3)}}:{}),outfits:[...this.outfits],read:this.read,hair:this.hair,specs:this.specs,owned:[...this.owned]}}
  wear(){const q=SPECS.find(q=>q.id===this.specs);setStyle({hair:{...this.hair},specs:q?[q.id,q.c1,q.c2]:null})}
  mayWear(i){return!OUTFITS[i]?.cost||this.outfits.has(i)}
  // Buildings arrive town by town, so they are filed as they come.
@@ -107,19 +113,25 @@ export class Stores{
  around(p,r){this.file();const out=[];for(let i=Math.floor((p.x-r)/24);i<=Math.floor((p.x+r)/24);i++)for(let j=Math.floor((p.z-r)/24);j<=Math.floor((p.z+r)/24);j++)for(const d of this.grid.get(i+':'+j)||[])if(distance(d,p)<r)out.push(d);return out}
  near(){const g=this.game,p=g.player;if(this.room||p.vehicle||g.dead||g.metro?.active||g.boarding||p.fly||p.swim||p.chute||(p.height||0)>.9)return null;const d=this.around(p,1.9).filter(d=>distance(d,p)<1.75).sort((a,b)=>distance(a,p)-distance(b,p))[0];return d&&footPathClear(p,d,g.boxes)?d:null}
  nearest(kinds){this.file();const p=this.game.player;let best=null,far=1e9;for(const l of this.grid.values())for(const d of l){const e=Math.hypot(d.x-p.x,d.z-p.z);if(e<far&&kinds.includes(this.kind(d.v))){far=e;best=d}}return best&&far<4000?{x:best.x,z:best.z,name:best.v.sign}:null}
- kind(v){return v.shop?'supply':kindOf(v.sign)}
- blocked(){const g=this.game;return g.specialActors?.alert.level?'店家看到警察在找你，把門鎖上了。':g.street.missions.active&&g.street.missions.crew?.some(e=>e.active&&e.hp>0&&distance(e,g.player)<40)?'外面還在打架，店員不肯開門。':''}
- prompt(){const r=this.room;if(!r){const d=this.near();return d?'進入 '+d.v.sign:null}if(this.seat)return'站起來';const o=this.focus;if(o){const q=this.info(o);return q.can?q.verb+'　'+q.name+(q.cost?' · NT$'+q.cost.toLocaleString():''):q.why}return this.atDesk()?(this.room.kind==='supply'?'跟店員買子彈和補給':'跟店員看全部商品'):null}
+ // Called once the rest of a saved game is in place.
+ resume(){const i=this.back,g=this.game,p=g.player;this.back=null;if(!i||p.vehicle||g.dead||g.metro?.active)return false;const d=this.venues.find(d=>d.v.venue.id===i.id);if(!d||distance(p,d)>6)return false;this.enter(d);const r=this.room,q=r.at(i.u,i.d),y=i.h>1&&r.strips?g.boxes.decks?.floor(q.x,q.z,i.h+.3)||0:0;if(Math.abs(i.u)<r.W/2&&i.d>1&&i.d<r.D&&Math.abs(y-(i.h>1?i.h:0))<.5&&fits(q.x,q.z,0,'foot',g.boxes,.43,y))Object.assign(p,{x:q.x,z:q.z,px:q.x,pz:q.z,yaw:i.yaw,pyaw:i.yaw,height:y,ph:y,deck:y});this.armed=true;this.said=true;return true}
+ kind(v){return v.venue?'hall':v.shop?'supply':kindOf(v.sign)}
+ blocked(){const g=this.game;return g.specialActors?.alert.level?this.near()?.v.venue?'警衛看到警察在找你，暫時不讓你進去。':'店家看到警察在找你，把門鎖上了。':g.street.missions.active&&g.street.missions.crew?.some(e=>e.active&&e.hp>0&&distance(e,g.player)<40)?'外面還在打架，店員不肯開門。':''}
+ prompt(){const r=this.room;if(!r){const d=this.near();return d?'進入 '+d.v.sign:null}if(this.seat)return'站起來';const o=this.focus;if(o){const q=this.info(o);return q.can?q.verb+'　'+q.name+(q.cost?' · NT$'+q.cost.toLocaleString():''):q.why}if(r_(this))return'問服務台';return this.atDesk()?(this.room.kind==='supply'?'跟店員買子彈和補給':'跟店員看全部商品'):null}
  atDesk(){const r=this.room;return!!r?.desk&&!this.scared&&(this.game.player.height||0)<1&&distance(r.desk,this.game.player)<1.25}
- interact(){const g=this.game;if(!this.room){const d=this.near();if(!d)return false;const no=this.blocked();if(no){g.emit('toast',no);return true}this.enter(d);return true}if(this.seat){this.stand();return true}if(this.focus){this.buy(this.focus);return true}if(this.atDesk()){g.emit('shop-menu','');return true}return true}
+ interact(){const g=this.game;if(!this.room){const d=this.near();if(!d)return false;const no=this.blocked();if(no){g.emit('toast',no);return true}this.enter(d);return true}if(this.seat){this.stand();return true}if(this.focus){this.buy(this.focus);return true}if(r_(this)){g.emit('toast',r_(this));return true}if(this.atDesk()){g.emit('shop-menu','');return true}return true}
  set(room,on){for(const b of this.solid(room.v)){b.solid=on?false:b.was0;b.sight=on?false:b.was1;b.off=on}if(room.upper)for(const b of this.above(room.v))b.off=on;for(const b of room.boxes){b.off=!on;if(b.layer==='ceiling'){continue}if(b.layer!=='arcade-floor'){b.solid=on;b.sight=on&&b.seen}}}
  // What lies over it, in the way of a room upstairs.
  above(v){return v.over||(v.over=[...this.game.boxes.query(v.x,v.z,2)].filter(b=>b.layer==='ceiling'&&Math.abs(b.x-v.x)<.5&&Math.abs(b.z-v.z)<.5&&b.w>5&&b.d>5))}
  // The one box that fills the ground floor.
- solid(v){const f=span(v);if(!v.core){v.core=[...this.game.boxes.query(v.x,v.z,2)].filter(b=>b.layer==='building'&&Math.abs(b.x-v.x)<3&&Math.abs(b.z-v.z)<3&&b.w>5&&b.d>5);for(const b of v.core){b.was0=b.solid;b.was1=b.sight}}return v.core}
- enter(d){const g=this.game,p=g.player;let r=this.rooms.get(d.v.id);if(!r){const county=g.bag?.local?.()?.county;r=roomOf(d.v,county);for(const b of r.boxes)b.seen=b.sight!==false;g.boxes.insert(r.boxes);const C=g.getCombat();for(const b of r.boxes)if(b.layer!=='arcade-floor')C.wallLookup?.set(b,{min:{x:b.x-b.w/2,y:b.y||0,z:b.z-b.d/2},max:{x:b.x+b.w/2,y:(b.y||0)+b.h,z:b.z+b.d/2}});this.rooms.set(d.v.id,r)}
+ solid(v){if(v.venue)return this.shell(v);const f=span(v);if(!v.core){v.core=[...this.game.boxes.query(v.x,v.z,2)].filter(b=>b.layer==='building'&&Math.abs(b.x-v.x)<3&&Math.abs(b.z-v.z)<3&&b.w>5&&b.d>5);for(const b of v.core){b.was0=b.solid;b.was1=b.sight}}return v.core}
+ // Whatever stands where a hall is while someone walks about in it: the house around it, all of it.
+ shell(v){if(!v.core){const V=v.venue,a=V.at(-V.W/2-.4,-.4),b=V.at(V.W/2+.4,V.D+.4),x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),z0=Math.min(a.z,b.z),z1=Math.max(a.z,b.z);v.core=[...this.game.boxes.query((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2+1)].filter(b=>b.layer!=='interior'&&b.layer!=='arcade-floor'&&!b.off&&b.x+b.w/2>x0&&b.x-b.w/2<x1&&b.z+b.d/2>z0&&b.z-b.d/2<z1);for(const b of v.core){b.was0=b.solid;b.was1=b.sight}}return v.core}
+ enter(d){const g=this.game,p=g.player;let r=this.rooms.get(d.v.id);if(!r){const county=g.bag?.local?.()?.county;if(d.v.venue)this.shell(d.v);r=d.v.venue?venueRoom(d.v):roomOf(d.v,county);for(const b of r.boxes)b.seen=b.sight!==false;g.boxes.insert(r.boxes);const C=g.getCombat();for(const b of r.boxes)if(b.layer!=='arcade-floor')C.wallLookup?.set(b,{min:{x:b.x-b.w/2,y:b.y||0,z:b.z-b.d/2},max:{x:b.x+b.w/2,y:(b.y||0)+b.h,z:b.z+b.d/2}});this.rooms.set(d.v.id,r)}
   for(const s of r.spots)s.left=s.stock??1;this.room=r;this.set(r,true);if(r.strips)g.boxes.decks?.put?.('room',r.strips);this.scared=false;this.focus=null;this.said=false;this.visits++;const q=r.at(r.door.u,[2.4,2.1,1.8,1.5].find(d=>[1,.75,.5].every(k=>{const c=r.at(r.door.u,1+(d-1)*k);return fits(c.x,c.z,0,'foot',g.boxes,.5)}))||1.0);Object.assign(p,{x:q.x,z:q.z,px:q.x,pz:q.z,yaw:r.yaw,pyaw:r.yaw,speed:0,mx:0,mz:0,height:0,ph:0,vy:0,vault:null});g.lastSafe=null;this.armed=false;g.emit('shop-in','',{kind:r.kind});g.emit('indoors','',{on:true});if((g.street.business.robbed.get('b'+r.id)||-1e9)>g.clock-300)this.scared=true;if(r.kind==='supply'&&g.ammoShop)g.ammoShop.navigation=null;if(g.street.waypoint&&distance(g.street.waypoint,d)<8)g.street.waypoint=null;return true}
- leave(quiet=false){const g=this.game,p=g.player,r=this.room;if(!r)return;this.seat=null;this.focus=null;this.set(r,false);g.boxes.decks?.drop?.('room');this.room=null;if(!quiet){const o=r.outside,yaw=angleDelta(0,o.yaw+Math.PI);Object.assign(p,{x:o.x,z:o.z,px:o.x,pz:o.z,yaw,pyaw:yaw,speed:0,mx:0,mz:0,height:0,ph:0,vy:0});g.lastSafe=null;g.emit('indoors','',{on:false});g.emit('save','')}}
+ leave(quiet=false){const g=this.game,p=g.player,r=this.room;if(!r)return;this.seat=null;this.focus=null;this.set(r,false);g.boxes.decks?.drop?.('room');this.room=null;if(!quiet){const o=this.free(r.outside),yaw=angleDelta(0,r.outside.yaw+Math.PI);Object.assign(p,{x:o.x,z:o.z,px:o.x,pz:o.z,yaw,pyaw:yaw,speed:0,mx:0,mz:0,height:0,ph:0,vy:0});g.lastSafe=null;g.emit('indoors','',{on:false});g.emit('save','')}}
+ // Just outside, or if a car has been left there, the nearest free place on the same side of the wall.
+ free(o){const g=this.game,ok=q=>fits(q.x,q.z,0,'foot',g.boxes)&&!g.vehicles.some(v=>v.active!==false&&Math.abs(v.h||0)<2&&distance(v,q)<9&&bodiesOverlap(q,'foot',v,v.type,.1))&&!g.entities.some(e=>e.active&&e.hp>0&&distance(e,q)<.7);if(ok(o))return o;for(let r=.8;r<13;r+=.8)for(let i=0;i<=8;i++)for(const k of i?[1,-1]:[1]){const a=k*i*Math.PI/17,q={...o,x:o.x-Math.sin(o.yaw+a)*r,z:o.z-Math.cos(o.yaw+a)*r};if(ok(q))return q}return o}
  // Where the save file should say the player is.
  where(){const o=this.room?.outside;return o?{x:o.x,z:o.z,yaw:o.yaw+Math.PI}:null}
  local(q){const r=this.room,o=r.at(0,0),dx=q.x-o.x,dz=q.z-o.z,s=Math.sin(r.yaw),c=Math.cos(r.yaw);return{u:dx*c-dz*s,d:dx*s+dz*c}}
@@ -128,10 +140,11 @@ export class Stores{
   if(!this.armed&&l.d>1.25)this.armed=true;const out=low&&Math.abs(l.u-r.door.u)<.85&&l.d<.66;if(out&&(this.armed||p.speed>.5&&Math.cos(angleDelta(r.yaw,p.yaw))<-.4)){this.leave();return}
   if(!this.said&&l.d>1.6){this.said=true;if(!this.scared)g.emit('toast','「'+r.line+'」')}
   if(this.seat){this.dine(dt);return}
-  const look=g.viewYaw??p.yaw;let best=null;for(const s of r.spots){const dist=distance(s,p),reach=s.reach||1.45;if(dist>reach||Math.abs((p.height||0)-(s.level||0))>1.2)continue;const a=Math.abs(angleDelta(look,Math.atan2(s.x-p.x,s.z-p.z)));if(a>1.15&&dist>.7)continue;const k=dist+a*.85;if(!best||k<best.k)best={s,k}}this.focus=this.scared?null:best?.s||null}
+  const look=g.viewYaw??p.yaw;let best=null;for(const s of r.spots){const dist=distance(s,p),reach=s.reach||1.45;if(dist>reach||Math.abs((p.height||0)-(s.level||0))>1.2)continue;const a=Math.abs(angleDelta(look,Math.atan2(s.x-p.x,s.z-p.z)));if(a>1.15&&dist>.7)continue;const k=dist+a*.85;if(!best||k<best.k)best={s,k}}this.focus=this.scared?null:best?.s||null;if(this.read_&&this.read_!==this.focus)this.read_=null}
  // ---- goods -------------------------------------------------------------------------------------------
  info(o){const g=this.game,p=g.player,i=ITEMS[o.id],n=g.inventory[o.id]?.count||0,poor=p.money<o.cost,no=t=>({can:false,why:t});let r;
-  if(o.k==='item')r={name:i.name,note:NOTES[o.id]||'',icon:o.id,verb:'買',...(o.left<=0?no('賣完了'):n>=SUPPLY_LIMIT?no('帶不下了，最多 '+SUPPLY_LIMIT+' 件'):g.bag&&!g.bag.space(o.id)?no('背包放不下'):{can:true}),have:n?'已有 '+n:''};
+  if(o.k==='view'){const open=this.read_===o;r={name:o.name,note:open?o.text:o.by+'　'+o.year+'　'+o.made,verb:open?'看完了':'看說明牌',can:true,long:open}}
+  else if(o.k==='item')r={name:i.name,note:NOTES[o.id]||'',icon:o.id,verb:'買',...(o.left<=0?no('賣完了'):n>=SUPPLY_LIMIT?no('帶不下了，最多 '+SUPPLY_LIMIT+' 件'):g.bag&&!g.bag.space(o.id)?no('背包放不下'):{can:true}),have:n?'已有 '+n:''};
   else if(o.k==='arm')r={name:i.name,note:FEEL[o.id]?.note||NOTES[o.id]||'',icon:o.id,verb:'買',...(n||o.left<=0?no('已經有了'):g.bag&&!g.bag.space(o.id)?no('背包放不下'):{can:true})};
   else if(o.k==='meal')r={name:o.name,note:'坐下來吃　生命 +'+o.hp+(o.boost?'，之後 '+o.boost+' 秒跑得更快':''),verb:'坐下來吃',can:true};
   else if(o.k==='rest')r={name:o.name,note:'生命和體力全滿',verb:'住一晚',can:true};
@@ -146,7 +159,7 @@ export class Stores{
   else if(o.k==='bag'){const b=g.bag?.next?.();r=b?{name:b.name,note:'可以裝 '+b.room+' 格',verb:'換這個',cost:b.cost,can:true}:{name:'背包',note:'已經是最大的了',...no('不用換了')}}
   r.cost=r.free?0:r.cost??o.cost;if(r.can&&p.money<r.cost)Object.assign(r,no('還差 NT$'+Math.ceil(r.cost-p.money).toLocaleString()));return r}
  broken(){const g=this.game,o=this.room.outside;return g.vehicles.filter(v=>v.active!==false&&v.owned&&!v.burnt&&!v.craft&&v.hp<99&&distance(v,o)<42).sort((a,b)=>distance(a,o)-distance(b,o))[0]||null}
- buy(o){const g=this.game,p=g.player,q=this.info(o);if(!q.can){g.emit('toast',q.why);return false}
+ buy(o){const g=this.game,p=g.player,q=this.info(o);if(o.k==='view'){this.look(o);return true}if(!q.can){g.emit('toast',q.why);return false}
   const pay=t=>{p.money-=q.cost;g.emit(q.cost?'bought':'toast',t,{cost:q.cost});g.emit('save','')};
   if(o.k==='item'||o.k==='arm'){o.left--;g.bag?g.bag.add(o.id):g.inventory[o.id].count++;pay(q.name+(q.cost?' · -NT$'+q.cost.toLocaleString():''))}
   else if(o.k==='meal'){this.seat={...o.seat,o,t:0,given:0,x0:p.x,z0:p.z};p.speed=0;p.mx=p.mz=0;pay(q.name+' · -NT$'+q.cost)}
@@ -160,9 +173,11 @@ export class Stores{
   else if(o.k==='book'){this.read[o.skill]++;pay('讀完了'+q.name+' · -NT$'+q.cost);g.street.growth.add(o.skill,BOOK_XP)}
   else if(o.k==='bag'){p.money-=q.cost;g.bag.level++;g.emit('bought','換成'+q.name+' · -NT$'+q.cost.toLocaleString(),{cost:q.cost});g.emit('save','')}
   return true}
+ // The caption beside a work, open and shut. Someone who has read them all is told so once.
+ look(o){const g=this.game,r=this.room;if(this.read_===o){this.read_=null;return}this.read_=o;const n=r.spots.length,had=r.spots.every(s=>this.looked.has(s.id));this.looked.add(o.id);g.emit('page','');if(!had&&r.spots.every(s=>this.looked.has(s.id)))g.emit('feat','',{title:'看完全館',detail:r.name+'　'+n+' 件作品',small:true})}
  // A meal takes a few seconds and does its good while you eat.
  dine(dt){const g=this.game,p=g.player,s=this.seat;s.t+=dt;const k=clamp((s.t-.9)/3.6,0,1),due=s.o.hp*k;if(due>s.given){p.hp=Math.min(100,p.hp+due-s.given);s.given=due}if(k>=1&&!s.done){s.done=true;if(s.o.boost)p.boost=Math.max(p.boost||0,s.o.boost);g.emit('toast','吃飽了。')}if(s.t>5.6)this.stand()}
  stand(){const s=this.seat;if(!s)return;const p=this.game.player;p.hp=Math.min(100,p.hp+Math.max(0,s.o.hp-s.given));if(s.o.boost)p.boost=Math.max(p.boost||0,s.o.boost);this.seat=null}
  // Pointing a gun at the counter still works, but the shop will not serve you afterwards.
- held(){const r=this.room,g=this.game,p=g.player;if(!r?.clerk||this.scared)return null;const a=Math.abs(angleDelta(g.viewYaw??p.yaw,Math.atan2(r.clerk.x-p.x,r.clerk.z-p.z)));return distance(r.clerk,p)<6.5&&a<.35?{id:'b'+r.id,name:r.name}:null}
+ held(){const r=this.room,g=this.game,p=g.player;if(!r?.clerk||this.scared||r.venue)return null;const a=Math.abs(angleDelta(g.viewYaw??p.yaw,Math.atan2(r.clerk.x-p.x,r.clerk.z-p.z)));return distance(r.clerk,p)<6.5&&a<.35?{id:'b'+r.id,name:r.name}:null}
 }

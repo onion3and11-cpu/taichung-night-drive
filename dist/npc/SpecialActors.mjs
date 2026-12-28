@@ -3,6 +3,7 @@ import {bodiesOverlap,distance,actorRadius,clamp,angleDelta,footPathClear,fits,s
 import {roadRoute} from '../world/RoadGraph.mjs';
 import {assignBody} from './ActorProfile.mjs';
 import {HAVENS} from '../data/havens.mjs';
+import {spots,note,SIGHT} from '../street/Sight.mjs';
 import {enlist,POSTS} from '../data/characters.mjs';
 
 const SPECS=[
@@ -29,9 +30,15 @@ export class SpecialActors{
   const P=g.player,candidates=nodes.filter(n=>(initial||Math.abs(n.x-P.x)<110&&Math.abs(n.z-P.z)<110)&&n.links.length&&(!g.config.regions||g.config.regionAt(n.x,n.z)?.id===g.region?.id)&&(g.player.vehicle||distance(n,g.player)>actorRadius(e)+actorRadius(g.player)+.1)&&fits(n.x,n.z,0,'foot',g.boxes,actorRadius(e))&&!g.entities.some(o=>o!==e&&o.active&&distance(n,o)<2)&&!g.vehicles.some(v=>v.active!==false&&distance(n,v)<4)&&(initial||(distance(n,g.player)>35&&distance(n,g.player)<110&&!this.inView(n)))&&!(e.role==='team'&&g.street&&HAVENS.some(h=>Math.abs(h.x-n.x)<32&&Math.abs(h.z-n.z)<32))).sort((a,b)=>Math.abs(distance(a,anchor)-(initial?0:60))-Math.abs(distance(b,anchor)-(initial?0:60)));
   const n=candidates[0];if(!n)return false;Object.assign(e,{x:n.x,z:n.z,px:n.x,pz:n.z,yaw:0,pyaw:0,active:true,node:n.id,target:null,wait:1,path:[],repath:0,speed:0,stun:0,cool:0,windup:0,kick:0,fly:null,floor:0,deck:0});return true;
  }
+ // Where the player was last seen there is nobody: look about, then try the corners around it.
+ comb(e,at,dt){const g=this.game;if(e.beat&&distance(e.beat.from,at)>5)e.beat=null;if(!e.beat){if(distance(e,at)>2.6)return false;e.beat={from:{x:at.x,z:at.z},to:null,look:1.5,side:e.style%2?1:-1}}
+  const b=e.beat;if(b.look>0){b.look-=dt;e.speed=0;e.windup=0;e.yaw+=b.side*2.3*dt;return true}if(!b.to){const near=(g.pedestrianManager.local?.(e)||g.pedestrianManager.nodes).filter(n=>distance(n,at)<42&&distance(n,e)>7&&distance(n,e)<34);b.to=near[Math.floor(g.random()*near.length)]||null;b.left=11;if(!b.to){b.look=1.4;b.side*=-1;return true}}
+  b.left-=dt;if(distance(e,b.to)<1.4||b.left<=0){b.to=null;b.look=1.3;b.side*=-1;return true}this.pursue(e,b.to,dt,3);return true}
+ // One word when they lose the player, one when they find them again.
+ tell(a,lost){const g=this.game;if(!a.level){a.lost=false;return}if(lost===!!a.lost)return;const t=g.clock;if(lost){a.lost=true;a.lostAt=t;g.emit('searching','警方跟丟了，正在搜尋。')}else{a.lost=false;if(t-a.lostAt>.8&&a.lastSeen>=a.lastReport){g.emit('spotted','又被警方看到了！')}}}
  armed(e){if(e.stats)return e.role==='police'?this.alert.level>=3&&!!e.stats.gun:!!e.gun;return e.role==='police'?this.alert.level>=(this.game.config.street?3:2):!!e.gun}
  update(dt,initial=false){const g=this.game,a=this.alert;
-  if(g.config.street){if(a.heat>0){const hidden=g.clock-Math.max(a.lastSeen,a.lastReport),need=4+a.level*2.2;a.search=clamp(hidden/need,0,1);if(hidden>need){const chased=a.level;a.heat=0;a.level=0;a.search=0;if(chased)g.emit('cleared','已甩開警方。')}}else a.search=0}else
+  if(g.config.street){if(a.heat>0){const hidden=g.clock-Math.max(a.lastSeen,a.lastReport);this.tell(a,hidden>SIGHT.grace);const need=4+a.level*2.2;a.search=clamp(hidden/need,0,1);if(hidden>need){const chased=a.level;a.heat=0;a.level=0;a.search=0;a.lost=false;if(chased)g.emit('cleared','已甩開警方。')}}else{a.search=0;a.lost=false}}else
   if(a.heat>0&&g.clock-a.lastReport>6&&g.clock-a.lastSeen>10){a.heat=Math.max(0,a.heat-dt*2);const before=a.level;a.level=Math.ceil(a.heat/30);if(before&&!a.level)g.emit('toast','警方搜索結束。')}
   this.timer-=dt;if(this.timer>0&&!initial)return;this.timer=.6;const limit=g.quality===0?4:6;
   for(let i=0;i<this.pool.length;i++){const e=this.pool[i],wanted=i<limit&&(e.role!=='team'||this.isNight()||e.aggro>0),d=distance(e,g.player);
@@ -66,11 +73,11 @@ export class SpecialActors{
  step(e,dt){if(!e.active)return;const g=this.game,p=g.player,d=distance(e,p),st=g.config.street?e.stats:null;e.cool=Math.max(0,e.cool-dt*(st&&e.role==='team'&&e.cool>0?this.rally(e):1));e.stun=Math.max(0,e.stun-dt);e.kick=Math.max(0,e.kick-dt*6);e.aggro=Math.max(0,e.aggro-dt);
   if(e.hp<=0){e.speed=0;e.windup=0;e.down=Math.max(0,e.down-dt);e.state='DOWN';return}if(e.stun>0||g.dead){e.speed=0;e.windup=0;return}
   if(e.role==='guard'&&e.flee>0){e.flee=Math.max(0,e.flee-dt);e.state='RETREAT';const length=Math.max(.1,d);this.walk(e,{x:e.x+(e.x-p.x)/length*5,z:e.z+(e.z-p.z)/length*5},dt,3.2);return}
-  const police=e.role==='police',lure=g.street?.gadgets.lured(e,d),far=police&&g.combat?.umbrella&&p.weapon==='umbrella'&&!p.vehicle?24:60,visible=!lure&&d<far&&visibleLine(e,p,g.boxes)&&!g.street?.gadgets.hidden(e,p),hostile=police?this.alert.level>0:e.mission?(e.leave?false:e.aggro>0||d<17&&visible&&!p.vehicle):e.role==='team'&&(e.aggro>0||this.isNight()&&d<13&&visible);
+  const police=e.role==='police',lure=g.street?.gadgets.lured(e,d),visible=!lure&&(police&&g.config.street?spots(g,e,'foot'):d<60&&visibleLine(e,p,g.boxes)&&!g.street?.gadgets.hidden(e,p)),hostile=police?this.alert.level>0:e.mission?(e.leave?false:e.aggro>0||d<17&&visible&&!p.vehicle):e.role==='team'&&(e.aggro>0||this.isNight()&&d<13&&visible);
   if(lure&&(hostile||police||e.role==='team'&&!e.mission)){e.state='SEARCH';e.windup=0;if(distance(e,lure)>3.2)this.pursue(e,lure,dt,3.6);else{e.speed=0;e.yaw=Math.atan2(lure.x-e.x,lure.z-e.z)}return}
   if(!hostile){e.state='PATROL';e.windup=0;if(e.mission&&!e.leave){e.speed=0;return}this.patrol(e,dt);return}if(e.mission)e.aggro=999;
-  if(visible){e.lastSeen={x:p.x,z:p.z,deck:p.vehicle?0:p.deck||0};if(police){this.alert.lastSeen=g.clock;this.alert.lastKnown={...e.lastSeen}}else e.aggro=12}
-  const goal=visible?p:e.lastSeen||this.alert.lastKnown;e.state=visible?'CHASE':'SEARCH';
+  if(visible){e.lastSeen={x:p.x,z:p.z,deck:p.vehicle?0:p.deck||0};if(police)note(g);else e.aggro=12}
+  const goal=visible?p:police&&g.config.street&&this.alert.lastKnown||e.lastSeen||this.alert.lastKnown;e.state=visible?'CHASE':'SEARCH';if(visible)e.beat=null;else if(police&&g.config.street&&goal&&this.comb(e,goal,dt))return;
   if(!goal){this.patrol(e,dt);return}
   const gun=this.armed(e),street=!!g.config.street,ball=st?.ranged==='ball',shoots=gun||ball,late=st?.boss&&e.phase===2,reach=st?shoots?st.reach:2.7:gun?32:2.7,wind=(st?st.wind*(gun||!st.gun?1:.9):gun?.6:.55)*(late?.7:1),rest=(st?st.rest:gun?1.25:1.65)*(late?.7:1),pace=st?st.speed*(late?1.3:1):police?5.1:4.5;
   if(st?.boss&&e.phase===1&&e.hp<e.maxHp*.5){e.phase=2;e.cool=0;e.windup=0;g.emit('whistle','總教頭吹了哨，朝你走過來。')}

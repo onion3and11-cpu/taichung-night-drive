@@ -26,6 +26,6 @@ function browser(){if(installed||framed||window.claude?.use)return;const label=/
 if(button){browser();if(window.claude?.use)hosted().catch(()=>{});
  // Offline copy. Only on the player's own site; Claude's pages do not allow it and do not need it.
  if('serviceWorker'in navigator&&!framed&&!window.claude&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))){const had=!!navigator.serviceWorker.controller;let fresh=false;
-  // A new version is fetched in the background. On the title screen it takes over at once; during play it waits for the next start.
+  // A new version is asked for on every start, because the browser may put that off for as long as the game keeps talking to it, and fetched in the background. On the title screen it takes over at once; during play it waits for the next start.
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||fresh)return;fresh=true;if(!document.body.classList.contains('playing'))location.reload();else say('新版已經下載好，下次打開就是新版。')});
-  navigator.serviceWorker.register('sw.js').then(r=>{const look=()=>r.update().catch(()=>{});setInterval(look,36e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()})}).catch(()=>{})}}
+  navigator.serviceWorker.register('sw.js').then(r=>{const look=()=>r.update().catch(()=>{});if(r.active)look();setInterval(look,36e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)look()})}).catch(()=>{})}}

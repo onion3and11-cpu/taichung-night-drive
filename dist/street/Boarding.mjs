@@ -10,6 +10,7 @@ export const DOORS={
  jeep:{w:.83,floor:.62,high:true,bare:true,ez:-.05},
  heli:{w:.98,floor:.62,high:true,bare:true,ez:.34,reach:.44},plane:{w:.66,floor:.68,high:true,bare:true,ez:.36,reach:.46},
  forklift:{w:.56,floor:.62,high:true,bare:true,ez:.02,reach:.34},tug:{w:.68,floor:.54,high:true,bare:true,ez:.0,reach:.34},hauler:cab(1.2,3.22,1.12),stairs:cab(.96,2.0,.78),jet:{w:.90,floor:1.02,high:true,bare:true,ez:3.6,reach:.40},
+ tank:{w:1.72,floor:1.60,high:true,bare:true,ez:-.10,reach:.42},lynx:cab(1.16,.02,.92),flyfish:cab(1.18,2.18,1.12),kite:{w:.86,floor:1.78,high:true,bare:true,ez:4.15,reach:.5},
  tractor:{w:.62,floor:.76,high:true,bare:true,ez:.10,reach:.34}
 };
 const SEDAN=[.37,-.20,.44];

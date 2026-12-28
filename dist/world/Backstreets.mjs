@@ -17,7 +17,14 @@ export function buildBack(b,v,level){const fine=b.assets.art&&level===0,kind=b.a
  if(v.roof<2){const w=v.w*(v.roof?.62:.92),d=v.d*(v.roof?.9:.6),x=v.x+(v.roof?-.18:0)*v.w,h=2.5;b.box(x,v.h+.5+h/2,v.z,w,h,d,TIN[v.tone],'metal');b.box(x,v.h+.56+h,v.z,w+.7,.14,d+.7,TIN[(v.tone+3)%5],'metal')}
  else if(v.roof===2)b.box(v.x+v.w*.25,v.h+1.6,v.z-v.d*.22,3,2.5,2.8,v.color,'plaster');
  if(v.roof!==0){const s=v.id%2?1:-1;if(fine&&b.assets.fineModels)b.part('bl:tank:body',v.x+s*v.w*.28,v.h+.4,v.z+v.d*.26,1,1,1,'#ffffff','model',v.id);else b.cylinder(v.x+s*v.w*.28,v.h+1.45,v.z+v.d*.26,1.5,2,1.5,'#b9c4c0','metal')}
- if(level===0&&v.id%3===0){b.cylinder(v.x-v.w*.3,v.h+2.2,v.z-v.d*.3,.06,4,.06,'#aab1a5');b.box(v.x-v.w*.3,v.h+3.4,v.z-v.d*.3,1.9,.04,.04,'#aab1a5')}}
+ if(level===0&&v.id%3===0){b.cylinder(v.x-v.w*.3,v.h+2.2,v.z-v.d*.3,.06,4,.06,'#aab1a5');b.box(v.x-v.w*.3,v.h+3.4,v.z-v.d*.3,1.9,.04,.04,'#aab1a5')}
+ if(fine&&b.assets.fineModels)dress(b,v)}
+// What collects on a side wall over forty years: cooling units, drains, a tin hood, the electricity meter. All of it above head height or flat on the wall.
+function dress(b,v){for(const k of[v.id%4,(v.id+1)%4]){const yaw=k*Math.PI/2,nx=Math.round(Math.sin(yaw)),nz=Math.round(Math.cos(yaw)),w=nx?v.d:v.w,d=nx?v.w:v.d;if(w<5)continue;const at=(u,o)=>[v.x+u*nz+nx*(d/2+o),v.z-u*nx+nz*(d/2+o)],put=(u,y,o,ww,hh,dd,c,kind='metal')=>{const[x,z]=at(u,o);b.box(x,y,z,ww,hh,dd,c,kind,yaw)},r=n=>{const q=Math.sin(v.id*12.9+k*4.7+n*7.3)*43758.5;return q-Math.floor(q)};
+  for(let i=0;i<Math.min(4,v.floors);i++)if(r(i)<.72){const[x,z]=at((r(i+9)-.5)*(w-2.2),.02);b.part('bl:ac:body',x,2.95+i*3.05,z,1,1,1,r(i+4)>.5?'#ffffff':'#efe8d8','model',yaw)}
+  const p=w/2-.3-r(20)*.5;put(p,v.h/2+1,.07,.1,v.h-2,.1,['#8e9b90','#a7afa0','#8f8a78'][v.id%3]);put(p-.16,v.h/2+1.3,.05,.06,v.h-2.8,.06,'#6f7a72');
+  put(-w/2+.75,1.86,.06,.42,.56,.12,'#9aa59b');put(-w/2+.75,1.92,.125,.24,.2,.02,'#2d3a3c','glass');
+  if(r(30)<.6){const u=(r(31)-.5)*(w-4.4);put(u,2.92,.42,2.9,.05,.9,['#5f8f7b','#93604c','#4f7390','#8f938b'][v.id%4]);put(u,2.84,.85,2.9,.14,.04,'#7c857c')}}}
 // Windows, frames, stained walls and a few lights left on, all worked out per pixel, so a whole block costs one draw.
 export function blockSurface(m,texture,lit){m.onBeforeCompile=s=>{Object.assign(s.uniforms,{artMap:{value:texture},blockLit:lit});
   s.vertexShader='varying vec3 vArtP;varying vec3 vArtN;varying vec2 vHouse;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>

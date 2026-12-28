@@ -1,0 +1,33 @@
+// Roads are known as roads, their edges are not felt, and off them every vehicle is slowed by its own measure and by degrees.
+import assert from 'node:assert/strict';
+import {fresh,boxes} from './street-missions.mjs';
+import {pad,frame} from './fixtures/pad.mjs';
+import {MODELS} from '../dist/street/Models.mjs';
+import {fits} from '../dist/core.mjs';
+import {GREATER_ROADS} from '../dist/data/greater.mjs';
+import {ROUTES} from '../dist/data/routes.mjs';
+import {LANES} from '../dist/data/sights.mjs';
+import {besideRoad,softTop,SOFT} from '../dist/data/ground.mjs';
+import {estimate} from '../dist/street/Gauge.mjs';
+const g=fresh(null,5),p=g.player;for(const v of g.trafficManager.pool)v.active=false;g.trafficManager.setPopulation=()=>{};g.street.parked.step=()=>{};g.street.depots.step=()=>{};g.pedestrianManager.populate=()=>{};for(const e of g.entities)e.active=false;
+// ---- every place where traffic runs or a road is painted -------------------------------------------------------------
+{let n=0;const bad=[],D=boxes.decks,see=(k,x,z,h)=>{n++;if(h>.01&&D.floor(x,z,h+.6)>.01)return;if(!g.roadTest({x,z}))bad.push(k+' '+Math.round(x)+','+Math.round(z))};
+ for(const l of g.trafficManager.graph.lanes)for(let t=0;t<=l.length;t+=6)see(l.road.id,l.start.x+l.dx*t,l.start.z+l.dz*t,l.h0+(l.h1-l.h0)*t/l.length);
+ for(const r of[...ROUTES,...LANES])for(let i=1;i<r.points.length;i++){const a=r.points[i-1],b=r.points[i],l=Math.hypot(b.x-a.x,b.z-a.z)||1,ux=(b.x-a.x)/l,uz=(b.z-a.z)/l;for(let t=0;t<l;t+=6)for(const o of[-r.width/2+.6,0,r.width/2-.6])see(r.id,a.x+ux*t-uz*o,a.z+uz*t+ux*o,r.y?.[i-1]||0)}
+ assert(n>1e5);assert.equal(bad.length,0,bad.length+' of '+n+': '+bad.slice(0,6).join(' | '));console.log('PASS '+n+' places on traffic lanes, open roads, slip roads and access lanes: all known as road')}
+const put=(q,model,speed=0,mods)=>{for(const v of g.vehicles)v.occupied=false;const c=g.vehicles.find(v=>v.id==='car0');Object.assign(c,{model,type:MODELS[model].type,mods,tune:null,occupied:true,active:true,hp:100,burnt:false,steer:0,slip:0,soft:0,softX:undefined,touch:null,h:0,deck:0});Object.assign(p,{x:q.x,z:q.z,px:q.x,pz:q.z,yaw:q.yaw,speed,vy:0,height:0,deck:0,vehicle:c.id,hp:100,long:undefined,roof:false});g.syncVehicle();g.lastSafe=null;g.drain();return c};
+// ---- over the kerb and back at speed: the edge itself is not a wall ------------------------------------------------------
+let edge=null;for(const r of GREATER_ROADS.filter(r=>r.axis==='x'&&r.start<0&&r.end>-1700&&r.fixed>-490&&r.fixed<300))for(const s of[1,-1])for(let x=Math.max(r.start,-1700)+20;x<Math.min(r.end,90)-20&&!edge;x+=2){const at=k=>r.fixed+s*k;if(g.roadTest({x,z:at(r.width/2+1.2)}))continue;let ok=true;for(let k=r.width/2-3;ok&&k<=r.width/2+1.5;k+=.5)for(const d of[-1,0,1,2,3])if(!fits(x+d,at(k),Math.PI/2,'car',boxes,3.9)){ok=false;break}if(ok)edge={x,at,w:r.width/2,name:r.name||r.id}}
+assert(edge,'no open kerb');
+for(const model of['sedan','coupe','scooter','bus']){const c=put({x:edge.x,z:edge.at(edge.w-3),yaw:Math.PI/2},model,MODELS[model].max*.9);let low=1e9,drop=0;const kinds=new Set();for(let i=0;i<150;i++){const v=p.speed,k=edge.w-3+(i<20||i>130?0:4.5*Math.min(1,(i-20)/25,(130-i)/25));p.z=p.pz=edge.at(k);p.x=p.px=edge.x+(i%4)*.3;p.yaw=Math.PI/2;c.hp=100;g.step(1/60,{forward:1});g.drain();if(!g.roadTest(p))kinds.add(besideRoad(p.x,p.z));drop=Math.max(drop,v-p.speed);low=Math.min(low,p.speed)}assert(kinds.has('paved'),'never off it: '+[...kinds].join());assert(low>MODELS[model].max*.85&&drop<.25,model+' fell to '+(low*3.6).toFixed(0)+' km/h, '+drop.toFixed(2)+' in one step')}
+console.log('PASS across the edge of '+edge.name+' onto the pavement and back: nobody loses more than a breath of speed');
+// ---- grass and sand: each its own speed, reached by degrees ------------------------------------------------------------------
+{const top={},worst={};for(const kind of['grass','sand'])for(const model of['scooter','racer','sedan','taxi','coupe','comet','van','bus','jeep','atv','minitruck','tractor','tank','lynx']){const M=MODELS[model],c=put({x:-300,z:102,yaw:Math.PI/2},model,M.max),old=g.roadTest;g.roadTest=()=>false;let hard=0;for(let i=0;i<60*14;i++){const v=p.speed;p.x=p.px=-300;p.z=p.pz=102;p.yaw=Math.PI/2;c.hp=100;c.under=kind;c.softX=-300;c.softZ=102;g.step(1/60,{forward:1});g.drain();hard=Math.max(hard,(v-p.speed)*60)}g.roadTest=old;(top[kind]||={})[model]=Math.round(p.speed*3.6);worst[model]=hard;assert(kind==='grass'?Math.abs(p.speed-softTop(M,model))<softTop(M,model)*.07:p.speed>softTop(M,model)*.7&&p.speed<softTop(M,model),kind+' '+model+' '+(p.speed*3.6).toFixed(0)+' for '+(softTop(M,model)*3.6).toFixed(0));assert(hard<9.8,model+' loses '+hard.toFixed(1)+' m/s² on '+kind)}
+ const T=top.grass;assert(new Set(['sedan','coupe','comet','van','bus','scooter'].map(m=>T[m])).size>=6,'all the same: '+JSON.stringify(T));assert(T.jeep>T.comet+20&&T.atv>T.racer+15&&T.lynx>T.sedan+30&&T.tractor>=37);assert(Object.keys(T).every(m=>top.sand[m]<=T[m]));console.log('PASS on grass '+Object.entries(T).map(([m,v])=>m+' '+v).join(', ')+' km/h; sand a little less; never more than '+Math.max(...Object.values(worst)).toFixed(1)+' m/s²')}
+// ---- what is where -----------------------------------------------------------------------------------------------------------
+for(const[x,z,want]of[[-300,118,'paved'],[-1007,158,'grass'],[-226,-160,'grass'],[-3400,300,'grass']])assert.equal(besideRoad(x,z),want,x+','+z);for(const k of Object.values(SOFT))assert(k>=0&&k<=1.3);
+// ---- a thumb on the button is a foot to the floor ------------------------------------------------------------------------------
+{const run=async(mode)=>{const c=put({x:-300,z:102,yaw:Math.PI/2},'coupe'),k=await pad(g,{mode});g.touch=mode==='mobile';mode==='mobile'?k.hold('w'):k.key('KeyW');for(let i=0;i<360;i++){p.x=p.px=-300;p.z=p.pz=102;p.yaw=Math.PI/2;frame(g,k)}return p.speed*3.6},a=await run('desktop'),b=await run('mobile');assert(Math.abs(a-b)<.01&&a>125,a+' '+b);console.log('PASS six seconds flat out: '+a.toFixed(0)+' km/h by key and '+b.toFixed(0)+' by touch')}
+// ---- fitted parts, and what is said on getting in --------------------------------------------------------------------------------
+{const c=put({x:-300,z:102,yaw:Math.PI/2},'sedan',0,{engine:3});for(let i=0;i<60*25;i++){p.x=p.px=-300;p.z=p.pz=102;p.yaw=Math.PI/2;g.step(1/60,{forward:1});g.drain()}assert(Math.abs(p.speed*3.6-118)<1,'tuned '+p.speed*3.6);assert.equal(estimate(c),'老街房車　極速約 118 km/h（改裝後）');c.mods=undefined;c.tune=null;assert.equal(estimate(c),'老街房車　極速約 100 km/h');console.log('PASS the figure given on getting in is the one that is reached: 100 km/h, 118 with the engine done')}
+process.exit(0);

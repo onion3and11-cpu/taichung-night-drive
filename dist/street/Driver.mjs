@@ -1,4 +1,4 @@
-import {distance,clamp,angleDelta,fits,bodiesOverlap,segmentCandidates,segmentHitsBox} from '../core.mjs';
+import {shoulder,distance,clamp,angleDelta,fits,bodiesOverlap,segmentCandidates,segmentHitsBox} from '../core.mjs';
 import {roadRoute} from '../world/RoadGraph.mjs';
 import {modelOf} from './Models.mjs';
 
@@ -10,7 +10,8 @@ export function driveTo(game,v,goal,dt,{max=18,ram=false,stopAt=0}={}){
  const ai=v.ai||(v.ai={path:[],repath:0,stuck:0,reverse:0});ai.repath-=dt;
  const knocked=v.knock&&Math.hypot(v.knock.x,v.knock.z)>2;if(knocked||v.hp<=0){v.speed*=Math.exp(-dt*3);return}
  let target=goal;const d=distance(v,goal);
- const high=v.deck>.8?v.deck:0;if(!(d<70&&!(v.deck>1)&&!(goal.deck>1)&&carClear(v,goal,game.boxes))){
+ // The height is always told: near the foot of a ramp the slope itself must not count as a wall.
+ const high=v.deck||0;if(!(d<70&&!(v.deck>1)&&!(goal.deck>1)&&carClear(v,goal,game.boxes))){
   if(ai.repath<=0){ai.path=roadRoute(v,goal,game.boxes,game.trafficManager.graph);ai.repath=1.1+game.random()*.5}
   while(ai.path.length>1&&distance(v,ai.path[0])<7.5)ai.path.shift();target=ai.path[0]||goal;
  }else ai.path=[];
@@ -21,7 +22,7 @@ export function driveTo(game,v,goal,dt,{max=18,ram=false,stopAt=0}={}){
  if(stopAt&&d<stopAt)desired=0;
  if(ai.reverse>0){ai.reverse-=dt;desired=-5}
  v.speed+=clamp(desired-v.speed,-model.brake*1.2*dt,model.accel*1.15*dt);
- const grip=clamp(Math.abs(v.speed)/5,0,1),yaw=v.yaw+clamp(ai.reverse>0?-delta:delta,-turnRate*dt*1.0,turnRate*dt)*grip;if(fits(v.x,v.z,yaw,v.type,game.boxes,.43,high))v.yaw=yaw;
+ const grip=clamp(Math.abs(v.speed)/5,0,1),yaw=v.yaw+clamp(ai.reverse>0?-delta:delta,-turnRate*dt*1.0,turnRate*dt)*grip;if(fits(v.x,v.z,yaw,v.type,game.boxes,.43,high))v.yaw=yaw;else shoulder(v,yaw,v.type,game.boxes,high,dt);
  const dx=Math.sin(v.yaw)*v.speed*dt,dz=Math.cos(v.yaw)*v.speed*dt;let moved=false;
  for(const [mx,mz]of[[dx,dz],[dx,0],[0,dz]]){if(!mx&&!mz||!fits(v.x+mx,v.z+mz,v.yaw,v.type,game.boxes,.43,high))continue;const q={x:v.x+mx,z:v.z+mz,yaw:v.yaw,h:v.h||0};
   const hit=game.vehicles.find(o=>o!==v&&o.active!==false&&bodiesOverlap(q,v.type,o,o.type)&&distance(q,o)<distance(v,o));

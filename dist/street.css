@@ -44,8 +44,8 @@ body.playing .vignette{background:radial-gradient(620px 230px at 0 0,#040e12b8,t
 #speedometer,#combatHud{right:24px;bottom:24px;background:none;border:0;padding:0;text-shadow:0 1px 2px #06100fcc,0 0 14px #06100f99}
 #speedometer>span{font-size:13px;letter-spacing:0;color:#e9ece2}
 #speedometer b{font-size:64px;line-height:1;font-weight:800;letter-spacing:-2px;color:var(--paper)}
-#speedometer small{font-size:13px;color:#e9ece2}#vehicleHealth{display:none!important}
-.vehicle-track{height:4px;width:150px;margin:8px 0 0 auto;background:#0e1a1fcc;border-radius:2px;overflow:hidden}.vehicle-track i{display:block;height:100%;background:var(--paper)}.vehicle-track i.low{background:var(--ember)}
+#speedometer small{font-size:13px;color:#e9ece2}.durability{display:flex;justify-content:flex-end;align-items:baseline;gap:8px;margin-top:6px}#speedometer #vehicleHealth{display:block;font:700 14px/1.2 var(--type);font-variant-numeric:tabular-nums;color:#e9ece2}#vehicleLoss{font:800 15px/1.2 var(--type);font-style:normal;color:#ffb0a0}#vehicleLoss.hidden{display:none}#speedometer[data-condition=worn] #vehicleHealth{color:#f2cf5b}#speedometer[data-condition=bad] #vehicleHealth{color:#ff8f7d}
+.vehicle-track{height:7px;width:150px;margin:4px 0 0 auto;background:#0e1a1fcc;border-radius:2px;overflow:hidden}.vehicle-track i{display:block;height:100%;background:var(--paper)}.vehicle-track i.worn{background:#e9c04a}.vehicle-track i.low{background:var(--ember)}
 #combatHud #weaponName{font-size:14px;color:#e9ece2}#combatHud strong{font-size:32px;color:var(--paper);font-variant-numeric:tabular-nums}#combatHud small{font-size:12px;color:#cfd8d0}
 /* centre messages */
 #subtitle{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);max-width:min(680px,60vw);text-align:center;font-size:20px;line-height:1.55;color:var(--paper);cursor:pointer;z-index:5;text-shadow:0 1px 2px #06100f,0 0 10px #06100f,0 0 22px #06100f}

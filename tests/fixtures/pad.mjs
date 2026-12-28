@@ -1,7 +1,7 @@
 // The page's own InputManager on a page made of nothing: tests press keys and touch buttons, and hand on what comes out.
 const makeTarget=(data={})=>{const L={};return{L,dataset:data,style:{},classList:{toggle(){},contains:()=>false},setAttribute(){},setPointerCapture(){},matches:()=>false,getBoundingClientRect:()=>({left:0,top:0,width:400,height:300}),addEventListener(t,f){(L[t]||(L[t]=[])).push(f)},removeEventListener(t,f){L[t]=(L[t]||[]).filter(g=>g!==f)},send(t,e={}){for(const f of[...(L[t]||[])])f({preventDefault(){},button:0,buttons:1,pointerType:'mouse',pointerId:1,target:null,...e})}}};
 export async function pad(game,{mode='desktop',camera={yaw:0,distance:4,look(){}},actions={}}={}){
- const win=makeTarget(),ids={},holds=['w','s','brake','shift','fire'].map(h=>makeTarget({hold:h})),body=makeTarget({});
+ const win=makeTarget(),ids={},holds=['w','s','brake','shift','fire','unstick'].map(h=>makeTarget({hold:h})),body=makeTarget({});
  for(const id of['joystick','stickBase','stickKnob','mobileAim'])ids[id]=makeTarget();
  Object.assign(globalThis,{window:win,document:{...makeTarget(),body,pointerLockElement:null,exitPointerLock(){},getElementById:id=>ids[id]||(ids[id]=makeTarget()),querySelectorAll:q=>q==='[data-hold]'?holds:[]}});
  const {InputManager}=await import('../../dist/core/InputManager.mjs');const canvas=makeTarget(),done=()=>{};

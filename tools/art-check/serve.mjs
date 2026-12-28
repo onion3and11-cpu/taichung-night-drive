@@ -1,0 +1,17 @@
+// A copy of the game for looking at and timing, never for playing: node tools/art-check/serve.mjs [--root=folder with dist] [--port=8097] [--lan]
+// Opens one of the places in scenes.mjs with a save that lives in memory only. No service worker, nothing leaves this address,
+// and the settings and progress of the real game are neither read nor written.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const here=path.dirname(fileURLToPath(import.meta.url)),types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.png':'image/png','.webp':'image/webp','.json':'application/json','.webmanifest':'application/json','.woff2':'font/woff2'};
+const BOOT=`<script>(()=>{const q=new URLSearchParams(location.search),mem=new Map([['taichung-settings-v3',JSON.stringify({mode:'desktop',quality:+(q.get('q')??1),auto:false,sound:false,rain:q.get('look')!=='old',recoil:false})]]),store={getItem:k=>mem.has(k)?mem.get(k):null,setItem:(k,v)=>{mem.set(k,String(v))},removeItem:k=>{mem.delete(k)},clear:()=>mem.clear(),key:i=>[...mem.keys()][i]??null,get length(){return mem.size}};
+for(const n of['localStorage','sessionStorage'])Object.defineProperty(window,n,{value:store,configurable:true});let s=8406;Math.random=()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};window.__seed=v=>{s=v};
+const f=window.fetch.bind(window);window.fetch=(u,o)=>{const a=new URL(typeof u==='string'?u:u.url,location.href);return a.origin!==location.origin||a.pathname.startsWith('/api')?Promise.reject(new Error('offline')):f(u,o)};window.WebSocket=window.EventSource=class{constructor(){throw Error('offline')}};if(navigator.sendBeacon)navigator.sendBeacon=()=>false;window.addEventListener('beforeunload',e=>e.stopImmediatePropagation(),true);window.addEventListener('pagehide',e=>e.stopImmediatePropagation(),true)})()</script>`;
+export function serve({root=path.resolve(here,'../..'),port=0,host='127.0.0.1'}={}){const dist=path.join(root,'dist');
+ return new Promise(done=>{const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://x');let p=decodeURIComponent(u.pathname);const send=(d,t)=>{res.writeHead(200,{'content-type':t,'cache-control':'no-store'});res.end(d)},file=p.startsWith('/__check/')?path.join(here,path.basename(p)):path.join(dist,path.normalize(p==='/'?'/index.html':p));
+  if(p==='/'&&!u.searchParams.has('view')){send(fs.readFileSync(path.join(here,'menu.html')),types['.html']);return}
+  if(!file.startsWith(p.startsWith('/__check/')?here:dist)){res.writeHead(403);res.end();return}
+  fs.readFile(file,(e,d)=>{if(e){res.writeHead(404);res.end();return}if(p==='/'){d=d.toString('utf8').replace(/<script[^>]*src="app\.mjs[^>]*><\/script>/,'').replace(/<link rel="manifest"[^>]*>/,'').replace(/<head[^>]*>/,m=>m+BOOT).replace('</body>','<script type="module" src="/__check/check.mjs"></script></body>')}send(d,types[path.extname(file)]||'application/octet-stream')})});server.listen(port,host,()=>done({server,port:server.address().port,close:()=>server.close()}))})}
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){const o=k=>process.argv.find(a=>a.startsWith('--'+k+'='))?.slice(k.length+3),s=await serve({root:o('root')?path.resolve(o('root')):undefined,port:Number(o('port')||8097),host:process.argv.includes('--lan')?'0.0.0.0':'127.0.0.1'});console.log('http://127.0.0.1:'+s.port+'/')}

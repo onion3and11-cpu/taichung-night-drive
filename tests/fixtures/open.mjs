@@ -1,0 +1,2 @@
+// Places on the map picked out for the sight tests: an open street, a wall, a corner, a raised road.
+export const LEVELS={"street":{"x":-1100,"z":107},"wall":{"a":{"x":-699.6,"z":2.28},"b":{"x":-719.52,"z":24.7},"c":{"x":-683.91,"z":-11.02},"d":{"x":-683.46,"z":-13.99}},"corner":{"car":{"x":-531.88,"z":77.47},"hid":{"x":-534.47,"z":49.59},"out":{"x":-532.49,"z":53.06}},"deck":{"y":14.16,"top":{"x":8154.92,"z":-7218.41},"under":{"x":8141.1,"z":-7216.17}}};

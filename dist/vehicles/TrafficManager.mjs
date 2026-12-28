@@ -1,7 +1,7 @@
 import {ROAD_GRAPH,signalPhase} from '../world/RoadGraph.mjs';
 import {zoneAt} from '../data/zones.mjs';
 import {TRAFFIC} from '../data/traffic.mjs';
-import {distance,clamp,angleDelta,fits} from '../core.mjs';
+import {distance,clamp,angleDelta,fits,bodiesOverlap} from '../core.mjs';
 import {trafficModel,paintFor,MODELS} from '../street/Models.mjs';
 import {islandReady} from '../art/Taiwan.mjs';
 
@@ -14,6 +14,9 @@ export class TrafficManager{
   for(const v of this.pool){if(count>=limit)break;if(v.active||v.owned)continue;const candidates=(this.graph.lanesNear?.(player,235)||this.graph.lanes).filter(l=>{if(this.closedLoop&&(this.graph.nodes[l.from].out.length<2||this.graph.nodes[l.to].out.length<2))return false;const mid={x:(l.start.x+l.end.x)/2,z:(l.start.z+l.end.z)/2},d=distance(mid,player);return d>TRAFFIC.safeSpawnDistance&&d<230&&this.random()<(this.game.zoneAt(mid.x,mid.z).trafficDensity??.65)});if(!candidates.length)break;const lane=candidates[Math.floor(this.random()*candidates.length)],t=.15+this.random()*.55,h=(lane.h0||0)+((lane.h1||0)-(lane.h0||0))*t,p={x:lane.start.x+(lane.end.x-lane.start.x)*t,z:lane.start.z+(lane.end.z-lane.start.z)*t,h,deck:h};if(this.game.vehicles.some(o=>o!==v&&o.active!==false&&distance(p,o)<12&&Math.abs((o.h||0)-h)<3))continue;Object.assign(v,{...p,yaw:lane.yaw,speed:0,lane:lane.id,progress:t*lane.length,state:'drive',active:true,hp:100,blocked:0,turn:null});if(this.game.config?.street){v.model=trafficModel(v.type,this.random,this.game.zoneAt(v.x,v.z).wild||v.x<-2200&&v.x>-5400&&Math.abs(v.z)<1200,islandReady());if(lane.road.freeway&&v.model==='bicycle')v.model='scooter';v.long=MODELS[v.model].long;v.color=paintFor(v.model,this.random);v.wrecked=v.burnt=false;v.burn=undefined;v.px=v.x;v.pz=v.z}count++;}
   if(count>limit)for(const v of [...this.pool].sort((a,b)=>distance(b,player)-distance(a,player))){if(count<=limit)break;if(v.active&&!v.owned&&distance(v,player)>80){v.active=false;this.release(v);v.x=v.z=-1000;count--}}
  }
+ // Too close to go on? Whatever is already being left behind does not hold a car back, nor does one that runs alongside in its own lane.
+ meets(v,o,before){const d=distance(v,o);if(d>=(o===this.game.player||o.kind==='ped'?2.8:v.type==='bike'&&o.type==='bike'?2.1:3.9))return false;if(d>distance(before,o)+1e-5)return false;if(o.kind==='ped'||o===this.game.player||!o.type)return true;
+  const s=Math.sin(v.yaw),c=Math.cos(v.yaw),side=Math.abs((o.x-v.x)*c-(o.z-v.z)*s);return!(v.state==='drive'&&side>2.45&&Math.abs(angleDelta(v.yaw,o.yaw||0))<.45&&!bodiesOverlap(v,v.type,o,o.type,.12))}
  release(v){for(const [id,owner]of this.reservations)if(owner===v.id)this.reservations.delete(id)}
  nextLane(v,lane){const node=this.graph.nodes[lane.to],all=node.out.map(id=>this.graph.lanes[id]).filter(l=>!this.closedLoop||this.graph.nodes[l.to].out.length>1),nonReverse=all.filter(l=>l.to!==lane.from);return(nonReverse.length?nonReverse:all)[Math.floor(this.random()*(nonReverse.length||all.length))]}
  step(dt){const p=this.game.player,game=this.game;
@@ -34,7 +37,7 @@ export class TrafficManager{
      const next=this.nextLane(v,lane);if(next){const node=this.graph.nodes[lane.to];this.reservations.set(lane.to,v.id);v.turn={a:{x:v.x,z:v.z},b:Math.abs(angleDelta(lane.yaw,next.yaw))<.5?{x:(v.x+next.start.x)/2,z:(v.z+next.start.z)/2}:{x:node.x,z:node.z},c:next.start,next:next.id,t:0,length:Math.max(5,distance(v,node)+distance(node,next.start))};v.state='turn'}
     }
    }
-   if(!fits(v.x,v.z,v.yaw,v.type,game.boxes,.43,v.deck>.8?v.deck:0)||obstacles.some(o=>distance(v,o)<(o===p||o.kind==='ped'?2.8:v.type==='bike'&&o.type==='bike'?2.1:3.9))){this.release(v);Object.assign(v,before,{speed:0});if(v.state==='turn')this.reservations.set(lane.to,v.id)}
+   if(!fits(v.x,v.z,v.yaw,v.type,game.boxes,.43,v.deck||0)||obstacles.some(o=>this.meets(v,o,before))){this.release(v);Object.assign(v,before,{speed:0});if(v.state==='turn')this.reservations.set(lane.to,v.id)}
    v.blocked=v.speed<.08?v.blocked+step:0;if(v.blocked>35&&distance(v,p)>90||game.config?.street&&v.blocked>13&&distance(v,p)>28&&!game.pedestrianManager?.inView(v)){v.blocked=0;v.active=false;v.x=v.z=-1000;this.release(v)}
   }
  }

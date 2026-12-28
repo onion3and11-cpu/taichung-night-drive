@@ -30,25 +30,29 @@ export function segmentHitsBox(a,b,box,r=0){
 export function segmentCandidates(a,b,boxes,padding=0){return boxes.line?boxes.line(a,b,padding):boxes.query?boxes.query((a.x+b.x)/2,(a.z+b.z)/2,Math.max(Math.abs(b.x-a.x),Math.abs(b.z-a.z))/2+padding):boxes}
 export function visibleLine(a,b,obstacles){for(const o of segmentCandidates(a,b,obstacles,.04))if(o.sight!==false&&segmentHitsBox(a,b,o,.04))return false;return true}
 // The same for two points with a height: a shot from the air passes over the roofs it clears.
-export function clearSight(a,b,obstacles){for(const o of segmentCandidates(a,b,obstacles,.04)){if(o.sight===false||o.off)continue;let lo=0,hi=1;const y=o.y||0;for(const[p,q,min,max]of[[a.x,b.x,o.x-o.w/2,o.x+o.w/2],[a.y,b.y,y,y+(o.h??20)],[a.z,b.z,o.z-o.d/2,o.z+o.d/2]]){const d=q-p;if(Math.abs(d)<1e-9){if(p<min||p>max){lo=2;break}continue}let s=(min-p)/d,t=(max-p)/d;if(s>t)[s,t]=[t,s];lo=Math.max(lo,s);hi=Math.min(hi,t);if(lo>hi)break}if(lo<=hi)return false}return true}
+// `shot`: for bullets and seekers. The upper floors of a house do not hide anyone in the street from anyone else in it, but nothing flies through them.
+export const stopsShots=o=>o.sight!==false||!!o.shot||o.layer==='ceiling';
+export function clearSight(a,b,obstacles,shot=false){for(const o of segmentCandidates(a,b,obstacles,.04)){if(o.off||(shot?!stopsShots(o):o.sight===false))continue;let lo=0,hi=1;const y=o.y||0;for(const[p,q,min,max]of[[a.x,b.x,o.x-o.w/2,o.x+o.w/2],[a.y,b.y,y,y+(o.h??20)],[a.z,b.z,o.z-o.d/2,o.z+o.d/2]]){const d=q-p;if(Math.abs(d)<1e-9){if(p<min||p>max){lo=2;break}continue}let s=(min-p)/d,t=(max-p)/d;if(s>t)[s,t]=[t,s];lo=Math.max(lo,s);hi=Math.min(hi,t);if(lo>hi)break}if(lo<=hi)return false}return true}
 export const actorRadius=e=>Math.max(.43,.43*(e?.bodyWidth||1),.34*(e?.bodyDepth||1));
+// One vehicle is wider than its lane. It is known by its half length, which no other shares (street/Models.mjs, tank).
+export const TANK=3.42,BROAD=1.58,SPAN=2.0;
 // `radius` of a vehicle is its half length when it is longer than a car (bus, refuse truck).
 export function samplesAt(x,z,yaw,type='foot',radius=.43){
- if(type==='car'&&radius>1.6){const n=Math.ceil(radius/1.5);return Array.from({length:n*2+1},(_,i)=>{const t=(i-n)*radius/n;return{x:x+Math.sin(yaw)*t,z:z+Math.cos(yaw)*t,r:1.12}})}
+ if(type==='car'&&radius>1.6){const r=radius===TANK?BROAD:1.12,half=r>1.2?SPAN:radius,n=Math.ceil(radius/1.5);return Array.from({length:n*2+1},(_,i)=>{const t=(i-n)*half/n;return{x:x+Math.sin(yaw)*t,z:z+Math.cos(yaw)*t,r}})}
  const half=type==='car'?1.35:type==='bike'?.55:0,r=type==='car'?.98:type==='bike'?.46:radius;
  return (half?[-half,0,half]:[0]).map(t=>({x:x+Math.sin(yaw)*t,z:z+Math.cos(yaw)*t,r}));
 }
 const HALF={car:1.35,bike:.55},ROUND={car:.98,bike:.46};
-export function bodiesOverlap(a,aType,b,bType,padding=0){if(Math.abs((a.h??a.height??0)-(b.h??b.height??0))>2.6)return false;const ha=a.long||HALF[aType]||0,hb=b.long||HALF[bType]||0,r=(ROUND[aType]||actorRadius(a))+(ROUND[bType]||actorRadius(b))+padding,dx=a.x-b.x,dz=a.z-b.z,far=r+ha+hb;if(!(dx*dx+dz*dz<=far*far))return false;
+export function bodiesOverlap(a,aType,b,bType,padding=0){if(Math.abs((a.h??a.height??0)-(b.h??b.height??0))>2.6)return false;const ha=a.long===TANK?SPAN:a.long||HALF[aType]||0,hb=b.long===TANK?SPAN:b.long||HALF[bType]||0,r=(a.long===TANK?BROAD:ROUND[aType]||actorRadius(a))+(b.long===TANK?BROAD:ROUND[bType]||actorRadius(b))+padding,dx=a.x-b.x,dz=a.z-b.z,far=r+ha+hb;if(!(dx*dx+dz*dz<=far*far))return false;
  const as=Math.sin(a.yaw||0)*ha,ac=Math.cos(a.yaw||0)*ha,bs=Math.sin(b.yaw||0)*hb,bc=Math.cos(b.yaw||0)*hb,r2=r*r,na=a.long?1/3:1,nb=b.long?1/3:1;for(let i=ha?-1:0;i<=(ha?1.01:0);i+=na)for(let j=hb?-1:0;j<=(hb?1.01:0);j+=nb){const x=dx+as*i-bs*j,z=dz+ac*i-bc*j;if(x*x+z*z<r2)return true}return false}
 export function footPathClear(a,b,boxes,r=actorRadius(a),h=0){if(!fits(b.x,b.z,0,'foot',boxes,r,h))return false;for(const o of segmentCandidates(a,b,boxes,r))if(o.solid!==false&&!(h&&(o.y||0)+o.h<=h+.35)&&!(o.over&&o.y>h+1.85)&&segmentHitsBox(a,b,o,r))return false;return true}
 export function safeVehicleExit(player,vehicle,vehicles,boxes,actors=[]){
- const candidates=[],sideDistance=vehicle.type==='car'?1.7:1.1;
+ const candidates=[],broad=vehicle.long===TANK,sideDistance=broad?2.35:vehicle.type==='car'?1.7:1.1;
  for(const along of [0,-.8,.8])for(const side of [1,-1])candidates.push({x:player.x+Math.cos(player.yaw)*side*sideDistance+Math.sin(player.yaw)*along,z:player.z-Math.sin(player.yaw)*side*sideDistance+Math.cos(player.yaw)*along});
- for(const along of [-3,3])candidates.push({x:player.x+Math.sin(player.yaw)*along,z:player.z+Math.cos(player.yaw)*along});
+ for(const along of broad?[-5.4,5.4]:[-3,3])candidates.push({x:player.x+Math.sin(player.yaw)*along,z:player.z+Math.cos(player.yaw)*along});
  return candidates.find(q=>footPathClear(player,q,boxes,undefined,player.deck||0)&&!vehicles.some(v=>v.active!==false&&bodiesOverlap({...q,height:player.height||0},'foot',v,v.type,.06))&&!actors.some(e=>e.active!==false&&e.hp>0&&bodiesOverlap(q,'foot',e,'foot',.08)));
 }
-export function fits(x,z,yaw,type,obstacles,radius=.43,h=0){if(type==='foot')return !blocked(x,z,obstacles,radius,h);const D=obstacles.decks;D?.wheels?.(true);const ok=samplesAt(x,z,yaw,type,radius).every(p=>!blocked(p.x,p.z,obstacles,p.r,h));D?.wheels?.(false);return ok}
+export function fits(x,z,yaw,type,obstacles,radius=.43,h=0){if(type==='foot')return !blocked(x,z,obstacles,radius,h);if(obstacles.ramps&&!(h>.8)&&obstacles.ramps(x,z,yaw,type,radius))return false;const D=obstacles.decks;D?.wheels?.(true);const ok=samplesAt(x,z,yaw,type,radius).every(p=>!blocked(p.x,p.z,obstacles,p.r,h));D?.wheels?.(false);return ok}
 // The raised road a body is held on. High enough in a jump, the railing no longer counts.
 export const deckOf=o=>o?.deck>0&&Math.abs((o.height??o.deck)-o.deck)<(o.vehicle||o.type?.8:.45)?o.deck:0;
 // Someone on a vehicle's own steps is not run into by it.
@@ -64,6 +68,8 @@ export function sweepMove(o,dx,dz,obstacles,type='foot',radius=o?.long||actorRad
   }else break;}
  }return{distance:Math.hypot(o.x-ox,o.z-oz),collision};
 }
+// Leaning on a wall, the tail would swing into it and the wheel would do nothing. Give way sideways a little, so that one can steer off.
+export function shoulder(o,yaw,type,obstacles,h=0,dt=1/60){const s=Math.sin(yaw),c=Math.cos(yaw),max=2.4*dt;for(const k of[.25,.5,1])for(const e of[1,-1]){const x=o.x+c*e*k*max,z=o.z-s*e*k*max;if(fits(x,z,yaw,type,obstacles,o.long||.43,h||0)){o.x=x;o.z=z;o.yaw=yaw;return true}}return false}
 export function angleDelta(a,b){return Math.atan2(Math.sin(b-a),Math.cos(b-a))}
 export function sees(observer,target,obstacles,range=55,fov=Math.PI*.8){
  const d=distance(observer,target);if(d>range||!visibleLine(observer,target,obstacles))return false;

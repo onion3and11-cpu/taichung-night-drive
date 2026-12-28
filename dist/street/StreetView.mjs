@@ -1,20 +1,28 @@
 import * as T from '../three.module.js';
 import {frontage} from '../world/TaiwaneseBuildingKit.mjs';
-import {CAST,GIVERS,GARAGE} from './story.mjs';
+import {CAST,GIVERS} from './story.mjs';
+import {WORKSHOPS} from '../data/workshops.mjs';
 import {ITEMS} from '../simulation.mjs';
 import {ExtrasView} from './ExtrasView.mjs';
 import {touch} from '../art/PeoplePool.mjs';
+import {LOOK,added} from '../art/Rain.mjs';
 
 const NEON=['牛肉麵','豆花','旅社','當舖','熱炒','唱片行','理髮','茶行','鹽酥雞','撞球','宵夜','藥局','電動','鐘錶','麻辣鍋','書局','網咖','眼鏡','洗衣','燒烤','米糕','咖啡','歌廳','五金'];
 const TUBES=['#ff6f61','#ffd27a','#5fd4c6','#ff8fc7','#7fb8ff','#ffe9c2'];
 function glowTexture(power=2){const n=64,d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const r=Math.hypot(x-31.5,y-31.5)/31.5,v=Math.round(255*Math.pow(Math.max(0,1-r),power));d.set([v,v,v,255],(y*n+x)*4)}const t=new T.DataTexture(d,n,n);t.magFilter=T.LinearFilter;t.minFilter=T.LinearFilter;t.needsUpdate=true;return t}
 function beamTexture(){const n=64,d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const f=y/63,w=.18+.8*f,s=Math.max(0,1-Math.abs(x-31.5)/31.5/w),v=Math.round(255*s*s*Math.pow(1-f,1.6)*Math.min(1,f*9));d.set([v,v,v,255],(y*n+x)*4)}const t=new T.DataTexture(d,n,n);t.magFilter=T.LinearFilter;t.minFilter=T.LinearFilter;t.needsUpdate=true;return t}
-const add=(map,color='#ffffff',opacity=1)=>new T.MeshBasicMaterial({map,color,transparent:true,opacity,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false,fog:false});
+const add=(map,color='#ffffff',opacity=1)=>new T.MeshBasicMaterial(added(T,{map,color,transparent:true,opacity,depthWrite:false,toneMapped:false,fog:false}));
+// A lamp in wet air: a small hot middle and a long, thin fringe with no rim where it ends.
+// Half floats: with eight bits the last step before nothing would show as a ring against a dark sky.
+function softTexture(n,f){const d=new Uint16Array(n*n*4),one=T.DataUtils.toHalfFloat(1),m=(n-1)/2;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=T.DataUtils.toHalfFloat(f(Math.min(1,Math.hypot(x-m,y-m)/m)));d.set([v,v,v,one],(y*n+x)*4)}const t=new T.DataTexture(d,n,n,T.RGBAFormat,T.HalfFloatType);t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true;return t}
+const airTexture=()=>softTexture(128,r=>Math.min(1,.62*Math.exp(-r*r*70)+.46*(1-r)**2.4*Math.exp(-r*3)));
+// Light on the ground falls off with the square of the distance from the foot of the lamp.
+const poolTexture=(h=.62)=>softTexture(96,r=>(1+(r/h)**2)**-1.5*(1-r*r)**1.6);
 
 // Night atmosphere, mission lanterns and pickups. Every object is created once.
 export class StreetView{
  constructor(scene,world,game){this.scene=scene;this.world=world;this.game=game;this.group=new T.Group();this.group.name='Street layer';scene.add(this.group);this.temp=new T.Object3D();this.color=new T.Color();this.timer=0;this.night=-1;
-  this.glow=glowTexture(2.1);this.beam=beamTexture();const flat=new T.PlaneGeometry(1,1);flat.rotateX(-Math.PI/2);this.flat=flat;
+  this.glow=glowTexture(2.1);this.airGlow=airTexture();this.poolGlow=poolTexture();this.beam=beamTexture();const flat=new T.PlaneGeometry(1,1);flat.rotateX(-Math.PI/2);this.flat=flat;
   this.pools=this.instanced(flat,add(this.glow,'#ffb765',.42),96);this.puffs=this.instanced(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({alphaMap:glowTexture(1.1),transparent:true,opacity:.62,depthWrite:false}),66);this.halos=this.instanced(new T.PlaneGeometry(1,1),add(this.glow,'#ffd9a0',.8),140);
   const beam=new T.PlaneGeometry(1,1);beam.rotateX(-Math.PI/2);beam.translate(0,0,.5);const uv=beam.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,1-uv.getY(i));this.beams=this.instanced(beam,add(this.beam,'#ffedc4',.5),24);
   this.marks=this.instanced(new T.RingGeometry(.965,1,64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:'#ffd58a',transparent:true,opacity:.85,depthWrite:false,toneMapped:false,side:T.DoubleSide}),14);
@@ -46,8 +54,11 @@ export class StreetView{
   const n=night?1:0;if(this.atmosphere)this.signMaterial.color.setScalar(.35+(this.atmosphere.night||0)*1.75);else if(n!==this.night||g.weather!==this.weather){this.night=n;this.weather=g.weather;const u=this.skyMaterial.uniforms,wet=g.weather==='rain',dull=g.weather!=='clear';u.night.value=night&&!dull?1:0;const set=night?wet?['#101a22','#1c2b33','#3f3a3c']:dull?['#101d29','#223742','#54474a']:['#081422','#183044','#74504a']:dull?['#8ea3ab','#aab9bb','#cbd0c8']:['#5b97bb','#a6cbd6','#f0dcc0'];u.top.value.set(set[0]);u.mid.value.set(set[1]);u.low.value.set(set[2]);this.signMaterial.color.set(night?'#ffffff':'#8d8d88')}
   this.signs.visible=central;const q=camera.quaternion,cx=p.x,cz=p.z;
   this.timer-=dt;if(this.timer<=0){this.timer=.5;const near=(l,r)=>l.map(o=>({o,d:Math.hypot(o.x-cx,o.z-cz)})).filter(o=>o.d<r).sort((a,b)=>a.d-b.d).map(o=>o.o);this.lampNear=night?near(this.world.lamps(),230).slice(0,g.quality===0?48:92):[];this.signNear=night&&central?near(this.signSpots,120).slice(0,g.quality===0?10:26):[]}
-  this.pools.count=0;for(const l of this.lampNear)this.put(this.pools,l.x,l.y>8.5?l.y-7.68:ground(l.x,l.z)+.045,l.z,13,1,13,0,l.color);
-  this.halos.count=0;for(const l of this.lampNear)this.put(this.halos,l.x,l.y-.05,l.z,2.3,2.3,2.3,0,l.color,q);for(const s of this.signNear)this.put(this.halos,s.x,s.y,s.z,s.size*.8,s.size*1.2,1,0,this.dim(s.color,.42),q);
+  const soft=LOOK.on.value>0;this.pools.material.map=soft?this.poolGlow:this.glow;this.halos.material.map=soft?this.airGlow:this.glow;const ps=soft?15:13;this.halos.material.opacity=soft&&g.quality>0?.62:.8;
+  // Wet ground scatters less light and mirrors more, so the flat pool under a lamp fades while the reflection grows.
+  this.pools.material.opacity=soft?.42*(1-.48*LOOK.pave.value):.42;
+  this.pools.count=0;for(const l of this.lampNear)this.put(this.pools,l.x,l.y>8.5?l.y-7.68:ground(l.x,l.z)+.045,l.z,ps,1,ps,0,l.color);
+  this.halos.count=0;const wetAir=LOOK.on.value?LOOK.rain.value:0,hs=soft?3.1+wetAir*(g.quality===0?1.1:2.3):2.3;for(const l of this.lampNear)this.put(this.halos,l.x,l.y-.05,l.z,hs,hs,hs,0,l.color,q);
   this.extras?.update(camera,p,this);
   this.cone.count=0;const air=g.street?.chopper;if(air?.active&&!air.v.falling&&night){const v=air.v,L=air.light,dy=v.h+.4,dx=v.x-L.x,dz=v.z-L.z,len=Math.hypot(dx,dy,dz),r=air.v.h>60?8:6.6;this.beamUp=this.beamUp||new T.Vector3();this.beamQ=this.beamQ||new T.Quaternion();this.beamQ.setFromUnitVectors(this.yUp||(this.yUp=new T.Vector3(0,1,0)),this.beamUp.set(dx/len,dy/len,dz/len));this.put(this.cone,v.x,v.h+.4,v.z,r,len,r,0,'#ffffff',this.beamQ);this.put(this.pools,L.x,ground(L.x,L.z)+.06,L.z,r*2.5,1,r*2.5,0,'#d5e4ff');this.put(this.pools,L.x,ground(L.x,L.z)+.07,L.z,r*1.5,1,r*1.5,0,'#ffffff')}
   this.beams.count=0;if(night)for(const v of g.vehicles){if(v.active===false||v.burnt||v.craft||!(v.occupied||v.traffic&&!v.wrecked))continue;if(Math.hypot(v.x-cx,v.z-cz)>120)continue;const front=v.type==='car'?2:.8,pose=v.id===g.player.vehicle?p:v;this.put(this.beams,pose.x+Math.sin(pose.yaw)*front,ground(v.x,v.z)+.06,pose.z+Math.cos(pose.yaw)*front,v.type==='car'?7:4.6,1,v.type==='car'?15:11,pose.yaw)}
@@ -57,11 +68,11 @@ export class StreetView{
   this.rings.count=this.marks.count=this.lanterns.count=this.caps.count=this.coins.count=0;const t=g.clock,bob=Math.sin(t*2)*.12,lantern=(x,z,y,color,s=1)=>{this.put(this.lanterns,x,y+bob,z,.95*s,1.12*s,.95*s,0,color);this.put(this.caps,x,y+bob+.55*s,z,s,s,s);this.put(this.caps,x,y+bob-.55*s,z,s,s,s)};
   const st=g.street;if(st&&!g.metro?.active){const m=st.missions,mark=m.marker();if(mark?.h){const s=m.step_(),i=m.active.state.i;for(let k=0;k<2;k++){const o=s.points[i+k];if(!o)break;const from=k?s.points[i]:p;this.put(this.rings,o.x,o.h,o.z,s.r*.8,s.r*.8,s.r*.8,Math.atan2(o.x-from.x,o.z-from.z),k?'#7f8f96':'#ffc35e')}}for(const q of st.business?.places||[]){const d=Math.hypot(q.x-cx,q.z-cz);if(d>130||m.active)continue;const mine=q.id in st.business.owned;this.put(this.marks,q.x,ground(q.x,q.z)+.07,q.z,1.2,1,1.2,0,mine?'#8fd3a6':'#b9d6e8');if(!mark&&d>3)lantern(q.x,q.z,ground(q.x,q.z)+2.7,mine?'#8fd3a6':'#a9d0ee',.62)}if(!mark&&st.waypoint&&!m.active){const w=st.waypoint;this.put(this.marks,w.x,ground(w.x,w.z)+.08,w.z,5,1,5,0,'#f1e6cb');lantern(w.x,w.z,ground(w.x,w.z)+4,'#fff0cb',Math.max(1,Math.min(3.4,Math.hypot(w.x-cx,w.z-cz)/45)))}if(mark&&!mark.h){const color=mark.hot?'#ff7358':'#ffc35e',far=Math.hypot(mark.x-cx,mark.z-cz),s=Math.max(1,Math.min(3.4,far/45));if(!mark.over){const r=(mark.r||5)*(1+Math.sin(t*3)*.025);this.put(this.marks,mark.x,ground(mark.x,mark.z)+.08,mark.z,r,1,r,0,color)}lantern(mark.x,mark.z,ground(mark.x,mark.z)+(mark.over?3.1:3.4)+s*.6,color,s)}
    for(const o of m.offers()){const d=Math.hypot(o.x-cx,o.z-cz);if(d>260)continue;this.put(this.marks,o.x,ground(o.x,o.z)+.07,o.z,1.35,1,1.35,0,o.color);if(o.kind!=='county'||d>16)lantern(o.x,o.z,ground(o.x,o.z)+(o.kind==='county'?5:3.05),o.color,Math.max(.8,Math.min(2.2,d/60)))}
-   if(central&&Math.hypot(GARAGE.x-cx,GARAGE.z-cz)<160)this.put(this.marks,GARAGE.x,.07,GARAGE.z,2.6,1,2.6,0,'#d9a441');
+   if(central)for(const w of WORKSHOPS)if(Math.abs(w.x-cx)<160&&Math.abs(w.z-cz)<160)this.put(this.marks,w.x,.07+(this.game.groundAt?.(w.x,w.z)||0),w.z,2.6,1,2.6,0,'#8fd3c6');
    for(const d of st.drops)if(d.active)this.put(this.coins,d.x,ground(d.x,d.z)+.55+Math.sin(t*3+d.x)*.08,d.z,1,1,1,t*2.6)}
   this.done(this.puffs,this.pools,this.halos,this.beams,this.marks,this.lanterns,this.caps,this.coins,this.rings,this.cone)}
  dim(hex,k){this.scratch=this.scratch||new T.Color();return this.scratch.set(hex).multiplyScalar(k)}
- dispose(){this.extras?.dispose();this.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});this.glow.dispose();this.beam.dispose();this.signTexture.dispose();this.group.removeFromParent()}
+ dispose(){this.extras?.dispose();this.group.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()});this.glow.dispose();this.beam.dispose();this.airGlow.dispose();this.poolGlow.dispose();this.signTexture.dispose();this.group.removeFromParent()}
 }
 // The three contacts stand at their marker while their chapter is available.
 export function contactsFor(game){const m=game.street?.missions;if(!m||m.active||game.region?.id!=='central')return[];const n=m.next;return n?[{...GIVERS[n.giver],...n.at,...CAST[n.giver],id:n.giver}]:[]}

@@ -1,5 +1,6 @@
 // Shooting from everything that moves, with the keys and buttons a player really uses, through the whole of game.step.
 import assert from 'node:assert/strict';
+import {isMain} from './fixtures/main.mjs';
 import fs from 'node:fs';
 import {fresh} from './street-missions.mjs';
 import {pad,frame} from './fixtures/pad.mjs';
@@ -15,11 +16,11 @@ export function seat(g,model,at={},o={}){const m=MODELS[model],p=g.player,wet=!!
  Object.assign(p,{x:q.x,z:q.z,px:q.x,pz:q.z,yaw:q.yaw,pyaw:q.yaw,vehicle:v.id,long:m.long,height:q.h||0,ph:q.h||0,vy:0,speed:o.speed||0,hp:100,inv:9e9,deck:0,roof:false,swim:false,chute:null,fly:null,floor:0,tilt:0,vault:null,money:5000});g.boarding=null;g.cool=0;g.reload=0;clearOut(g);return v}
 const arm=(g,id,n=ITEMS[id].mag)=>{g.inventory[id].count=1;assert(g.selectWeapon(id),id);g.player.ammo=n;g.player.reserve=200;g.stashAmmo()};
 const run=(g,c,seconds,pitch=0,each)=>{const ev=[];for(let i=0;i<seconds*60;i++){clearOut(g);ev.push(...frame(g,c,{pitch}).map(e=>e.type+(e.type==='toast'?':'+e.text:'')));each?.(i)}return ev};
-const main=process.argv[1]?.endsWith('air-fire.mjs');
+const main=isMain(import.meta.url);
 if(main){
  // ---- every vehicle, keyboard, mouse and touch
  const kinds=Object.keys(MODELS);
- for(const[name,mode,press]of[['J','desktop',(c,on)=>c.key('KeyJ',on)],['left mouse button','desktop',(c,on)=>c.mouse(0,on)],['touch button','mobile',(c,on)=>c.hold('fire',on)]]){for(const m of kinds){const g=fresh();g.touch=mode==='mobile';const air=!!MODELS[m].air;seat(g,m,air?{h:40}:{},air?{speed:m==='heli'||m==='balloon'?0:MODELS[m].max*.7,throttle:.8}:{});const c=await pad(g,{mode});arm(g,'smg');const before=g.player.ammo;run(g,c,.2);assert.equal(g.player.ammo,before,m+' fires by itself');press(c,true);const input=c.sample();assert(input.fire&&input.driveby,name+' must send both');const ev=run(g,c,1.2,-.05);press(c,false);const shots=ev.filter(e=>e==='shot').length;assert(shots>=5&&g.player.ammo<=before-5,`${m} with ${name}: ${shots} shots, ${before-g.player.ammo} rounds`);assert(!/先停穩|下車/.test(g.getCombat().feedback)&&!ev.some(e=>/先停穩|先下車/.test(e)),m+' is told to get out');assert(g.player.vehicle,m+' lost its driver');
+ for(const[name,mode,press]of[['J','desktop',(c,on)=>c.key('KeyJ',on)],['left mouse button','desktop',(c,on)=>c.mouse(0,on)],['touch button','mobile',(c,on)=>c.hold('fire',on)]]){for(const m of kinds){const g=fresh();g.touch=mode==='mobile';const air=!!MODELS[m].air;seat(g,m,air?{h:40}:{},air?{speed:m==='heli'||m==='balloon'?0:MODELS[m].max*.7,throttle:.8}:{});const c=await pad(g,{mode});arm(g,'smg');const before=g.player.ammo;run(g,c,.2);if(g.street.cannon.active)g.street.cannon.switch(false);/* its own weapon has tests/arsenal.mjs; here the one in the hand */assert.equal(g.player.ammo,before,m+' fires by itself');press(c,true);const input=c.sample();assert(input.fire&&input.driveby,name+' must send both');const ev=run(g,c,1.2,-.05);press(c,false);const shots=ev.filter(e=>e==='shot').length;assert(shots>=5&&g.player.ammo<=before-5,`${m} with ${name}: ${shots} shots, ${before-g.player.ammo} rounds`);assert(!/先停穩|下車/.test(g.getCombat().feedback)&&!ev.some(e=>/先停穩|先下車/.test(e)),m+' is told to get out');assert(g.player.vehicle,m+' lost its driver');
    run(g,c,.4);const rest=g.player.ammo;run(g,c,.5);assert.equal(g.player.ammo,rest,m+' keeps firing after letting go')}
   console.log('PASS '+name+' fires a submachine gun from all '+kinds.length+' vehicles')}
  {const g=fresh(),c=await pad(g);seat(g,'scooter');arm(g,'pistol');g.inventory.grenade.count=3;g.selectWeapon('grenade');c.key('KeyJ');run(g,c,1.6);c.key('KeyJ',false);assert.equal(g.inventory.grenade.count,2,'one press, one grenade');g.selectWeapon('fist');c.key('KeyJ');const ev=run(g,c,1);assert(ev.includes('swing'),'a fist from the saddle');console.log('PASS throwing and hitting from a scooter')}

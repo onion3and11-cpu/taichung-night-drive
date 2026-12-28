@@ -37,3 +37,7 @@ body:has(#store:not(.hidden)) #prompt{visibility:hidden!important}
 .wardrobe button small{display:block;font-size:11px;opacity:.75}.wardrobe button:disabled{opacity:.55}
 @media(max-width:700px),(max-height:550px){#store{grid-template-columns:60px 1fr auto;gap:11px;width:min(430px,56vw);bottom:12px;padding:8px 10px}#storeIcon{width:60px;height:50px}.store-text b{font-size:17px}.store-text p{font-size:12.5px}.store-pay span{font-size:18px}#storeBuy{min-width:84px;min-height:44px;font-size:14.5px;padding:0 9px}}
 @media(orientation:portrait) and (max-width:700px){#store{width:92vw;bottom:300px}}
+/* A caption that is being read takes the room it needs */
+#store[data-long=yes]{width:min(680px,92vw);grid-template-columns:1fr auto}#store[data-long=yes] #storeIcon{display:none}#store[data-long=yes] .store-text p{font-size:17px;line-height:1.75;white-space:normal;max-height:none;overflow:visible;display:block}
+@media(max-width:700px),(max-height:550px){#store[data-long=yes]{width:min(560px,74vw)}#store[data-long=yes] .store-text p{font-size:14.5px;line-height:1.6}}
+@media(orientation:portrait) and (max-width:700px){#store[data-long=yes]{width:92vw}}

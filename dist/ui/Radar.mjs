@@ -1,12 +1,15 @@
 import {MODELS} from '../street/Models.mjs';
 import {roadPoint} from '../data/roads.mjs';
 import {RAMPS,TRAPS} from '../street/Extras.mjs';
-import {GARAGE} from '../street/story.mjs';
+import {WORKSHOPS,nearestWorkshop} from '../data/workshops.mjs';
 import {HAVENS,doorstep} from '../data/havens.mjs';
+import {SIGHT} from '../street/Sight.mjs';
 import {atlas,ATLAS} from './Atlas.mjs';
 import {LS} from '../data/land.mjs';
 import {LINES} from '../data/routes.mjs';
 import {LANES} from '../data/sights.mjs';
+import {GARRISON} from '../data/depots.mjs';
+import {VENUES} from '../data/venues.mjs';
 // Street map that turns with the view. The player sits low in the frame, so most of it shows what lies ahead.
 const C={ground:'#1b2527',block:'#2a3636',edge:'#10181a',road:'#8a918a',main:'#cfc8b0',park:'#3f6b4a',water:'#4f8790',plaza:'#5b5f58',sea:'#2f5a6b',hill:'#33483a',route:'#ffb347',me:'#fffaea',hot:'#ff6a4d',goal:'#ffc35e'};
 export class Radar{
@@ -28,13 +31,17 @@ export class Radar{
   for(const q of g.ammoShop?.shops||[])if(close(q))blip(q,'#e5bf7f','$',false,10);
   for(const q of g.metro?.stations||[])if(close(q.entry))blip(q.entry,q.color||'#78bdcb','站',false,10);
   for(const l of g.localLandmarks?.()||[])if(l.kind==='sight'&&close(l))blip(l,p.visited.includes(l.name)?'#93c6ac':'#f0e6cd','景',false,10);
+  for(const q of GARRISON){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<620||close(q))blip(q,q.display?'#d8d2bf':'#b9c98b',q.display?'展':'軍',d<(q.display?200:620),11)}
+  for(const v of VENUES)if(close(v.entry))blip(v.entry,'#e7b3a0','館',false,11);
+  if(st?.lastbus?.rider.active&&['wait','board'].includes(st.lastbus.stage))blip(st.lastbus.rider,'#ffd98a','招',Math.hypot(st.lastbus.rider.x-p.x,st.lastbus.rider.z-p.z)<150,10);
   if(st?.wake&&central){for(const v of HAVENS)if(close(v))blip(doorstep(v),v.kind==='care'?'#f2a08c':'#9cc3ee',v.kind==='care'?'醫':'警',false,10);const b=g.vehicles.find(v=>v.id==='bike0');if(b&&b.active!==false&&p.vehicle!==b.id&&!b.burnt)blip(b,'#ffe08a','機',Math.hypot(b.x-p.x,b.z-p.z)<600,10)}
-  if(st&&central){for(const q of st.business?.places||[])if(close(q))blip(q,q.id in st.business.owned?'#8fd3a6':'#b9d6e8','房',false,9);for(const v of st.craft?.list||[])if(v.active&&!v.occupied&&!v.burnt&&close(v))blip(v,'#f1e6cb',MODELS[v.model]?.water?'船':'飛',false,10);const air=st.chopper;if(air?.active){const L=at(air.light);ctx.fillStyle='rgba(214,230,255,.34)';ctx.beginPath();ctx.arc(L[0],L[1],8*k,0,7);ctx.fill();dot(air.v,Math.floor(g.clock*5)%2?'#7db4ff':'#ff6a60',9)}const x=st.extras;for(const r of RAMPS)if(close(r)&&!x.jumps.has(r.id))blip(r,'#b9a4ff','飛',false,9);for(const t of TRAPS)if(close(t))blip(t,'#9fb4bd','速',false,8);for(const q of x.cakes)if(!x.got.has(q.id)&&Math.hypot(q.x-p.x,q.z-p.z)<70)dot(q,'#ffd978',6);
-   if(p.vehicle&&Math.hypot(GARAGE.x-p.x,GARAGE.z-p.z)<900&&(alert?.level||g.activeVehicle()?.hp<60)||close(GARAGE))blip(GARAGE,'#8fd3c6','修',!!alert?.level)}
+  if(st&&central){for(const q of st.business?.places||[])if(close(q))blip(q,q.id in st.business.owned?'#8fd3a6':'#b9d6e8','房',false,9);for(const v of st.craft?.list||[])if(v.active&&!v.occupied&&!v.burnt&&close(v))blip(v,'#f1e6cb',MODELS[v.model]?.water?'船':'飛',false,10);const air=st.chopper;if(air?.active){const L=at(air.light);ctx.fillStyle='rgba(214,230,255,.34)';ctx.beginPath();ctx.arc(L[0],L[1],8*k,0,7);ctx.fill();dot(air.v,Math.floor(g.clock*5)%2?'#7db4ff':'#ff6a60',9)}const x=st.extras;for(const r of RAMPS)if(close(r)){const[X,Y]=at(r);if(X>8&&X<w-8&&Y>8&&Y<h-8){ctx.save();ctx.translate(X,Y);ctx.rotate(yaw-r.yaw);ctx.fillStyle=C.edge;ctx.fillRect(-7,-13,14,26);ctx.fillStyle='#ff6a3c';ctx.fillRect(-6,-12,12,3);ctx.fillStyle=x.jumps.has(r.id)?'#8d84b4':'#b9a4ff';ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(6,1);ctx.lineTo(2.4,1);ctx.lineTo(2.4,11);ctx.lineTo(-2.4,11);ctx.lineTo(-2.4,1);ctx.lineTo(-6,1);ctx.closePath();ctx.fill();ctx.restore()}}for(const t of TRAPS)if(close(t))blip(t,'#9fb4bd','速',false,8);for(const q of x.cakes)if(!x.got.has(q.id)&&Math.hypot(q.x-p.x,q.z-p.z)<70)dot(q,'#ffd978',6);
+   // The nearest workshop: held at the edge of the map while driving within a few streets of it, and from further off when it is needed.
+   {const w=nearestWorkshop(p),d=Math.hypot(w.x-p.x,w.z-p.z),need=alert?.level||g.activeVehicle()?.hp<60;if(p.vehicle&&!g.activeVehicle()?.craft&&d<(need?1500:320)||close(w))blip(w,'#8fd3c6','改',!!p.vehicle,need?12:10)}}
   // Police and what they can see.
   const cone=(q,L,a)=>{const[x,y]=at(q),d=yaw-q.yaw;ctx.save();ctx.translate(x,y);ctx.rotate(d);ctx.fillStyle='rgba(126,180,255,.20)';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,L*k,-Math.PI/2-a,-Math.PI/2+a);ctx.fill();ctx.restore()};
-  if(alert?.level){if(alert.search>.12&&alert.lastKnown){const[x,y]=at(alert.lastKnown);ctx.fillStyle='rgba(120,170,235,.16)';ctx.beginPath();ctx.arc(x,y,62*k,0,7);ctx.fill()}for(const v of g.vehicles)if(v.active!==false&&v.crew>0&&close(v)){cone(v,46,.5);dot(v,Math.floor(g.clock*5)%2?'#7db4ff':'#ff6a60',7)}}
-  for(const e of g.entities){if(!e.active||e.hp<=0||!e.special||Math.abs(e.x-p.x)>reach||Math.abs(e.z-p.z)>reach)continue;if(e.role==='police'){if(alert?.level)cone(e,30,.55);dot(e,'#7db4ff',5)}else if(e.role==='team'&&(e.aggro>0||e.mission))dot(e,C.hot,5)}
+  if(alert?.level){if(alert.lost&&alert.lastKnown){const[x,y]=at(alert.lastKnown);ctx.fillStyle='rgba(120,170,235,.16)';ctx.beginPath();ctx.arc(x,y,SIGHT.ring*k,0,7);ctx.fill()}for(const v of g.vehicles)if(v.active!==false&&v.crew>0&&close(v)){cone(v,SIGHT.car.range,SIGHT.car.half);dot(v,Math.floor(g.clock*5)%2?'#7db4ff':'#ff6a60',7)}}
+  for(const e of g.entities){if(!e.active||e.hp<=0||!e.special||Math.abs(e.x-p.x)>reach||Math.abs(e.z-p.z)>reach)continue;if(e.role==='police'){if(alert?.level)cone(e,SIGHT.foot.range,SIGHT.foot.half);dot(e,'#7db4ff',5)}else if(e.role==='team'&&(e.aggro>0||e.mission))dot(e,C.hot,5)}
   for(const v of g.vehicles)if(v.active!==false&&v.driver&&close(v))dot(v,C.hot,7);
   for(const q of this.others)if(q.at)blip(q.at,q.color||'#8fd3c6',(q.name||'?')[0],false,10);
   if(st&&central){const m=st.missions,t=m.marker();if(!m.active)for(const q of m.offers())blip(q,q.color,q.mark,q.kind==='story');if(st.waypoint)blip(st.waypoint,'#f1e6cb','★',true);if(t)blip(t,t.hot?C.hot:C.goal,'',true,11)}

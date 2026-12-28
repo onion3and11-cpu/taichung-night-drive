@@ -5,6 +5,7 @@ import {WEST_SIGNS,WEST_ROADS,WEST_PATHS,WEST_LANDMARKS,WEST_BOUNDS,waterAt,dry}
 import {TOWNS,ISLES} from './geo.mjs';
 import {ROUTES,LINES,routeAt} from './routes.mjs';
 import {SIGHTS,LANES,laneAt,fieldGate} from './sights.mjs';
+import {VENUES,OUTSIDE_NOTE} from './venues.mjs';
 import {HAVENS} from './havens.mjs';
 import {rise,coverAt} from './land.mjs';
 export const ISLAND_BOUNDS={minX:-11400,maxX:11400,minZ:-9500,maxZ:17900};
@@ -44,12 +45,12 @@ export const underRail=(x,z,pad=0)=>(strips.get(Math.floor(x/96)+':'+Math.floor(
 export const railIn=b=>RAIL_STRIPS.filter(s=>s.x+s.w/2>b.minX&&s.x-s.w/2<b.maxX&&s.z+s.d/2>b.minZ&&s.z-s.d/2<b.maxZ);
 // ---- signs. Taichung keeps its own sheet; the island's names share a second one.
 export const REGION_SIGNS=[...CITY_SIGNS,...WEST_SIGNS,...new Set([...WEST_ROADS,...WEST_PATHS,...WEST_LANDMARKS].map(r=>r.name)),'往臺中市區','往臺中港','往機場','← 高美濕地','貨櫃','出口 →','炭火香腸','臺灣大道二段','公益路','雙十路','育才街','三民路三段','五權路','精武路','健行路','英才路','美村路','惠來路','河南路','西屯路','福星路','文華路','臺灣大道','臺中公園','秋紅谷','七期','站前路','民生街','轉乘臺鐵 →','高架月台','地面月台','車站服務入口','城市交通 · 請握穩扶手','豐原','彰化','站前補給行','金香米糕','鐵道咖啡'];
-export const ISLAND_SIGNS=[...new Set([...TOWNS.flatMap(t=>[...t.signs,t.name,t.county]),...TOWN_ROADS.map(r=>r.name),...ROUTES.map(r=>r.name),...TRANSIT_STATIONS.map(s=>s.name),...LINES.map(l=>l.name),...SIGHTS.map(s=>s.name),...DOCKS.map(d=>d.name),'路邊補給行','雪山隧道','隧道 開頭燈','高鐵','臺鐵','捷運','入口','往站廳','往月台','樓梯未開放',...HAVENS.map(h=>h.name)])];
+export const ISLAND_SIGNS=[...new Set([...TOWNS.flatMap(t=>[...t.signs,t.name,t.county]),...TOWN_ROADS.map(r=>r.name),...ROUTES.map(r=>r.name),...TRANSIT_STATIONS.map(s=>s.name),...LINES.map(l=>l.name),...SIGHTS.map(s=>s.name),...DOCKS.map(d=>d.name),'路邊補給行','雪山隧道','隧道 開頭燈','高鐵','臺鐵','捷運','入口','往站廳','往月台','樓梯未開放','改裝廠','軍車展示',...VENUES.map(v=>v.name),'入口','免費入場 全天開放',OUTSIDE_NOTE,'夜路','手邊的東西','島上的天氣','展覽中',...HAVENS.map(h=>h.name)])];
 const roads=[...GREATER_ROADS,...TOWN_ROADS],paths=[...WEST_PATHS,...ROUTES];
 export const REGIONS=[{id:'central',name:'臺灣',en:'TAIWAN',bounds:ISLAND_BOUNDS,areas:DISTRICT_CONFIG.areas,cityBounds:DISTRICT_CONFIG.cityBounds,roads,paths,pads:DISTRICT_CONFIG.pads,landmarks:[...DISTRICT_CONFIG.landmarks,...SIGHTS]}];
 export const regionAt=()=>REGIONS[0];
 export const roadsNear=(x,z,pad=30)=>{if(inTaichung(x,z)||x>-5380&&x<130&&z>-1180&&z<930)return GREATER_ROADS;const t=townAt(x,z,pad);return t?t.roads:[]};
-export const REGIONAL_CONFIG={...DISTRICT_CONFIG,id:'island-v1',regions:REGIONS,regionAt,unlimitedSprint:true,bounds:ISLAND_BOUNDS,roads,paths,drives:LANES.filter(l=>!l.runway&&!l.turn),home:DISTRICT_CONFIG,
+export const REGIONAL_CONFIG={...DISTRICT_CONFIG,id:'island-v1',regions:REGIONS,regionAt,unlimitedSprint:true,bounds:ISLAND_BOUNDS,roads,paths,drives:LANES.filter(l=>!l.runway&&!l.turn&&!l.yard),home:DISTRICT_CONFIG,
  landmarks:REGIONS[0].landmarks,safeSpawns:[...DISTRICT_CONFIG.safeSpawns,...TRANSIT_STATIONS.map(s=>({id:s.id,...s.entry}))],
- zoneAt:islandZone,waterAt,roadTest:p=>inTaichung(p.x,p.z)?DISTRICT_CONFIG.roadTest(p):!!routeAt(p.x,p.z)||!!laneAt(p.x,p.z)||(townAt(p.x,p.z)?.roads||[]).some(r=>p[r.axis]>=r.start&&p[r.axis]<=r.end&&Math.abs(p[r.axis==='x'?'z':'x']-r.fixed)<=r.width/2),
+ zoneAt:islandZone,waterAt,roadTest:p=>inTaichung(p.x,p.z)&&DISTRICT_CONFIG.roadTest(p)||!!routeAt(p.x,p.z)||!!laneAt(p.x,p.z)||(townAt(p.x,p.z)?.roads||[]).some(r=>p[r.axis]>=r.start&&p[r.axis]<=r.end&&Math.abs(p[r.axis==='x'?'z':'x']-r.fixed)<=r.width/2),
  transitStations:TRANSIT_STATIONS,transitLines:LINES,transferPairs:TRANSFER_PAIRS,parkedVehicles:[]};

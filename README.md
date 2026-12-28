@@ -2,7 +2,49 @@
 
 Original browser-based open-world game that starts in Taichung and covers a reduced Taiwan, single-player with optional shared play. Buildless ES modules with vendored Three.js 0.170.0. The site is served from `dist/`.
 
-## Version 9.4 — Mechanics (current)
+## Version 9.8 — Roads, air, halls (current)
+
+- Contact: `Systems.wall/along/swing` in `dist/street/Systems.mjs` slide a vehicle along what it touches and count one blow per contact (`v.touch`). `dist/data/decks.mjs` closes the wedges outside bends; `dist/world/Decks.mjs` keeps the piers of an upper road out of the lanes of a lower one.
+- `dist/street/Gauge.mjs`: durability of the vehicle and its top speed. `dist/data/ground.mjs`: what each vehicle keeps of its speed off the road, `roadTest` in `dist/data/regions.mjs` answers for every kind of road.
+- `dist/street/Extras.mjs`: ramps are one solid with a slope, shown and felt the same from every side (`FLOORS` strips with `ramp:true` for people on foot).
+- `dist/street/Seat.mjs`: the vehicle, deck, height and speed someone saved in. `dist/street/Cannon.mjs` `pack/unpack`: rounds and heat of every built-in weapon.
+- `dist/player/CameraController.mjs` looks up to 85°, `dist/data/hulls.mjs` holds the parts of an aircraft a shot can meet, `Combat.trace(...,{seen})` corrects for hills that exist only in the picture.
+- `dist/street/Flight.mjs`: assisted controls (`game.flight` is `assist` or `classic`), instruments and warnings.
+- `dist/data/workshops.mjs`, `dist/street/Garage.mjs`, `dist/ui/GarageUI.mjs`: sixteen workshops, one press opens the counter.
+- `dist/data/venues.mjs`, `dist/street/VenueRoom.mjs`, `VenueView.mjs`, `dist/world/Venues.mjs`, `dist/art/Paintings.mjs`: five public halls one walks into. A hall is a few lines of numbers; walls, stairs, captions and lamps come from them. Works are painted in code.
+- `dist/street/Unstuck.mjs`: hold Y. `CAMP_STARS`, `CAMP_ALARM` in `Systems.mjs`, `CRUSH` in `Arsenal.mjs`, `display` on a lot in `dist/data/depots.mjs`.
+- `node tests/raised-roads.mjs`, `wall-touch`, `ramps`, `gauge`, `seat`, `takeoff`, `racks`, `flight`, `skyward`, `ground`, `workshops`, `venues`, `unstuck`, `controls`, `clipping`.
+
+## Version 9.7 — Pictures only
+
+- `dist/art/Rain.mjs` holds what every wet surface shares: `wetGround()` (where water stands), and in `LOOK` how wet the paving is, how many drops sit on paint, and whether a screen pass reads the kind of ground from alpha (1 road, .8 paving, .5 a floor under a roof, .3 earth).
+- `dist/art/Surfaces.mjs`: grain, film and puddles on asphalt; `pave` for stone slabs (only faces that look up get wet, water stands in the joints), `floor` for tiles under a roof. Paving has no `lane` attribute.
+- `dist/art/Post.mjs`: the reflection is smeared towards the eye by one half-size pass and mixed back only where depth and height say it is the same ground. The 9.4 light keeps its old mixing. `dist/art/Streaks.mjs`: strips start under the lamp and break up towards the eye; the only reflections on the low setting besides those in the material.
+- `dist/art/City.mjs`: the made-up street that paint, glass and asphalt mirror at night and in rain, drawn in code, rebuilt only when the time or weather has moved on. On a clear day those materials keep the light of the scene.
+- `dist/world/StreetDress.mjs`: cables, dadoes, side doors, hoods, bars, meters. Above head height or flat on a wall, nothing at all far away, no collision and no new texture.
+- `dist/world/Decks.mjs`: the box under a raised road was wound inside out, so it could not be seen from below.
+- `node tools/art-check/serve.mjs` opens four fixed views with a save in memory only; `shoot.mjs` takes pictures and timings. `node tests/wet-street.mjs`.
+
+## Version 9.6 — Armed vehicles
+
+- `dist/data/arms.mjs`: which vehicle carries which weapon, with every number (reload, range, spread of the lock, where the barrel sits). Add a line there to arm another vehicle.
+- `dist/street/Cannon.mjs`: choosing, aiming and firing them. `dist/street/Arsenal.mjs`: shells, rockets and missiles in flight, water, and cars flattened by tracks.
+- Five new vehicles in `dist/street/Models.mjs`, built in code by `dist/art/WarKit.mjs` (geometry and the printed camouflage) and put together each frame by `dist/player/WarView.mjs`. All are original designs without real markings.
+- `dist/data/depots.mjs`: six garrisons, seven fighters and five cutters. They were appended; everything older kept its place. A new run of `tools/gen_depots.mjs` moves a few old vehicles by some metres.
+- `node tests/arsenal.mjs` uses keys, mouse and touch.
+
+## Version 9.5 — Rain
+
+- Rain at night: `dist/art/Rain.mjs` (shared puddles, rings and the `LOOK` switch), `Surfaces.mjs` (worn tracks, patches and seams; road pieces carry a `lane` attribute), `Post.mjs` (rings in the wet pass, haze by depth on high), `Atmosphere.mjs` (colour of the sky, distance, glass and paint) and `Streaks.mjs` (light on wet ground without a screen pass, used alone on the low setting). The button 雨夜光影 returns the light of 9.4.
+- `dist/street/Sight.mjs`: police need a line of sight; when they lose it they search around the last place they saw you.
+- `dist/street/Fares.mjs`: taxi fares on a kerb of the same island and county, with a road between. `dist/street/Wake.mjs`: waking up on small islands. `dist/street/LastBus.mjs`: a late passenger.
+- Traffic coming down the ramp on 臺灣大道 no longer freezes at its foot (`TrafficManager.mjs`, `Driver.mjs`, `shoulder()` in `core.mjs`).
+- Chapter two can be tried again from the moment the red car is taken (`keep` on a step in `story.mjs`, `note`, `still` and `reseat` in `Missions.mjs`). Nothing is given back and nothing is written to the save.
+- Markers of cars carry their height, so the way shown follows them over raised roads.
+- `server/server.mjs` saves shortly after a change and on every kind of shutdown.
+- `node tests/run-all.mjs` runs every test on Windows, macOS and Linux and fails when a file reports nothing. `--quick` plays the story with one seed.
+
+## Version 9.4 — Mechanics
 
 - Shooting from vehicles: in a vehicle the trigger goes to `dist/street/Mounted.mjs` alone. Range grows with height, line of sight is checked in three dimensions, and the camera helps the aim up and down.
 - `CityGame.ensureSafe()` keeps the height and goes back along the recent path; a craft in the air is never put on the ground.

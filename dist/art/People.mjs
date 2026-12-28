@@ -20,7 +20,7 @@ const OUTER={hoodie:1,track:1,jacket:1,blazer:1,polo:1,tee:1,print:1,stripe:1,fl
 // Hats are pushed back a little, so the eyes stay in the light: height, depth, tilt, and room for hair.
 const SIT={cap:[.010,-.006,-.20,0,0,1.02],police:[.012,-.006,-.17,0,0,1.02],bucket:[.012,-.004,-.10,0,0,1.12],straw:[.012,-.004,-.10,0,0,1.12],beanie:[.006,-.004,-.06,0,0,1.02]};
 const STRAPPED={pack:1,sling:1,courier:1};
-const HANDS={pocket:(o,s,h)=>set(o,s*.205,h+.015,.085),hip:(o,s,h)=>set(o,s*.205,h+.10,.045),cross:(o,s,h)=>set(o,-s*.085,h+.255+(s===-1?.055:0),s===-1?.262:.215),talk:(o,s,h,t)=>s===-1?set(o,-.18+Math.sin(t*2.3)*.05,h+.24+Math.sin(t*3.1)*.05,.25+Math.sin(t*1.7)*.04):null,front:(o,s,h)=>set(o,s*.028,h-.035,.155),back:(o,s,h)=>set(o,s*.03,h+.02,-.165)};
+const HANDS={hail:(o,s,h,t)=>s===-1?set(o,-.30+Math.sin(t*6.2)*.09,h+1.03,.13):set(o,s*.21,h+.02,.06),pocket:(o,s,h)=>set(o,s*.205,h+.015,.085),hip:(o,s,h)=>set(o,s*.205,h+.10,.045),cross:(o,s,h)=>set(o,-s*.085,h+.255+(s===-1?.055:0),s===-1?.262:.215),talk:(o,s,h,t)=>s===-1?set(o,-.18+Math.sin(t*2.3)*.05,h+.24+Math.sin(t*3.1)*.05,.25+Math.sin(t*1.7)*.04):null,front:(o,s,h)=>set(o,s*.028,h-.035,.155),back:(o,s,h)=>set(o,s*.03,h+.02,-.165)};
 // Now and then someone standing around checks the time, scratches their head or looks behind them.
 const act={k:0,kind:0};
 function fidget(time,seed){const t=time/12.5+seed%97*.37,p=t-Math.floor(t);act.kind=(Math.floor(t)+seed)%4;act.k=act.kind===3?0:bump(p,0,.035,.17,.215);return act}

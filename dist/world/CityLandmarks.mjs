@@ -13,7 +13,9 @@ export function lotSurface(l,x,z){const a={x:l.modelX,z:l.modelZ,w:l.w,d:l.d};if
 export function lotColliders(l){const x=l.modelX,z=l.modelZ,out=[],solid=(dx,dz,w,d,h,extra={})=>out.push({x:x+dx,z:z+dz,w,d,h,camera:h>2.4,sight:h>1.6?undefined:false,layer:'landmark',...extra}),low=(dx,dz,w,d)=>solid(dx,dz,w,d,.4,{camera:false,sight:false});
  if(l.kind==='cityPark'){const h=LAKE.d/2,w=LAKE.w,c=LAKE.z;low(0,c-(h+5)/2,w,h-5);low(-(w/2+13)/2,c,w/2-13,10);low((w/2+13)/2,c,w/2-13,10);const south=h-5;low(-(w/2+2)/2,c+5+south/2,w/2-2,south);low((w/2+2)/2,c+5+south/2,w/2-2,south);for(const sx of [-6,6])for(const a of [-3.1,3.1])for(const b of [-3.1,3.1])solid(sx+a,c+b,.35,.35,5,{camera:false})}
  if(l.kind==='cityMaple'){low(0,MAPLE.z,MAPLE.w,MAPLE.d)}
- if(l.kind==='cityOpera'){solid(0,14,112,46,30)}
+ if(l.kind==='cityOpera'){
+  // The front wall with its door, then the house in pieces round the hall that can be walked into (data/venues.mjs).
+  solid(-32.35,-7.5,47.3,3,28);solid(26.35,-7.5,59.3,3,28);solid(-41.5,15.5,29,43,30);solid(35.5,15.5,41,43,30);solid(-6,29.6,42,14.8,30);solid(-6,8.1,42,28.2,30)}
  if(l.kind==='cityTowers')for(const t of towers(l))solid(t.x,t.z,t.w,t.d,t.h);
  for(const s of stallsFor(l)){const side=Math.abs(Math.sin(s.yaw))>.5;out.push({x:s.x,z:s.z,w:side?STALL.d:STALL.w,d:side?STALL.w:STALL.d,h:2.2,camera:false,sight:false,layer:'prop'})}
  if(['cityMarket','cityLane'].includes(l.kind))for(const [dx,dz,w,d,h]of blocks(l))solid(dx,dz,w,d,h);

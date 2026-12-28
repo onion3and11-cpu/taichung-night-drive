@@ -1,6 +1,7 @@
 // Places worth stopping for. Models face +z before turning. Everything is a reduced game version of the real place.
 import {townById,TOWNS} from './geo.mjs';
 import {ROUTES,LINES,index} from './routes.mjs';
+import {DRIVES} from './venues.mjs';
 const T=(id,dx,dz)=>({x:townById[id].x+dx,z:townById[id].z+dz}),H=Math.PI/2;
 const at=(route,f)=>{const p=ROUTES.find(r=>r.id===route).points,i=Math.max(1,Math.min(p.length-2,Math.round(f*(p.length-1)))),a=p[i-1],b=p[i+1];return{x:p[i].x,z:p[i].z,yaw:Math.atan2(b.x-a.x,b.z-a.z)}};
 const S=(id,name,county,pos,w,d,m,to,desc,story,food=null,o={})=>({id,name,county,x:pos.x+to[0],z:pos.z+to[1],modelX:pos.x,modelZ:pos.z,w,d,m,kind:'sight',desc,story,food,...o});
@@ -69,7 +70,7 @@ export const LANES=SIGHTS.filter(s=>s.pad&&s.county!=='連江縣').flatMap(s=>la
 export const fieldGate=(l,s)=>{const nx=Math.cos(s.yaw),nz=-Math.sin(s.yaw),near=TOWNS.find(t=>s.x>=t.bounds.minX-60&&s.x<=t.bounds.maxX+60&&s.z>=t.bounds.minZ-60&&s.z<=t.bounds.maxZ+60)||townById[s.town],side=near&&s.town!=='taichung'?Math.sign((near.x-s.x)*nx+(near.z-s.z)*nz)||1:1,off=(s.under?7:l.car==='hsr'?19:12)+4;return{x:s.x+nx*side*off,z:s.z+nz*side*off,yaw:Math.atan2(nx*side,nz*side)}};
 for(const l of LINES)for(const s of l.stops){if(s.x>-5350&&s.x<98&&s.z>-1150&&s.z<900||TOWNS.some(t=>s.x>t.bounds.minX&&s.x<t.bounds.maxX&&s.z>t.bounds.minZ&&s.z<t.bounds.maxZ))continue;const g=fieldGate(l,s),f={x:Math.sin(g.yaw),z:Math.cos(g.yaw)},q={x:g.x+f.x*13,z:g.z+f.z*13},j=joinRoad(q,f);if(j&&j.d>26&&j.d<1250&&!(j.b.x>-5350&&j.b.x<98&&j.b.z>-1150&&j.b.z<900))LANES.push(...lane(q,'lane-'+s.id,s.name+'站前路',j))}
 // Room to stop and turn round where such a road ends.
-const pads=[];for(const l of LANES){const s=sightById[l.id.slice(5)],a=l.points[0],e=l.points[1];let n;if(s){const x=s.x-s.modelX,z=s.z-s.modelZ,d=Math.hypot(x,z)||1;n={x:x/d,z:z/d}}else{const d=Math.hypot(e.x-a.x,e.z-a.z);n={x:(e.x-a.x)/d,z:(e.z-a.z)/d}}const k=s?3.5:1,c={x:a.x+n.x*k,z:a.z+n.z*k};pads.push({...l,id:'pad-'+l.id.slice(5),width:s?13:15,turn:true,length:.2,points:[{x:c.x-n.x*.1,z:c.z-n.z*.1},{x:c.x+n.x*.1,z:c.z+n.z*.1}]})}LANES.push(...pads);
+const pads=[];for(const l of LANES){const s=sightById[l.id.slice(5)],a=l.points[0],e=l.points[1];let n;if(s){const x=s.x-s.modelX,z=s.z-s.modelZ,d=Math.hypot(x,z)||1;n={x:x/d,z:z/d}}else{const d=Math.hypot(e.x-a.x,e.z-a.z);n={x:(e.x-a.x)/d,z:(e.z-a.z)/d}}const k=s?3.5:1,c={x:a.x+n.x*k,z:a.z+n.z*k};pads.push({...l,id:'pad-'+l.id.slice(5),width:s?13:15,turn:true,length:.2,points:[{x:c.x-n.x*.1,z:c.z-n.z*.1},{x:c.x+n.x*.1,z:c.z+n.z*.1}]})}LANES.push(...pads,...DRIVES);
 // Two small airfields besides the one on the hill.
 for(const[id,x0,x1,z]of[['tpe',4000,4400,-7300],['mzg',-9270,-8860,5250],['khh',-3440,-3020,12180]]){const n=Math.round((x1-x0)/14);LANES.push({id:'runway-'+id,name:'跑道',width:34,speed:26,lanes:2,type:'street',path:true,rail:false,lane:true,runway:true,isle:true,points:Array.from({length:n+1},(_,i)=>({x:x0+(x1-x0)*i/n,z})),length:x1-x0})}
 // Aprons: where the aircraft stand. Drawn in concrete, without markings.

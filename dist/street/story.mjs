@@ -37,7 +37,7 @@ export const STORY=[
   {t:'say',lines:[['xia','客人寄放的紅色跑車，被夜行九局隊「借」走了。'],['xia','車停在公園路，旁邊有兩個人顧。你去把它借回來。'],['you','借回來的意思是，不用問他們。']]},
   {t:'car',key:'red',model:'coupe',color:'#c23a35',x:-228,z:5,yaw:-Math.PI/2},
   {t:'foes',list:[{x:-222,z:11,kind:'slugger'},{x:-236,z:10.6,kind:'runner'}],passive:true},
-  {t:'enter',key:'red',name:'紅色跑車',text:'坐上紅色跑車'},
+  {t:'enter',key:'red',name:'紅色跑車',text:'坐上紅色跑車',keep:true},
   {t:'heat',level:2},
   {t:'say',lines:[['radio','公園路有車輛防盜警報，附近巡邏車前往查看。'],['you','九局隊居然還裝了防盜器。']]},
   {t:'evade',cap:2,text:'甩開警車'},

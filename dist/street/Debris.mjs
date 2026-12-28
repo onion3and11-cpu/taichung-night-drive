@@ -1,4 +1,5 @@
 import {blocked,samplesAt,distance,clamp} from '../core.mjs';
+import {MODELS} from './Models.mjs';
 // Street furniture that a car can send flying. The scenery gives up its copy, a loose one takes its place for a while,
 // and once the player is far away the city has put it back.
 const HEAVY={lamp:.86,utility:.8,busstop:.9,guardrail:.82,hydrant:.93,scooter:.9,bin:.96,cone:.995,bollard:.96},HURT={lamp:9,utility:12,busstop:5,guardrail:6,hydrant:4,scooter:3,bin:1,bollard:1,cone:0},TALL=new Set(['lamp','busstop','guardrail']),RADIUS={lamp:.12,busstop:.12,guardrail:.4,utility:.35,bin:.3,hydrant:.16,scooter:.24,cone:.16,bollard:.08};
@@ -13,7 +14,7 @@ export class Debris{
  knock(b,vx,vz,v=null){const g=this.game,p=b.prop,kind=p.kind,s=Math.hypot(vx,vz)||1,R=g.random;b.solid=false;b.sight=false;p.gone=g.clock;this.gone.push(b);
   const side=v?((b.x-g.player.x)*vz-(b.z-g.player.z)*vx)/s:0,k=TALL.has(kind)?.12:.72+R()*.3,x=vx*k+vz/s*side*2.2,z=vz*k-vx/s*side*2.2,q={id:'d'+this.gone.length+':'+g.clock,prop:p,kind,x:p.x,y:0,z:p.z,yaw:p.yaw||0,vx:x,vz:z,vy:TALL.has(kind)?0:clamp(s*.22,1,4.2),axis:Math.atan2(vx,vz),tilt:.02,spin:TALL.has(kind)?.6+s*.05:(2+s*.32)*(R()<.5?1:.8),r:RADIUS[kind]||.2,rest:0,born:g.clock,tall:TALL.has(kind)};
   this.list.push(q);if(this.list.length>16)this.list.shift();
-  if(v){g.player.speed*=HEAVY[kind]??.95;v.hp=Math.max(1,v.hp-(HURT[kind]||0)*clamp(s/14,.2,1.4));g.street.shake=Math.max(g.street.shake,clamp((1-(HEAVY[kind]??.95))*s*.18,.03,.45));if(v.type==='bike'&&(kind==='lamp'||kind==='utility'||kind==='guardrail')&&s>10){g.street.wall?.(v,Math.atan2(vx,vz),s,1/60)}}
+  if(v&&MODELS[v.model]?.tracked)g.street.shake=Math.max(g.street.shake,.05);else if(v){g.player.speed*=HEAVY[kind]??.95;v.hp=Math.max(1,v.hp-(HURT[kind]||0)*clamp(s/14,.2,1.4));g.street.shake=Math.max(g.street.shake,clamp((1-(HEAVY[kind]??.95))*s*.18,.03,.45));if(v.type==='bike'&&(kind==='lamp'||kind==='utility'||kind==='guardrail')&&s>10){g.street.wall?.(v,Math.atan2(vx,vz),s,1/60)}}
   const y=.6;if(['lamp','utility','guardrail','busstop','scooter'].includes(kind))g.street.impactFx(p.x,p.z,s);else g.getCombat().effect('dust',{x:p.x,y:.2,z:p.z},{x:vx*.1,y:1,z:vz*.1},.6);
   g.emit('smash','',{prop:kind,power:s,distance:distance(p,g.player)});if(kind==='hydrant')this.jets.push({x:p.x,z:p.z,left:26});if(kind==='scooter'&&g.witness?.(p)&&s>5)g.crime?.(3,g.player);return q}
  step(dt){const g=this.game,p=g.player;for(const q of this.list){if(q.rest>.5)continue;

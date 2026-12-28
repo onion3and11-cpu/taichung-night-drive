@@ -23,7 +23,7 @@ body[data-controls=desktop] #combatHud .reload-track{width:96px;height:3px;margi
 /* place names slide in when they change, then leave */
 .location-line{left:auto!important;right:28px!important;bottom:26px!important;top:auto!important;text-align:right;opacity:0;transition:opacity .6s;display:block!important;text-shadow:var(--ink-shadow)!important}
 .location-line.on{opacity:1}.location-line #roadName{display:block;font:900 24px/1.25 var(--serif);color:var(--paper)}.location-line #location{font-size:14px;color:#e9e6da}.location-line .live-dot,.location-line .divider{display:none!important}
-body[data-driving=yes] .location-line{bottom:122px!important}
+body[data-driving=yes] .location-line{bottom:146px!important}
 #speedometer{right:28px!important;bottom:26px!important}
 #speedometer b{font-size:54px!important}#vehicleLabel{font-size:14px!important;transition:opacity .6s}
 /* job line: only while it matters */
@@ -82,7 +82,7 @@ body[data-controls=mobile] #wheelRing{width:min(92vh,94vw,560px)}body[data-contr
 .collect{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;padding-top:20px;margin-top:20px;border-top:1px solid #26302b2e}.collect div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline}.collect b{font:900 17px var(--serif)}.collect em{font-style:normal;font-weight:700;color:var(--brick-d);font-variant-numeric:tabular-nums}.collect .track,.collect small{grid-column:1/-1}.collect .track{height:5px;background:#26302b22;margin:3px 0 5px}.collect .track s{display:block;height:100%;width:var(--v);background:var(--brick)}@media(max-width:700px){.collect{grid-template-columns:1fr;gap:16px}}
 body[data-controls=mobile] .context-actions #mobileVehicle,body[data-controls=mobile] .context-actions #mobileInteract{padding:0 20px!important}
 #wheelSteps span{white-space:nowrap}
-@media(orientation:landscape){body[data-controls=mobile] #speedometer{left:auto!important;right:calc(var(--r) + 268px)!important;bottom:calc(var(--b) + 2px)!important;transform:none!important}}
+@media(orientation:landscape){body[data-controls=mobile] #speedometer{left:auto!important;right:calc(var(--r) + 250px)!important;bottom:calc(var(--b) + 2px)!important;transform:none!important}}
 @media(orientation:portrait){body[data-controls=mobile] #speedometer{left:calc(var(--l) + 8px)!important;bottom:calc(var(--b) + 178px)!important;transform:none!important}}
 .nick{display:flex;align-items:center;gap:12px;margin:8px 0 0;background:#17241fb8;color:#f1e6cbd8;border-radius:3px;padding:0 0 0 14px;font-weight:700;font-size:15px}.nick input{flex:1;min-width:0;border:0;background:#f1e6cb14;color:var(--paper);font:700 15px var(--type);padding:11px 14px;border-radius:0 3px 3px 0}.nick input:focus{outline:2px solid var(--lantern);outline-offset:-2px}
 .name-tag i{display:block;font-style:normal;background:#f1e6cb;color:#20292a;border-radius:3px;padding:3px 9px;margin:0 auto 5px;width:max-content;text-shadow:none}.name-tag i:empty{display:none}.name-tag span{color:#bfe6d9}
@@ -95,7 +95,13 @@ body[data-controls=mobile] .context-actions #mobileVehicle,body[data-controls=mo
 /* V7.0: height, nitro, workshop, property */
 #altitude{display:block;font:700 16px/1.3 var(--type);color:#cfe3f2;font-variant-numeric:tabular-nums}#altitude.hidden,.vehicle-track.hidden{display:none}
 .vehicle-track.nitro{margin-top:4px;height:3px}.vehicle-track.nitro i{background:#6fb8ff!important}.vehicle-track.nitro i.low{background:#d5ecff!important}
-.in-air{display:none}:is(body[data-craft=heli],body[data-craft=plane],body[data-craft=jet],body[data-craft=balloon]) .on-road{display:none}:is(body[data-craft=heli],body[data-craft=plane],body[data-craft=jet],body[data-craft=balloon]) .in-air{display:inline}
+/* What the two big buttons do in the air: up and down, or, for wings flown with help, faster and slower. */
+.in-air,.in-wing{display:none}:is(body[data-fly=heli],body[data-fly=wing]) .on-road{display:none}:is(body[data-fly=heli],body[data-fly=wing][data-flight=classic]) .in-air,body[data-fly=wing][data-flight=assist] .in-wing{display:inline}
+body[data-controls=mobile] #speedometer[data-fresh=yes] #vehicleLabel{display:block;font-size:14px!important;white-space:nowrap}#speedometer[data-fresh=yes] #vehicleLabel{color:#ffe3a6}
+/* Throttle and climb stand with the height, beside the speed. */
+#flight{display:flex;flex-direction:column;align-items:flex-end;gap:2px}#flight.hidden,#flightWarn.hidden{display:none}#flight span{font:700 16px/1.3 var(--type);color:#cfe3f2;font-variant-numeric:tabular-nums;white-space:nowrap}#flightWarn{font:800 17px/1.3 var(--type);font-style:normal;color:#ffb36b;white-space:nowrap}
+body[data-controls=desktop] #flight{position:absolute;right:calc(100% + 22px);bottom:38px}body[data-controls=desktop] #flight span{font-size:17px}
+body[data-controls=mobile] #flight{flex-direction:row;justify-content:center;align-items:baseline;gap:12px;flex-wrap:wrap}body[data-controls=mobile] #flight span{font-size:14px}body[data-controls=mobile] #flightWarn{flex-basis:100%;text-align:center;font-size:15px}body[data-controls=mobile] #altitude{font-size:14px}
 body:not([data-craft=no]) .drive-pad .drift,.drive-pad .nitro{display:none}
 /* In the air and on the water there is no handbrake: the trigger takes its place, clear of the up and down keys. */
 body:not([data-craft=no]) .drive-pad .shoot{right:94px;bottom:92px;width:78px;height:58px;border-radius:14px!important}body:has(#nitroTrack:not(.hidden)) .drive-pad .nitro{display:block;right:182px;bottom:134px;width:58px;height:58px;font-size:14px!important;background:#2f5f86e8!important}
@@ -108,6 +114,12 @@ body:not([data-craft=no]) .drive-pad .shoot{right:94px;bottom:92px;width:78px;he
 @media(max-width:760px){#garageBody .ride,#garageBody .parts{grid-template-columns:1fr}#garageBody .paints{grid-template-columns:1fr 1fr}}
 @media(max-width:900px) and (min-height:500px){body[data-controls=desktop] .minimap-card canvas{width:200px!important;height:127px!important}}
 body[data-controls=desktop] #altitude:not(.hidden){position:absolute;right:calc(100% + 22px);bottom:10px;white-space:nowrap;font-size:20px}
+/* On a phone the flying numbers stand under the small map, clear of the machine, the sight and the buttons. */
+body[data-controls=mobile] .vehicle-track{margin-left:auto!important;margin-right:0!important}
+body[data-controls=mobile] #altitude:not(.hidden){position:fixed;left:calc(var(--l) + 5px);top:calc(var(--t) + 134px);text-align:left}
+body[data-controls=mobile] #flight:not(.hidden){position:fixed;left:calc(var(--l) + 5px);top:calc(var(--t) + 154px);flex-direction:column;align-items:flex-start;justify-content:flex-start;flex-wrap:nowrap;gap:0}
+body[data-controls=mobile] #flight #flightWarn{order:3;flex-basis:auto;text-align:left}
+@media(orientation:portrait){body[data-controls=mobile] #speedometer[data-fresh=yes] #vehicleLabel{position:fixed;left:calc(var(--l) + 5px);top:calc(var(--t) + 122px);font-size:13px!important}body[data-controls=mobile] #altitude:not(.hidden){top:calc(var(--t) + 142px)}body[data-controls=mobile] #flight:not(.hidden){top:calc(var(--t) + 160px)}}
 #menu .passport{margin:26px 0 8px}#menu .passport h3{font-family:var(--serif);margin:0 0 4px}#menu .passport h3 small{font-size:15px;color:var(--ink-m)}#menu .passport p{font-size:14px;line-height:1.7;color:var(--ink-m);margin:0 0 12px}#menu .passport .stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}#menu .passport .stamps span{display:grid;place-items:center;height:46px;border:1.5px dashed #a8987266;border-radius:4px;color:#8d8468;font-family:var(--serif);font-size:16px;padding:0;margin:0;background:none}#menu .passport .stamps span.got{border:2.5px solid var(--red,#b84f32);color:var(--red,#b84f32);font-weight:900;transform:rotate(-4deg)}
 
 #wakeCard{position:fixed;left:50%;top:26%;transform:translateX(-50%);z-index:41;text-align:center;color:#fff6e2;pointer-events:none;text-shadow:0 2px 18px #000c,0 1px 3px #000;opacity:0;white-space:nowrap;max-width:94vw}
@@ -118,8 +130,25 @@ body[data-controls=desktop] #altitude:not(.hidden){position:absolute;right:calc(
 #noseSight{position:fixed;left:0;top:0;width:0;height:0;z-index:5;pointer-events:none;color:#ffe3a6;filter:drop-shadow(0 0 2px #000) drop-shadow(0 1px 3px #000a)}
 #noseSight i{position:absolute;width:16px;height:16px;border:0 solid currentColor}#noseSight i:nth-child(1){left:-24px;top:-24px;border-width:2.5px 0 0 2.5px}#noseSight i:nth-child(2){left:8px;top:-24px;border-width:2.5px 2.5px 0 0}#noseSight i:nth-child(3){left:-24px;top:8px;border-width:0 0 2.5px 2.5px}#noseSight i:nth-child(4){left:8px;top:8px;border-width:0 2.5px 2.5px 0}
 #noseSight b{position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;background:currentColor}#noseSight span{position:absolute;left:36px;top:-24px;width:7px;height:48px;border-radius:4px;background:#10181acc;box-shadow:0 0 0 1.5px #10181a;overflow:hidden}#noseSight em{position:absolute;left:0;right:0;bottom:0;height:0;background:#ffc35e}
-#noseSight small{position:absolute;left:-40px;width:80px;top:31px;text-align:center;font:700 14px/1.2 var(--sans,sans-serif)}#noseSight.on{color:#ff7a5c}#noseSight.hot em{background:#ff8a4d}#noseSight.locked{color:#ff6a4d}#noseSight.locked em{background:#ff4b38}
+#noseSight small{position:absolute;left:-40px;width:80px;top:31px;text-align:center;font:700 14px/1.2 var(--sans,sans-serif)}#noseSight strong{position:absolute;left:-90px;width:180px;top:50px;text-align:center;font:700 14px/1.2 var(--sans,sans-serif);color:#ffe3a6}#noseSight.limit strong{color:#ffb36b}#noseSight.on{color:#ff7a5c}#targetInfo.far{color:#ffb36b}#noseSight.hot em{background:#ff8a4d}#noseSight.locked{color:#ff6a4d}#noseSight.locked em{background:#ff4b38}
 body[data-cannon=on] #reticle{display:none}
+/* Weapons on a mount: a dot where one looks, a wide ring where a salvo comes down, a frame round what a missile follows. */
+#gunDot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;z-index:5;pointer-events:none;background:#fff6df;box-shadow:0 0 0 1.5px #10181ab0}
+#noseSight[data-how=shell]::before{content:"";position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;box-sizing:border-box;border:2px solid currentColor}#noseSight[data-how=shell] i{display:none}#noseSight[data-how=missile] i{display:none}#noseSight[data-how=missile]::before{content:"";position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;box-sizing:border-box;border:2px solid currentColor}
+#noseSight[data-how=salvo]::before,#noseSight[data-how=water]::before{content:"";position:absolute;left:-34px;top:-15px;width:68px;height:30px;border-radius:50%;box-sizing:border-box;border:2.5px dashed currentColor}#noseSight[data-how=salvo] i,#noseSight[data-how=water] i{display:none}#noseSight[data-how=salvo] span,#noseSight[data-how=water] span{left:42px}#noseSight[data-how=water]{color:#a9e0f2}#noseSight[data-how=water] em{background:#7cc9e6}#noseSight[data-how=shell] em,#noseSight[data-how=salvo] em,#noseSight[data-how=missile] em{background:#a6d98a}
+#lockBox{position:fixed;left:0;top:0;width:0;height:0;z-index:5;pointer-events:none;color:#ffd66b;--gap:40px;filter:drop-shadow(0 0 2px #000) drop-shadow(0 1px 3px #000a)}#lockBox i{position:absolute;width:13px;height:13px;border:0 solid currentColor}#lockBox i:nth-child(1){right:calc(var(--gap) - 13px);bottom:calc(var(--gap) - 13px);border-width:3px 0 0 3px}#lockBox i:nth-child(2){left:calc(var(--gap) - 13px);bottom:calc(var(--gap) - 13px);border-width:3px 3px 0 0}#lockBox i:nth-child(3){right:calc(var(--gap) - 13px);top:calc(var(--gap) - 13px);border-width:0 0 3px 3px}#lockBox i:nth-child(4){left:calc(var(--gap) - 13px);top:calc(var(--gap) - 13px);border-width:0 3px 3px 0}
+#lockBox small{position:absolute;left:-70px;width:140px;top:calc(var(--gap) + 5px);text-align:center;font:700 14px/1.2 var(--sans,sans-serif)}#lockBox.locked{color:#ff5a44}
 .drive-pad #cannonSwitch{right:94px;bottom:158px;width:78px;height:46px;border-radius:14px!important;font-size:14px!important}.drive-pad #cannonSwitch[aria-pressed=true]{background:#c98a35e8!important;color:#1b1408!important}
 /* Without motion the name of the place simply stands there until it is taken away. */
 @media (prefers-reduced-motion:reduce){#wakeCard.on{animation:none!important;opacity:1}}
+
+/* One flash when the police lose the trail (blue) or pick it up again (red). */
+#alertBar.told-searching #alertText{animation:toldS .5s ease-out 2}#alertBar.told-spotted #alertText{animation:toldR .28s ease-out 3}@keyframes toldS{0%{color:#9cc9ff;text-shadow:0 0 14px #6fb0ff}}@keyframes toldR{0%{color:#ff8a70;text-shadow:0 0 14px #ff4b38}}
+@media (prefers-reduced-motion:reduce){#alertBar.told-searching #alertText,#alertBar.told-spotted #alertText{animation:none}}
+/* V9.8: the counter of a workshop */
+#garageBody .errands{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:0 0 16px;border-bottom:1px solid #d9caa422;margin-bottom:12px}#garageBody .errands b{font-size:14.5px;color:var(--ink-m)}#garageBody .errands button{padding:10px 16px;font-weight:700;background:#e0a63f;color:#1c1a14;border-color:#e0a63f}
+#garageBody .service button{padding:11px 16px;font-weight:700;white-space:nowrap}#garageBody .keep{font-size:14px;line-height:1.6;color:var(--ink-m);margin:12px 0 4px}#garageBody .parts em{font-style:normal;font-size:12.5px;color:var(--ink-m)}
+/* Really stuck: how to get out, and how far the holding has come */
+#unstick{position:fixed;left:50%;bottom:26%;transform:translateX(-50%);z-index:6;pointer-events:none;text-align:center;color:#fff3d2;font:700 17px/1.4 var(--type);text-shadow:0 1px 3px #06100f}#unstick.hidden{display:none}#unstick span{display:block;width:180px;height:7px;margin:7px auto 0;border-radius:4px;background:#0c1416cc;overflow:hidden;box-shadow:0 0 0 1.5px #0c1416}#unstick i{display:block;height:100%;width:0;background:#8fd3c6}
+.drive-pad .unstick{right:0;bottom:182px;width:84px;height:44px;line-height:1.15;padding:2px!important;border-radius:14px!important;background:#2f7a6ce8!important;font-size:15px!important}.drive-pad .unstick.hidden{display:none}.drive-pad .unstick small{display:block;font-size:11px}
+@media(orientation:portrait){.drive-pad .unstick{right:0;bottom:232px}body[data-controls=mobile] #unstick{bottom:calc(var(--b) + 318px)}}
