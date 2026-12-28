@@ -4,7 +4,7 @@
 
 ## 先看這裡
 
-- 15 項都做進遊戲，也都有測試。完整測試 59 支，全部通過。
+- 15 項都做進遊戲，也都有測試。完整測試 60 支，全部通過。
 - 25 章主線用三組種子從頭跑到尾，種子 381、77、2026 各 25、25、25 章都完成，沒有跳關。
 - 雨夜美術、「雨夜光影」開關、低中高畫質、自動畫質都沒有動。舊存檔直接能用。
 - **沒有在實體手機、iPhone Safari 和 Windows 實機上玩過。** 手機的結果全部來自電腦模擬觸控和手機尺寸的畫面。完整清單在最後面的「還沒驗證」。
@@ -194,26 +194,27 @@
 
 ## 完整測試
 
-`node tests/run-all.mjs`（Node v22.24.0，Linux），59 / 59 支通過，分四批跑完，全部都是同一份最後的程式。這一版新增 16 支：clipping、controls、flight、gauge、ground、playtest、racks、raised-roads、ramps、seat、skyward、takeoff、unstuck、venues、wall-touch、workshops。
+`node tests/run-all.mjs`（Node v22.24.0，Linux），60 / 60 支通過，分批跑完。59 支跑完之後只再改了 index.html 和 sw.js（讓更新後的新舊檔案不會混在一起），所以把會讀到這兩個檔的 11 支重跑一次，表裡是最後的結果。這一版新增 17 支：clipping、controls、flight、fresh-files、gauge、ground、playtest、racks、raised-roads、ramps、seat、skyward、takeoff、unstuck、venues、wall-touch、workshops。
 
 | 測試 | 檢查數 | 秒 | 結果 |
 | --- | --- | --- | --- |
 | air-fire | 18 | 194 | 通過 |
-| arsenal | 28 | 130 | 通過 |
+| arsenal | 28 | 131 | 通過 |
 | backpack | 5 | 25 | 通過 |
 | bugfixes | 1 | 1 | 通過 |
-| cannon | 8 | 16 | 通過 |
+| cannon | 8 | 13 | 通過 |
 | central-combat | 12 | 10 | 通過 |
 | characters | 14 | 107 | 通過 |
 | city-regression | 8 | 19 | 通過 |
-| city-scene | 5 | 98 | 通過 |
+| city-scene | 5 | 72 | 通過 |
 | clipping | 8 | 93 | 通過 |
 | combat | 15 | 2 | 通過 |
 | controls | 4 | 58 | 通過 |
 | entry | 3 | 72 | 通過 |
 | feedback-locomotion | 9 | 4 | 通過 |
-| flight | 20 | 47 | 通過 |
+| flight | 20 | 38 | 通過 |
 | flyovers | 6 | 25 | 通過 |
+| fresh-files | 1 | 0 | 通過 |
 | gauge | 3 | 6 | 通過 |
 | gear | 14 | 26 | 通過 |
 | ground | 5 | 16 | 通過 |
@@ -229,10 +230,10 @@
 | on-board | 4 | 37 | 通過 |
 | online | 2 | 3 | 通過 |
 | open-sky | 1 | 25 | 通過 |
-| playtest | 1 | 13 | 通過 |
+| playtest | 1 | 12 | 通過 |
 | police-sight | 10 | 32 | 通過 |
 | racks | 11 | 73 | 通過 |
-| rain-look | 6 | 8 | 通過 |
+| rain-look | 6 | 7 | 通過 |
 | raised-roads | 3 | 547 | 通過 |
 | ramp-traffic | 12 | 112 | 通過 |
 | ramps | 2 | 54 | 通過 |
@@ -252,8 +253,8 @@
 | street-life | 1 | 33 | 通過 |
 | street-missions | 4 | 1427 | 通過 |
 | takeoff | 25 | 67 | 通過 |
-| unstuck | 5 | 60 | 通過 |
-| venues | 7 | 63 | 通過 |
+| unstuck | 5 | 53 | 通過 |
+| venues | 7 | 65 | 通過 |
 | wall-touch | 6 | 76 | 通過 |
 | wet-street | 7 | 4 | 通過 |
 | workshops | 6 | 54 | 通過 |
