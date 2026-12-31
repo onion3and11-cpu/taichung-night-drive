@@ -17,8 +17,9 @@ export class Garage{
  // What the next step would change, in figures.
  preview(v,k){const m=modelOf(v),a=tuned(v),b=tuned({type:v.type,model:v.model,mods:{...v.mods,[k]:(v.mods?.[k]||0)+1}}),km=x=>Math.round(x*3.6),pc=(x,y)=>Math.round((x/y-1)*100);return k==='engine'?'極速 '+km(a.max)+' → '+km(b.max)+' km/h　加速 +'+pc(a.accel,m.accel)+'% → +'+pc(b.accel,m.accel)+'%':k==='tyre'?'煞車 +'+pc(a.brake,m.brake)+'% → +'+pc(b.brake,m.brake)+'%　抓地 +'+pc(a.steer,m.steer)+'% → +'+pc(b.steer,m.steer)+'%':k==='armor'?'耐撞 +'+pc(a.tough,m.tough)+'% → +'+pc(b.tough,m.tough)+'%':'按住 Shift／氮氣鈕，極速 +24%'}
  price(k){const v=this.car(),l=v?.mods?.[k]||0;return PARTS[k].cost[l]??null}
- pay(n){const g=this.game,p=g.player;if(p.money<n){g.emit('toast','還差 NT$'+(n-p.money).toLocaleString()+'。');return false}p.money-=n;return true}
- paint(color){const v=this.car();if(!v||this.lent(v)||!PAINT.some(p=>p[0]===color)||v.color===color||!this.pay(PAINT_COST))return false;v.color=color;this.game.emit('spray','');this.game.emit('save','');return true}
- fit(k){const v=this.car(),cost=v&&PARTS[k]&&!this.lent(v)?this.price(k):null;if(cost===null||!this.pay(cost))return false;v.mods={...v.mods,[k]:(v.mods?.[k]||0)+1};v.tune=null;if(k==='nitro')v.n=1;this.game.emit('wrench','');this.game.emit('save','');return true}
- repair(){const v=this.car();if(!v||v.hp>=99.5||!this.pay(80))return false;v.hp=100;v.brokenReported=false;v.burn=undefined;this.game.emit('wrench','');this.game.emit('save','');return true}
+ // `source` is chosen at the counter: the pocket or the account, never both. The work and the money are saved together.
+ pay(n,apply,undo){return this.game.street.bank.pay(n,{source:this.source||'cash',label:'改裝廠',apply,undo})}
+ paint(color){const v=this.car();if(!v||this.lent(v)||!PAINT.some(p=>p[0]===color)||v.color===color)return false;const was=v.color;if(!this.pay(PAINT_COST,()=>{v.color=color},()=>{v.color=was}))return false;this.game.emit('spray','');this.game.emit('save','');return true}
+ fit(k){const v=this.car(),cost=v&&PARTS[k]&&!this.lent(v)?this.price(k):null;if(cost===null)return false;const was=v.mods,n=v.n;if(!this.pay(cost,()=>{v.mods={...v.mods,[k]:(v.mods?.[k]||0)+1};v.tune=null;if(k==='nitro')v.n=1},()=>{v.mods=was;v.tune=null;v.n=n}))return false;this.game.emit('wrench','');this.game.emit('save','');return true}
+ repair(){const v=this.car();if(!v||v.hp>=99.5)return false;const was={hp:v.hp,brokenReported:v.brokenReported,burn:v.burn};if(!this.pay(80,()=>Object.assign(v,{hp:100,brokenReported:false,burn:undefined}),()=>Object.assign(v,was)))return false;this.game.emit('wrench','');this.game.emit('save','');return true}
 }

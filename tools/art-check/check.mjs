@@ -12,7 +12,7 @@ const gl=R.getContext(),px=new Uint8Array(4),finish=()=>gl.readPixels(0,0,1,1,gl
 const zero=()=>{info.render.calls=info.render.triangles=info.render.points=info.render.lines=0};
 export const state={input:{},frame:0};
 function step(){for(const e of[g.player,...g.vehicles,...g.entities]){e.px=e.x;e.pz=e.z;e.pyaw=e.yaw;e.ph=e.height||0}if(S.time!==undefined)g.time=S.time;g.step(1/60,{forward:0,turn:0,...state.input});g.time=S.time;for(const e of g.drain())if(e.type==='recover')cam.reset(g.player);state.frame++}
-export function draw(quiet=false){mute=quiet;M.loop.paused=false;M.loop.render(1/60,1);mute=false;finish()}
+export function draw(quiet=false,dt=1/60,paused=false){mute=quiet;M.loop.paused=paused;M.loop.render(dt,1);mute=false;finish()}
 function place(){const p=g.player,r=S.ride,at=S.place,run=S.run;window.__seed(SEED);for(const v of g.vehicles)v.occupied=false;const v=g.vehicles.find(v=>v.id===r.id);
  // Start as far back as it will roll and brake, so that it ends at the place.
  const drift=S.back??0,x=at.x-Math.sin(at.yaw)*drift,z=at.z-Math.cos(at.yaw)*drift;Object.assign(v,{type:r.type,model:r.model,color:r.color,x,z,px:x,pz:z,yaw:at.yaw,pyaw:at.yaw,h:0,deck:0,hp:100,active:true,occupied:true,owned:true,burnt:false,knock:null,speed:run.speed,steer:0,slip:0});

@@ -1,3 +1,4 @@
+import {BANK_SIGN} from '../data/bank.mjs';
 import {REGION_SIGNS,ISLAND_SIGNS} from '../data/regions.mjs';
 import * as T from '../three.module.js';
 import {SLICE_SIGNS} from '../data/stationSlice.mjs';
@@ -16,7 +17,7 @@ export class Assets{
   this.surfaces=new Map(['brick','tile','plaster','stone','metal'].map(k=>[k,surfaceTexture(k)]));
   this.materials=new Map();this.labels=new Map();
   const S=this.fine=(globalThis.matchMedia?.('(pointer:fine)')?.matches??false)?2:1,canvas=document.createElement('canvas');canvas.width=canvas.height=2048*S;const g=canvas.getContext('2d');
-  const names=[...new Set([...Object.values(SHOP_SIGNS).flat(),...SLICE_SIGNS,...REGION_SIGNS,...AMMO_SHOP_SITES.map(s=>s.name),'子彈・補給',...ROAD_DATA.map(r=>r.name),...LANDMARKS.map(l=>l.name),'臺中車站','捷運 · 綠線','繼光街','民族路','三民路','臺 中 驛','TAICHUNG STATION','TAIWAN BOULEVARD','台中 · 往西','P 停車場','公車站','慢行','國家歌劇院','逢甲夜市','一中街','草悟道','湖心亭'])];
+  const names=[...new Set([...Object.values(SHOP_SIGNS).flat(),...SLICE_SIGNS,...REGION_SIGNS,...AMMO_SHOP_SITES.map(s=>s.name),'子彈・補給',...ROAD_DATA.map(r=>r.name),...LANDMARKS.map(l=>l.name),'臺中車站','捷運 · 綠線','繼光街','民族路','三民路','臺 中 驛','TAICHUNG STATION','TAIWAN BOULEVARD','台中 · 往西','P 停車場','公車站','慢行','國家歌劇院','逢甲夜市','一中街','草悟道','湖心亭',BANK_SIGN])];if(names.length>256)console.warn('sign atlas is full: '+names.length);
   names.forEach((name,i)=>{paintSign(g,name,i,S);this.labels.set(name,{u:(i%8)/8,v:1-(Math.floor(i/8)+1)/32,w:.125,h:1/32})});
   this.atlas=new T.CanvasTexture(canvas);this.atlas.colorSpace=T.SRGBColorSpace;this.atlas.anisotropy=2;
   this.signMaterial=new T.MeshStandardMaterial({map:this.atlas,emissiveMap:this.atlas,emissive:'#ffffff',emissiveIntensity:.65,roughness:.65,side:T.DoubleSide});

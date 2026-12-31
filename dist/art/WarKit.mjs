@@ -88,11 +88,17 @@ function tankTurret(){const k=new Mk();// Origin at the turret ring.
  k.cyl('body',-.50,.86,.16,.15,.20,'y','#454b38',P,{seg:16});k.box('skin',-.50,1.10,.16,.32,.30,.34,'#ffffff',P,{b:.04});k.box('glass',-.50,1.12,.335,.22,.15,.02,'#ffffff',G,{b:.01});
  k.box('skin',.62,.84,.62,.36,.18,.46,'#ffffff',P,{b:.03});k.box('glass',.62,.85,.855,.24,.10,.02,'#ffffff',G,{b:.01});
  k.cyl('skin',-.44,.79,-.66,.30,.06,'y','#ffffff',P,{seg:20});k.box('body',-.44,.83,-.86,.34,.03,.05,STEEL,M,{b:.01});
- // The commander's own small gun, left on its ring.
- k.box('body',.46,1.06,-.10,.09,.12,.46,INK,P,{b:.015});k.cyl('body',.46,1.07,.38,.020,.56,'z',INK,M,{seg:10});k.box('body',.33,1.02,-.10,.14,.16,.24,'#4e5440',P,{b:.015});k.rod('body',[.46,.92,-.14],[.46,1.02,-.12],.035,STEEL,M);
+ // Pedestal for the independently elevating gun.
+ k.rod('body',[.46,.92,-.14],[.46,1.02,-.12],.035,STEEL,M);
  k.rod('body',[0,.76,-1.30],[0,1.20,-1.30],.014,INK,R);k.box('body',0,1.22,-1.30,.10,.08,.10,INK,R,{b:.02});
  k.digits('mark','07',1.535,.42,-1.30,.22,PALE,1);k.digits('mark','07',-1.535,.42,-1.30,.22,PALE,-1);
  return k.done('war:turret')}
+function roofGun(){const k=new Mk();
+ k.box('body',0,0,.04,.13,.15,.41,INK,P,{b:.015});
+ k.cyl('body',0,0,.55,.031,.68,'z',INK,M,{seg:10});
+ k.cyl('body',0,0,.84,.046,.12,'z',STEEL,M,{seg:10});
+ k.box('body',-.145,-.04,.06,.16,.17,.24,'#4e5440',P,{b:.015});
+ return k.done('war:roofGun',{shade:.35})}
 function tankHatch(){const k=new Mk();k.cyl('skin',0,-.01,.275,.27,.055,'y','#ffffff',P,{seg:22});k.cyl('body',0,-.045,.275,.235,.02,'y','#23282a',R,{seg:18});k.box('body',0,.03,.42,.12,.03,.06,STEEL,M,{b:.01});k.box('body',0,-.01,.0,.20,.05,.07,STEEL,M,{b:.015});return k.done('war:hatch',{shade:.2})}
 function tankGun(){const k=new Mk();// Origin at the trunnion, bore along z.
  k.box('skin',0,0,.20,.74,.44,.62,'#ffffff',P,{b:.09});k.turn('skin',[[.20,.42],[.185,.72],[.15,.90],[.135,.92]],0,0,0,'#ffffff',P);
@@ -134,6 +140,8 @@ function lynxGun(){const k=new Mk();// Origin at the pivot between the cheeks.
  k.box('body',0,0,-.10,.34,.30,.62,'#3a3f3c',[90,120],{b:.05});k.cyl('body',0,0,.26,.165,.16,'z','#2b2f30',M,{seg:22});k.cyl('body',0,.18,-.16,.075,.42,'z','#4b504d',M,{seg:14});k.box('body',0,-.18,.0,.20,.10,.34,'#2b2f30',M,{b:.02});
  for(let i=0;i<9;i++){const a=-.3+i*.24;k.box('body',.02,-.06+Math.sin(a)*.30-.02,-.40+Math.cos(a)*.0-i*.012,.20,.055,.05,i%2?'#8a6a2f':'#a9853c',M,{rx:a*.6,b:.01})}
  both(s=>{k.box('body',s*.22,-.02,-.42,.05,.05,.34,INK,R,{b:.015});k.cyl('body',s*.22,.04,-.60,.026,.16,'y',INK,R,{seg:10})});return k.done('war:lynxGun',{shade:.4})}
+// Two tubes for the seekers, one above the other, on the left cheek; they lift with the guns.
+function lynxPod(){const k=new Mk();k.box('body',.62,.03,.06,.22,.10,.16,INK,P,{b:.02});k.box('skin',.82,.03,.10,.30,.60,1.16,'#ffffff',P,{b:.035});for(const y of[-.10,.16]){k.cyl('body',.82,y,.70,.115,.06,'z','#2b2f30',M,{seg:20});k.cyl('body',.82,y,.735,.092,.02,'z','#0e1011',R,{seg:18});k.cyl('body',.82,y,-.50,.105,.05,'z',INK,R,{seg:18})}for(const z of[-.28,.42])k.box('body',.82,.03,z,.33,.63,.04,'#3c4131',P,{b:.012});k.box('body',.82,.37,.44,.12,.10,.20,INK,P,{b:.02});k.box('glass',.82,.375,.545,.08,.06,.012,'#ffffff',G,{b:.008});return k.done('war:lynxPod',{shade:.35})}
 function lynxBarrels(){const k=new Mk();for(let i=0;i<6;i++){const a=i*Math.PI/3,x=Math.cos(a)*.092,y=Math.sin(a)*.092;k.turn('body',[[.030,.30],[.030,.62],[.024,.64],[.024,1.62],[.030,1.63],[.030,1.72],[.018,1.72],[.018,1.60]],x,y,0,'#25292b',[150,190],{seg:10})}
  for(const z of[.56,1.04,1.50])k.turn('body',[[.055,-.02],[.138,-.02],[.138,.02],[.055,.02],[.055,-.02]],0,0,z,'#4a4f50',M,{seg:20});k.cyl('body',0,0,.92,.028,1.24,'z','#33383a',M,{seg:10});k.turn('body',[[.12,.30],[.15,.33],[.15,.42],[.12,.46]],0,0,0,'#33383a',M);return k.done('war:lynxBarrels',{shade:.25,cell:.06})}
 function armyWheel(){const k=new Mk();const r=.54,w=.40;k.turn('body',[[r*.58,-w*.42],[r*.88,-w*.5],[r*.97,-w*.44],[r,-w*.30],[r,w*.30],[r*.97,w*.44],[r*.88,w*.5],[r*.58,w*.42]],0,0,0,RUB,R,{axis:'x',seg:32});
@@ -219,7 +227,7 @@ function whaleGun(){const k=new Mk();k.box('body',0,0,.10,.26,.26,.44,'#4b5355',
 // ---- 消防車水砲 ----------------------------------------------------------------------
 function monitor(){const k=new Mk();k.cyl('foot',0,.10,0,.13,.22,'y','#c23a35',P,{seg:16});k.turn('foot',[[.09,-.12],[.15,-.03],[.15,.03],[.09,.12]],0,.28,0,'#c9cecd',M,{axis:'x',seg:16});k.turn('body',[[.080,.05],[.080,.60],[.105,.64],[.105,.72],[.070,.76],[.052,1.10],[.066,1.12],[.066,1.18],[.045,1.18],[.045,1.0]],0,.02,0,'#c9cecd',[200,220],{seg:18});k.turn('body',[[.110,.64],[.112,.72]],0,.02,0,'#c23a35',P,{seg:18});for(const s of[-1,1])k.rod('body',[s*.02,.04,-.05],[s*.20,.10,-.34],.016,INK,R);return k.done('war:monitor',{shade:.2})}
 
-const MAKE={tank,turret:tankTurret,hatch:tankHatch,gun:tankGun,link:trackLink,lynx,lynxTurret,lynxGun,lynxBarrels,wheel:armyWheel,flyfish,flyfishBase,flyfishPod,rocket:rocketTip,kite,canopy:kiteCanopy,kiteGear,missile,whale,whaleTurret,whaleGun,monitor};
+const MAKE={tank,roofGun,turret:tankTurret,hatch:tankHatch,gun:tankGun,link:trackLink,lynx,lynxTurret,lynxGun,lynxPod,lynxBarrels,wheel:armyWheel,flyfish,flyfishBase,flyfishPod,rocket:rocketTip,kite,canopy:kiteCanopy,kiteGear,missile,whale,whaleTurret,whaleGun,monitor};
 const made=new Map();
 // Built the first time one comes into view. Returns the names of its pieces.
 export function warParts(assets,name){let l=made.get(name);if(!l){l=Object.entries(MAKE[name]());made.set(name,l)}const G=assets.geometries;for(const[k,g]of l)G[k]||(G[k]=g);return l.map(e=>e[0])}

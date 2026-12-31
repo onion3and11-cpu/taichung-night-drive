@@ -1,13 +1,14 @@
 // What stands behind each shopfront. The sign decides the trade, the trade decides the room and the goods.
 // Every shop, brand and book here is made up.
 const RULES=[
- ['eat',/蛋餅|米糕|麵線/],
+ ['bank',/銀號/], ['eat',/蛋餅|米糕|麵線/],
  ['supply',/補給/],['moto',/機車|車行|汽修|單車/],['hotel',/旅社|旅店|民宿|飯店|大樓|湯屋|足湯/],['hair',/理髮|髮廊/],['laundry',/洗衣/],['clock',/鐘錶/],
  ['clothes',/西服|布行|皮鞋|選物|眼鏡|文旦布|衝浪/],['book',/書|文具|補習|玩具/],['pharm',/藥/],['photo',/照相|影城|紀念品|行李|遊艇/],['hardware',/五金|水電|電器|鎖|鋼刀|木作|漆器|船具|漁具|潛店|錫藝|玻璃/],
  ['craft',/香舖|燈籠|工坊|手作|布袋戲|風鈴|貝殼|小舖|木雕|鐵花|小棧/],['cafe',/咖啡|茶|豆花|冰|飲|酸梅|椰子|牛奶|酒吧|酒坊|愛玉|果汁|圓仔湯|茶水/],['flower',/花房|果園|果行|番茄|蓮霧|檳榔心|葡萄|花市|蜂蜜/],['conv',/便利|超商|商店|百貨/]
 ];
 export const kindOf=sign=>RULES.find(r=>r[1].test(sign||''))?.[0]||'eat';
 export const KINDS={
+ bank:{name:'夜行銀號',job:'clerk',tint:'#1f4a3f',line:['號碼牌拿了嗎？拿了就不用排，現在只有你。','錢放這裡，晚上比較好睡。'],plan:'bank'},
  supply:{name:'補給行',job:'worker',tint:'#2f3b3a',line:['要什麼自己看，槍要用兩隻手拿。','先付錢，後說故事。'],plan:'wall'},
  moto:{name:'車行',job:'cook',tint:'#8a3b2c',line:['騎慢一點，輪胎比命便宜。','煞車皮我順便幫你看過了。'],plan:'show'},
  hotel:{name:'旅店',job:'clerk',tint:'#4a3d5c',line:['熱水二十四小時，隔音看緣分。','退房時間是你醒來的時間。'],plan:'desk'},
@@ -30,7 +31,7 @@ export const GOODS={
  conv:['riceball','bento','drink','tea','coffee','bandage','snack','torch'],pharm:['bandage','firstaid','medkit','coffee','tea','drink'],
  hardware:['pipe','wrench','axe','baton','repairKit','binoculars','smoke'],craft:['cracker','snack','tea','smoke'],book:['coffee','tea'],photo:['binoculars','flashbang','coffee','drink'],
  flower:['tea','drink','snack','riceball'],laundry:['drink','tea','coffee'],moto:['repairKit','wrench','drink'],cafe:['coffee','tea','drink'],eat:['snack','drink','bento'],
- supply:['baton','pipe','wrench','axe','taser','flare','doubleBarrel','burst','lmg','rocket','binoculars','bandage','medkit','vest','armor','ammoBox','grenade','molotov'],hotel:[],hair:[],clock:[],clothes:[]
+ supply:['baton','pipe','wrench','axe','taser','flare','doubleBarrel','burst','lmg','rocket','binoculars','bandage','medkit','vest','armor','ammoBox','grenade','molotov'],hotel:[],hair:[],clock:[],clothes:[],bank:[]
 };
 // Dishes eaten at the table. The sign may name the dish; otherwise the house chooses.
 const DISH=[[/麵/,'乾麵加滷蛋',70,55],[/肉圓/,'肉圓一碗',55,45],[/便當|飯包/,'排骨便當',95,70],[/飯/,'爌肉飯',75,60],[/雞排|鹹酥/,'大雞排',80,50],[/蛋餅|早餐|餅/,'蛋餅加豆漿',55,45],[/粥/,'鹹粥',60,50],[/湯/,'大碗的湯',65,50],[/海|魚|蝦|蚵|卷/,'今天的海鮮',120,75],[/羊|牛|豬|鴨|雞|肉/,'招牌肉湯',85,60],[/米糕|碗粿|粿|粄/,'米糕配湯',60,50],[/餃/,'水餃十顆',65,52],[/燒烤|串|腸/,'綜合串燒',110,65]];
@@ -43,6 +44,7 @@ export const HAIR={m:[['part','旁分'],['buzz','三分頭'],['fade','漸層推�
 export const SPECS=[{id:'glasses',name:'細框眼鏡',cost:380,c1:'#22282b',c2:'#c9d6da'},{id:'shades',name:'深色墨鏡',cost:520,c1:'#14181a',c2:'#20282c'},{id:'phones',name:'頭戴耳機',cost:760,c1:'#c9643a',c2:'#22282b'}];
 // What hangs on the walls: [large word, small line, colours].
 export const POSTERS={
+ bank:[['存進來','被帶走也不會少','#1f4a3f','#f1e6cb'],['夜間營業','白天也開','#d9773f','#fff3da']],
  supply:[['輕聲關門','半夜別吵鄰居','#2f3b3a','#d9a441'],['概不賒帳','問就是沒有','#7a2f2a','#f1e6cb'],['雨天照常營業','晴天看心情','#4a5a4a','#f1e6cb']],
  moto:[['先換機油','再談人生','#8a3b2c','#f3d9a0'],['胎壓三十二','天天要量','#24343a','#d9a441'],['夜路慢騎','家裡有人等','#2f5f86','#f1e6cb']],
  hotel:[['晚安','走廊請小聲','#4a3d5c','#f0dca8'],['早餐六點半','稀飯配醬瓜','#8a4a34','#f1e6cb']],

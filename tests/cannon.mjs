@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {fresh} from './street-missions.mjs';
+import {ARMS} from '../dist/data/arms.mjs';
 import {pad,frame} from './fixtures/pad.mjs';
 import {seat} from './air-fire.mjs';
 import {NOSES,COOL} from '../dist/street/Cannon.mjs';
@@ -16,7 +17,7 @@ for(const mode of['desktop','mobile'])for(const m of Object.keys(NOSES)){const g
  // Too long: it stops by itself although the button is still held.
  for(let i=0;i<40&&!C.locked;i++)run(g,c,.1);assert(C.locked,'overheats');const n=C.shots;run(g,c,.5);assert.equal(C.shots,n,'silent while hot');press(false);let t=0;while(C.locked&&t<8){run(g,c,.1);t+=.1}assert(!C.locked&&t>.6&&t<4,'cools off in '+t.toFixed(1));assert(C.heat<=COOL+.01);press(true);ev=run(g,c,.4);assert(shots(ev)>2,'fires again');press(false);run(g,c,.3);
  // Back to the hand.
- toggle();assert(!C.active);press(true);ev=run(g,c,.6);press(false);assert(shots(ev)>1&&!ev.some(e=>e.nose)&&g.player.ammo<30,'the submachine gun again');console.log('PASS '+m+', '+mode+': switch, fire, overheat, cool off in '+t.toFixed(1)+' s, fire again, back to the hand')}
+ for(let k=0;k<ARMS[m].length;k++)toggle();assert(!C.active);press(true);ev=run(g,c,.6);press(false);assert(shots(ev)>1&&!ev.some(e=>e.nose)&&g.player.ammo<30,'the submachine gun again');console.log('PASS '+m+', '+mode+': switch, fire, overheat, cool off in '+t.toFixed(1)+' s, fire again, back to the hand')}
 // Number keys take the weapon in the hand; leaving the craft and aircraft without one.
 {const g=fresh(),c=await pad(g,{actions:{cannon:()=>g.street.cannon.switch(),slot:i=>g.selectSlot(i)}});seat(g,'heli',{h:0});run(g,c,.2);c.key('KeyK');assert(g.street.cannon.active);c.key('Digit1');assert(!g.street.cannon.active,'a number key takes up the hand weapon');c.key('KeyK',false);c.key('KeyK');assert(g.street.cannon.active);assert(g.switchVehicle());run(g,c,.2);assert(!g.street.cannon.active&&!g.street.cannon.on);for(const m of['plane','balloon','boat','sedan','scooter','liner']){seat(g,m,MODELS[m].air?{h:50}:{},{speed:MODELS[m].air==='wing'?40:0,throttle:.7});run(g,c,.1);assert(!g.street.cannon.switch(),m)}console.log('PASS only the helicopter and the jet have one')}
 // It hits what the sight is on, from the air, and somebody calls the police.

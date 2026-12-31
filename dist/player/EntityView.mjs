@@ -2,6 +2,7 @@ import {WAR,drawWar,drawMonitor,drawShot,wobble} from './WarView.mjs';
 import {frame,plan,toWorld,useSeats} from '../street/Boarding.mjs';
 import {BIG,DOOR} from '../street/Kerb.mjs';
 import {NOSES} from '../street/Cannon.mjs';
+import {ARMS} from '../data/arms.mjs';
 import {islandReady,partsOf,geometryOf} from '../art/Taiwan.mjs';
 import * as T from '../three.module.js';
 import {angleDelta,clamp,actorRadius,fits,footPathClear} from '../core.mjs';
@@ -163,7 +164,9 @@ export class EntityView{
   if(occupied&&m==='balloon'){this.renderedDrivers++;this.person((this.seatMatrix=(this.seatMatrix||new T.Matrix4()).makeTranslation(0,.42,0).premultiply(matrix)),0,0,clock,false,null,0,0,{id:v.id,hero:v.id===this.game.player.vehicle,remote:v.remote});return}
   if(occupied){this.renderedDrivers++;this.sit(matrix,v,clock)}}
  // Three short barrels in a housing under the nose; they spin while it fires.
- noseGun(matrix,v){const b=this.pool,n=NOSES[v.model],C=this.game.street.cannon,mine=v.id===this.game.player.vehicle,burnt=v.burnt,hot=mine?C.heat:0,spin=mine&&C.since<.4?this.game.clock*31:0,P=(k,c,x,y,z,w,h,d,rx,kind)=>b.add(k,burnt?'#23282a':c,matrix,x,y,z,w,h,d,rx,0,0,burnt?'solid':kind);P('ball','#2a3134',n.x,n.y+.12,n.z-1.12,.46,.42,.80,0,'metal');P('cylinder','#39443f',n.x,n.y,n.z-.80,.30,.36,.30,Math.PI/2,'metal');for(let i=0;i<3;i++){const a=spin+i*2.094;P('cylinder',hot>.55?hot>.85?'#c8553a':'#7d4a3c':'#1d2427',n.x+Math.cos(a)*.075,n.y+Math.sin(a)*.075,n.z-.32,.07,.72,.07,Math.PI/2,'metal')}for(const q of[-.42,-.03])P('cylinder','#39443f',n.x,n.y,n.z+q,.25,.05,.25,Math.PI/2,'metal')}
+ noseGun(matrix,v){const b=this.pool,n=NOSES[v.model],C=this.game.street.cannon,mine=v.id===this.game.player.vehicle,burnt=v.burnt,hot=mine?C.heat:0,spin=mine&&C.since<.4?this.game.clock*31:0,P=(k,c,x,y,z,w,h,d,rx,kind)=>b.add(k,burnt?'#23282a':c,matrix,x,y,z,w,h,d,rx,0,0,burnt?'solid':kind);P('ball','#2a3134',n.x,n.y+.12,n.z-1.12,.46,.42,.80,0,'metal');P('cylinder','#39443f',n.x,n.y,n.z-.80,.30,.36,.30,Math.PI/2,'metal');for(let i=0;i<3;i++){const a=spin+i*2.094;P('cylinder',hot>.55?hot>.85?'#c8553a':'#7d4a3c':'#1d2427',n.x+Math.cos(a)*.075,n.y+Math.sin(a)*.075,n.z-.32,.07,.72,.07,Math.PI/2,'metal')}for(const q of[-.42,-.03])P('cylinder','#39443f',n.x,n.y,n.z+q,.25,.05,.25,Math.PI/2,'metal');
+  // One tube on a stub at either side for the seekers of the helicopter; what has been fired is gone from them.
+  const T=ARMS[v.model].find(w=>w.tubes);if(T){const left=v.racks?.[T.id]?.left??T.count;T.tubes.forEach(([x,y,z],i)=>{const s=Math.sign(x);P('box','#39443f',x-s*.19,y+.06,z-.62,.40,.07,.34,0,'metal');P('cylinder','#2f3a35',x,y,z-.62,.23,1.24,.23,Math.PI/2,'metal');P('cylinder','#15191b',x,y,z+.005,.17,.02,.17,Math.PI/2,'solid');if(i>=T.count-left)P('ball','#c9cecd',x,y,z-.02,.15,.15,.30,0,'metal')})}}
  // The bottom steps of the boarding stairs slide out and down once the truck stands still.
  lowSteps(matrix,v){const b=this.pool,k=clamp(v.fold||0,0,1),e=k*k*(3-2*k),mix=(a,c)=>a+(c-a)*e;for(let i=0;i<5;i++){const y=mix(.86-i*.03,.78-i*.17),z=mix(-2.95-i*.02,-3.36-i*.35);b.add('box','#8d9596',matrix,0,y,z,1.26,.05,.40,0,0,0,'metal');b.add('box','#e8c33a',matrix,0,y+.03,z-.17,1.26,.012,.04,0,0,0,'solid')}for(const s of[-1,1]){const L=mix(.3,1.95);b.add('box','#ffffff',matrix,s*.67,mix(.80,.42),mix(-3.0,-3.95),.05,.16,L,mix(0,-.46),0,0,'metal');if(e>.5){b.add('box','#e9e7dd',matrix,s*.70,1.35,-3.95,.045,.045,1.95,-.46,0,0,'metal');for(const[y,z]of[[.52,-4.82],[1.0,-3.9]])b.add('box','#e9e7dd',matrix,s*.70,y,z,.04,.9,.04,0,0,0,'metal')}}}
  // Someone at the controls of an open vehicle, legs and all.

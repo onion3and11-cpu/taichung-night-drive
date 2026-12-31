@@ -1,0 +1,35 @@
+// The places at raised roads where the V9.8 scan still lost a run (evidence roads-why.json, tests/fixtures/viaduct-cases.json), each looked at by hand:
+// against the thing that stopped the run, then in reverse, and on again. And on every raised road: slowly along the parapet, into it at an angle and back out,
+// and that a real crash still costs what it cost.
+import fs from 'node:fs';
+import {fresh,boxes} from './street-missions.mjs';
+import {RAISED} from '../dist/data/decks.mjs';
+import {fits,angleDelta,distance} from '../dist/core.mjs';
+const verbose=process.argv.includes('-v'),cases=JSON.parse(fs.readFileSync(new URL('./fixtures/viaduct-cases.json',import.meta.url))),DT=1/60;
+let bad=0;const ok=(name,list,n)=>{if(list.length)bad++;console.log((list.length?'  FAIL ':'  ok   ')+name+'  '+(n-list.length)+' of '+n+(list.length?'\n         '+list.slice(0,verbose?99:6).join('\n         '):''))};
+const g=fresh(null,11);for(const v of g.trafficManager.pool)v.active=false;g.trafficManager.setPopulation=()=>{};g.trafficManager.step=()=>{};g.street.parked.step=()=>{};
+const put=(q,speed=0,model='sedan')=>{for(const v of g.vehicles)v.occupied=false;for(const e of g.entities)if(e.active)Object.assign(e,{active:false,x:-1e3,z:-1e3});const p=g.player,c=g.vehicles.find(v=>v.id==='car0'),h=q.h||0;Object.assign(p,{x:q.x,z:q.z,px:q.x,pz:q.z,yaw:q.yaw,speed,vy:0,hp:100,inv:1e9,fly:null,floor:0,height:h,ph:h,deck:h,roof:false,vehicle:c.id,long:undefined});Object.assign(c,{model,type:'car',occupied:true,hp:100,active:true,burnt:false,brokenReported:false,steer:0,slip:0,wallHit:0,knock:null,touch:null});g.trail=[];g.lastSafe=null;g.boarding=null;g.syncVehicle();return c};
+const drive=(sec,input,each)=>{for(let i=0;i<Math.round(sec*60);i++){g.step(DT,typeof input==='function'?input(i/60):input);each?.(i/60)}};
+// Where the road runs near a place, and which way.
+const at=(r,x,z)=>{let best={d:1e9};const P=r.points;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],l=Math.hypot(b.x-a.x,b.z-a.z)||1,ux=(b.x-a.x)/l,uz=(b.z-a.z)/l,s=Math.max(0,Math.min(l,(x-a.x)*ux+(z-a.z)*uz)),X=a.x+ux*s,Z=a.z+uz*s,d=Math.hypot(x-X,z-Z);if(d<best.d)best={d,x:X,z:Z,yaw:Math.atan2(ux,uz),h:r.y[i-1]+(r.y[i]-r.y[i-1])*s/l}}return best};
+console.log('the '+cases.length+' runs the V9.8 scan lost');
+{const held=[],cost=[],free=[];let n=0,wedged=0,river=0;for(const c of cases){const r=RAISED.find(r=>r.id===c.road),q=at(r,c.x,c.z),way=c.back?q.yaw+Math.PI:q.yaw,name=c.road+(c.back?' back':'')+' '+c.x+','+c.z+' h'+c.h;
+  // As the run ended: as near to that spot as a car can stand, pushing on in five directions.
+  let spot=null;for(let d=0;d<6&&!spot;d+=.4)for(let a=0;a<(d?12:1)&&!spot;a++){const s={x:c.x+Math.sin(a*Math.PI/6)*d,z:c.z+Math.cos(a*Math.PI/6)*d,yaw:way,h:c.h>.8?c.h:0};if(fits(s.x,s.z,s.yaw,'car',boxes,.43,s.h))spot=s}if(!spot&&boxes.water?.(c.x,c.z)){river++;continue}if(!spot){free.push(name+' no room for a car within 6 m');continue}
+  for(const s of[-.9,-.4,0,.4,.9]){n++;const v=put({...spot,yaw:spot.yaw+s},8),p=g.player;drive(3,{forward:1});const from={x:p.x,z:p.z};const halt=Math.abs(p.speed)<2;if(Math.abs(p.speed)<1.2)wedged++;
+   let far=0,rub=0,last=v.hp;drive(2.6,{forward:-1},()=>{far=Math.max(far,distance(p,from));if(far<1.2)rub+=last-v.hp;last=v.hp});if(rub>1&&halt)cost.push(name+' heading '+s+' lost '+rub.toFixed(1)+' while still against it');if(far<1.5){far=0;for(const t of[1,-1]){drive(1.6,{forward:-1,turn:t},()=>{far=Math.max(far,distance(p,from))});if(far<1.5)drive(.8,{forward:1,turn:-t})}if(far<1.5){let y=false;for(let i=0;i<60*5&&!y;i++){g.step(DT,{forward:1,unstick:i>90});y=g.drain().some(e=>e.type==='unstuck')}if(!y)held.push(name+' heading '+s+' moved '+far.toFixed(2)+' m at '+p.x.toFixed(1)+','+p.z.toFixed(1)+' yaw '+p.yaw.toFixed(2))}}}}
+ ok('a car can stand there ('+river+' of them ended in the river)',free,cases.length);ok('whatever it ran into ('+wedged+' of '+n+' came to a stop), it backs out, or Y helps',held,n);ok('and backing out does not wear it down',cost,n)}
+console.log('along the parapets');
+{const graze=[],slow=[],out=[],twice=[],soft=[];let n=0,m=0;for(const r of RAISED){const P=r.points;for(const k of[.35,.65]){const i=Math.max(1,Math.min(P.length-2,Math.round(P.length*k))),a=P[i],b=P[i+1],l=Math.hypot(b.x-a.x,b.z-a.z),h=(r.y[i]+r.y[i+1])/2;if(h<4||l<14)continue;const yaw=Math.atan2(b.x-a.x,b.z-a.z);
+  // Straight there, and no other raised road joining: past the end of a parapet one runs into whatever comes next.
+  if([i-1,i+1].some(j=>P[j]&&P[j+1]&&Math.abs(angleDelta(yaw,Math.atan2(P[j+1].x-P[j].x,P[j+1].z-P[j].z)))>.16)||RAISED.some(o=>o!==r&&(q=>q.d<o.width/2+r.width/2+16&&Math.abs(q.h-h)<2)(at(o,(a.x+b.x)/2,(a.z+b.z)/2))))continue;const mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2};for(const side of[1,-1])for(const back of[false,true]){const o=r.width/2-1.6,way=yaw+(back?Math.PI:0),q={x:mid.x+Math.cos(yaw)*o*side,z:mid.z-Math.sin(yaw)*o*side,h,yaw:way},to=side*(back?-1:1);
+  if(!fits(q.x,q.z,q.yaw,'car',boxes,.43,h))continue;const name=r.id+' '+q.x.toFixed(0)+','+q.z.toFixed(0)+(back?' back':'');n++;
+  // Slowly, leaning on it at six degrees.
+  let v=put({...q,yaw:way+to*.1},5.5),p=g.player,x0=p.x,z0=p.z;drive(2.2,{forward:.5,turn:0});if(100-v.hp>1.2)graze.push(name+' lost '+(100-v.hp).toFixed(1));if(Math.hypot(p.x-x0,p.z-z0)<4)slow.push(name+' '+Math.hypot(p.x-x0,p.z-z0).toFixed(1)+' m');
+  // Into it at 35 degrees and 60 km/h, still on the throttle for a second, then back.
+  const s={x:q.x-Math.cos(yaw)*side*2.2,z:q.z+Math.sin(yaw)*side*2.2,h,yaw:way+to*.6};if(!fits(s.x,s.z,s.yaw,'car',boxes,.43,h))continue;m++;v=put(s,16.7);p=g.player;let hit=0,last=100,after=0;drive(1.6,{forward:1},t=>{if(last-v.hp>.02){hit||=t+.001;if(t>hit+.5)after+=last-v.hp}last=v.hp});if(!hit)soft.push(name);if(after>1.5)twice.push(name+' '+after.toFixed(1)+' more after the first blow');const from={x:p.x,z:p.z};let far=0;drive(2.4,{forward:-1},()=>{far=Math.max(far,distance(p,from))});if(far<2)out.push(name+' '+far.toFixed(2)+' m, yaw off '+(angleDelta(way,p.yaw)).toFixed(2))}}}
+ ok('slowly along it costs next to nothing',graze,n);ok('and does not hold the car',slow,n);ok('into it at an angle: it does cost something',soft,m);ok('but only once, not on and on while pushing',twice,m);ok('and it comes away in reverse',out,m)}
+console.log('on the ground');
+{const weak=[],col=[];for(const c of cases)for(const b of boxes.query(c.x,c.z,30))if(b.layer==='column'&&b.solid!==false&&!(b.y>.5)&&b.h>2&&!col.includes(b))col.push(b);let n=0;for(const b of col){for(const a of[0,Math.PI/2,Math.PI,-Math.PI/2]){const s={x:b.x-Math.sin(a)*9,z:b.z-Math.cos(a)*9,yaw:a};if(![0,2,4].every(d=>fits(s.x+Math.sin(a)*d,s.z+Math.cos(a)*d,a,'car',boxes)))continue;n++;const v=put(s,16.7);drive(1.2,{forward:1});if(100-v.hp<8)weak.push(b.x.toFixed(0)+','+b.z.toFixed(0)+' from '+a.toFixed(1)+' lost '+(100-v.hp).toFixed(1));break}}
+ ok('head-on into a pier at 60 km/h still hurts',weak,n);if(!n)bad++}
+console.log(bad?'\n'+bad+' failed':'\nPASS the raised roads');process.exit(bad?1:0);

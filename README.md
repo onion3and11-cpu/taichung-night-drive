@@ -2,7 +2,23 @@
 
 Original browser-based open-world game that starts in Taichung and covers a reduced Taiwan, single-player with optional shared play. Buildless ES modules with vendored Three.js 0.170.0. The site is served from `dist/`.
 
-## Version 9.8 — Roads, air, halls (current)
+## Version 9.9 — Everything reaches the sky, two in a private room, a bank
+
+- Aim: `dist/street/AirLock.mjs` `follow()` is the only place that decides what a gun follows: the ray of the sight first, then a clear line from the real muzzle. Numbers of every weapon in `dist/data/arms.mjs`, handling in `dist/street/Cannon.mjs`, the shoulder launcher in `AirLock.Shoulder`, flares and dodging in `Chopper.mjs` with `COUNTER`.
+- Private room: `dist/net/Duo.mjs`, `dist/ui/DuoUI.mjs`, rooms in `server/server.mjs` (`duo` messages, `/live?duo=1`, `DUO_CODE_SECONDS`, `DUO_HOLD_SECONDS`). `node start-duo.mjs` serves both players from one machine.
+- Bank: account in `dist/street/Bank.mjs`, places and limits in `dist/data/bank.mjs`, page in `dist/ui/BankUI.mjs`. Every order is checked again, changed, written, and taken back whole if it cannot be written.
+- On foot among vehicles: `dist/street/Wedge.mjs`; getting out picks a side one can walk away from (`openings` in `dist/core.mjs`).
+- Phone layout: every sign has its own place; `tools/ui-check/layout.mjs` and `flight.mjs` look for anything that covers anything (Playwright).
+- New tests: `air-arsenal air-cases air-fights air-assist air-camera duo-server duo-game bank wedge viaduct-cases`. Changes in Chinese: [CHANGES-V9.9.zh-Hant.md](CHANGES-V9.9.zh-Hant.md).
+
+## Version 9.8.1 | Vehicle anti-air update
+
+- Press K (yellow weapon switch on touch) in the tank or cutter to select the high-angle gun. The armoured car already starts on the Gatling. The fighter starts on missiles and can switch to its cannon.
+- The tank roof gun retains the old coax heat key. See `dist/data/arms.mjs` for tunable values, `dist/street/Cannon.mjs` for aiming and `tests/vehicle-aa.mjs` and `tests/aa-camera.mjs` for regression coverage.
+- Launch local practice with `node start-local.mjs --aa` or `python tools/aa/serve.py` and go to http://127.0.0.1:8099/aa. The six starting saves are bundled outside dist. Run `node tools/aa/make.mjs` to rebuild them after editing range.html.
+- 中文操作說明請見 [QUICKSTART.zh-Hant.md](QUICKSTART.zh-Hant.md)。
+
+## Version 9.8 — Roads, air, halls
 
 - Contact: `Systems.wall/along/swing` in `dist/street/Systems.mjs` slide a vehicle along what it touches and count one blow per contact (`v.touch`). `dist/data/decks.mjs` closes the wedges outside bends; `dist/world/Decks.mjs` keeps the piers of an upper road out of the lanes of a lower one.
 - `dist/street/Gauge.mjs`: durability of the vehicle and its top speed. `dist/data/ground.mjs`: what each vehicle keeps of its speed off the road, `roadTest` in `dist/data/regions.mjs` answers for every kind of road.

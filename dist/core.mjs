@@ -45,13 +45,21 @@ export function samplesAt(x,z,yaw,type='foot',radius=.43){
 const HALF={car:1.35,bike:.55},ROUND={car:.98,bike:.46};
 export function bodiesOverlap(a,aType,b,bType,padding=0){if(Math.abs((a.h??a.height??0)-(b.h??b.height??0))>2.6)return false;const ha=a.long===TANK?SPAN:a.long||HALF[aType]||0,hb=b.long===TANK?SPAN:b.long||HALF[bType]||0,r=(a.long===TANK?BROAD:ROUND[aType]||actorRadius(a))+(b.long===TANK?BROAD:ROUND[bType]||actorRadius(b))+padding,dx=a.x-b.x,dz=a.z-b.z,far=r+ha+hb;if(!(dx*dx+dz*dz<=far*far))return false;
  const as=Math.sin(a.yaw||0)*ha,ac=Math.cos(a.yaw||0)*ha,bs=Math.sin(b.yaw||0)*hb,bc=Math.cos(b.yaw||0)*hb,r2=r*r,na=a.long?1/3:1,nb=b.long?1/3:1;for(let i=ha?-1:0;i<=(ha?1.01:0);i+=na)for(let j=hb?-1:0;j<=(hb?1.01:0);j+=nb){const x=dx+as*i-bs*j,z=dz+ac*i-bc*j;if(x*x+z*z<r2)return true}return false}
+// How much air there is between two bodies; less than nothing when they overlap.
+export function clearance(a,aType,b,bType){const ha=a.long===TANK?SPAN:a.long||HALF[aType]||0,hb=b.long===TANK?SPAN:b.long||HALF[bType]||0,r=(a.long===TANK?BROAD:ROUND[aType]||actorRadius(a))+(b.long===TANK?BROAD:ROUND[bType]||actorRadius(b)),dx=a.x-b.x,dz=a.z-b.z,as=Math.sin(a.yaw||0)*ha,ac=Math.cos(a.yaw||0)*ha,bs=Math.sin(b.yaw||0)*hb,bc=Math.cos(b.yaw||0)*hb,na=a.long?1/3:1,nb=b.long?1/3:1;let best=Infinity;for(let i=ha?-1:0;i<=(ha?1.01:0);i+=na)for(let j=hb?-1:0;j<=(hb?1.01:0);j+=nb)best=Math.min(best,Math.hypot(dx+as*i-bs*j,dz+ac*i-bc*j));return best-r}
 export function footPathClear(a,b,boxes,r=actorRadius(a),h=0){if(!fits(b.x,b.z,0,'foot',boxes,r,h))return false;for(const o of segmentCandidates(a,b,boxes,r))if(o.solid!==false&&!(h&&(o.y||0)+o.h<=h+.35)&&!(o.over&&o.y>h+1.85)&&segmentHitsBox(a,b,o,r))return false;return true}
 export function safeVehicleExit(player,vehicle,vehicles,boxes,actors=[]){
  const candidates=[],broad=vehicle.long===TANK,sideDistance=broad?2.35:vehicle.type==='car'?1.7:1.1;
  for(const along of [0,-.8,.8])for(const side of [1,-1])candidates.push({x:player.x+Math.cos(player.yaw)*side*sideDistance+Math.sin(player.yaw)*along,z:player.z-Math.sin(player.yaw)*side*sideDistance+Math.cos(player.yaw)*along});
  for(const along of broad?[-5.4,5.4]:[-3,3])candidates.push({x:player.x+Math.sin(player.yaw)*along,z:player.z+Math.cos(player.yaw)*along});
- return candidates.find(q=>footPathClear(player,q,boxes,undefined,player.deck||0)&&!vehicles.some(v=>v.active!==false&&bodiesOverlap({...q,height:player.height||0},'foot',v,v.type,.06))&&!actors.some(e=>e.active!==false&&e.hp>0&&bodiesOverlap(q,'foot',e,'foot',.08)));
+ const free=candidates.filter(q=>footPathClear(player,q,boxes,undefined,player.deck||0)&&!vehicles.some(v=>v.active!==false&&bodiesOverlap({...q,height:player.height||0},'foot',v,v.type,.06))&&!actors.some(e=>e.active!==false&&e.hp>0&&bodiesOverlap(q,'foot',e,'foot',.08)));
+ // Not into a notch between this one and the next, when there is a side from which one can walk away.
+ return free.length>1&&free.find(q=>roomy(q,vehicles,boxes,player.height||0,player.deck||0))||free[0];
 }
+// The directions, out of sixteen, in which somebody standing there on foot has half a step of free ground.
+export function openings(q,vehicles,boxes,height=0,deck=0){const near=vehicles.filter(v=>v.active!==false&&Math.abs(v.x-q.x)<9&&Math.abs(v.z-q.z)<9),out=[],at={x:0,z:0,yaw:0,height};
+ for(let i=0;i<16;i++){const a=i*Math.PI/8,s=Math.sin(a),c=Math.cos(a);if([.06,.15,.25,.4].every(d=>{at.x=q.x+s*d;at.z=q.z+c*d;return!near.some(v=>bodiesOverlap(at,'foot',v,v.type))&&fits(at.x,at.z,0,'foot',boxes,undefined,deck)}))out.push(a)}return out}
+export const roomy=(q,vehicles,boxes,height,deck)=>openings(q,vehicles,boxes,height,deck).length>4;
 export function fits(x,z,yaw,type,obstacles,radius=.43,h=0){if(type==='foot')return !blocked(x,z,obstacles,radius,h);if(obstacles.ramps&&!(h>.8)&&obstacles.ramps(x,z,yaw,type,radius))return false;const D=obstacles.decks;D?.wheels?.(true);const ok=samplesAt(x,z,yaw,type,radius).every(p=>!blocked(p.x,p.z,obstacles,p.r,h));D?.wheels?.(false);return ok}
 // The raised road a body is held on. High enough in a jump, the railing no longer counts.
 export const deckOf=o=>o?.deck>0&&Math.abs((o.height??o.deck)-o.deck)<(o.vehicle||o.type?.8:.45)?o.deck:0;

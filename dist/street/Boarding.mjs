@@ -1,4 +1,4 @@
-import {clamp,angleDelta,fits,distance,bodiesOverlap} from '../core.mjs';
+import {clamp,angleDelta,fits,distance,bodiesOverlap,roomy} from '../core.mjs';
 // Getting in and out, one limb at a time. Everything is measured from the vehicle (x to its left, z ahead), so a planted
 // foot stays planted and a hand stays on the handle while the door swings. Getting out is the same move run backwards.
 // w: half width, hz: hinge, len: door, y: bottom and top of the panel, top: window, floor, ez: where the climb begins.
@@ -69,7 +69,7 @@ function route(v,from,stand,side){const P=[from],S=[stand[0]*side,stand[2]],out=
 const run=P=>P.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-P[i][0],p[1]-P[i][1]),0);
 const PACE=3.7;
 export function begin(game,v,from,kind,jack=false){const M=plan(v),open=side=>{const q=standAt(v,side);return fits(q.x,q.z,0,'foot',game.boxes,.34,v.deck||0)&&!game.vehicles.some(o=>o!==v&&o.active!==false&&bodiesOverlap({...q,height:v.h||0},'foot',o,o.type))};
- const here=toLocal(v,from),pick=[...M.sides].sort((a,b)=>Math.hypot(here[0]-M.stand[0]*a,here[1]-M.stand[2])-Math.hypot(here[0]-M.stand[0]*b,here[1]-M.stand[2])),side=pick.find(open)??pick[0];
+ const here=toLocal(v,from),pick=[...M.sides].sort((a,b)=>Math.hypot(here[0]-M.stand[0]*a,here[1]-M.stand[2])-Math.hypot(here[0]-M.stand[0]*b,here[1]-M.stand[2])),side=(kind==='out'?pick.find(s=>open(s)&&roomy(standAt(v,s),game.vehicles,game.boxes,v.h||0,v.deck||0)):undefined)??pick.find(open)??pick[0];
  if(kind==='in'){const path=route(v,here,M.stand,side),L=run(path),walk=L<.12?0:Math.min(1.7,L/PACE+.10);return{kind,vehicle:v.id,side,path,len:L,walk,t:0,hold:jack?PAUSE:0,dur:walk+M.T+(jack?PAUSE:0),free:walk+M.free+(jack?PAUSE:0),eject:jack?walk+.62:null,x:from.x,z:from.z,yaw:from.yaw}}
  const rate=1.22,to=standAt(v,side),drift=reachOut(M,v)-M.stand[0]>.03;return{...(drift?{to}:{}),kind,vehicle:v.id,side,t:0,rate,walk:0,hold:0,dur:M.T/rate,free:drift?M.T/rate*.94:(M.T-M.out)/rate,x:v.x,z:v.z,yaw:v.yaw,open:open(side)}}
 const reachOut=(M,v)=>Math.max(M.stand[0],v.type==='bike'?.92:v.craft?1.65:1.40);

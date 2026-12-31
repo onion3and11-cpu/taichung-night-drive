@@ -8,7 +8,7 @@ import {icon} from '../data/armory.mjs';
 const $=id=>document.getElementById(id);
 // iOS may drop the click of a second finger while the first holds the stick. Act on contact instead.
 // Text written for the keyboard, reworded for the buttons a phone player can see.
-const WORDS=[[/按 E／/g,'點'],[/按 F／/g,'點'],[/按 T／/g,'開選單的'],[/Shift／手機衝刺/g,'搖桿推到底'],[/J／/g,''],[/按 E 互動/g,'點互動按鈕'],[/按 E 開始載客/g,'點「開始載客」'],[/按 E/g,'點互動按鈕'],[/按 F 上車/g,'點「上車」'],[/按 F/g,'點「上車」']];
+const WORDS=[[/按 E／/g,'點'],[/按 F／/g,'點'],[/按 T／/g,'開選單的'],[/Shift／手機衝刺/g,'搖桿推到底'],[/J／/g,''],[/按 E 互動/g,'點互動按鈕'],[/按 E 開始載客/g,'點「開始載客」'],[/按 E/g,'點互動按鈕'],[/空白鍵／跳/g,'點「開傘」'],[/按 F 上車/g,'點「上車」'],[/按 F/g,'點「上車」']];
 export const phrase=(text,mode)=>mode==='mobile'?WORDS.reduce((s,[a,b])=>s.replace(a,b),String(text)):text;
 export function tap(element,run){let handled=false;element.onclick=()=>{if(handled){handled=false;return}run()};element.onpointerdown=e=>{handled=e.pointerType==='touch';if(!handled)return;e.preventDefault();run()}}
 export class MobileUI{
@@ -22,7 +22,7 @@ export class MobileUI{
   const craft=g.street?.craft,at=!v&&!g.dead?g.street?.kerb.target():null,ship=at?.vehicle?.craft?at.vehicle:null,near=at?.vehicle||at?.scenery;
   const high=v?.craft&&!MODELS[v.model]?.water&&(v.h||0)-craft.floor(v,(v.h||0)+.5,1)>3;this.set('mobileVehicle',v?MODELS[v.model]?.water?'下船':high?'跳傘':v.craft?'離開':'下車':ship?MODELS[ship.model]?.water?'上船':'登機':near?.traffic&&!near.wrecked?'攔下這台車':'上車',v?!g.dead&&(v.craft||Math.abs(p.speed)<1.5):!!near);this.set('mobileJump',p.chute==='free'?'開傘':p.swim?'游泳中':'跳',p.chute!=='open'&&!p.swim);
   const prompt=$('prompt').classList.contains('hidden')?'':$('prompt').textContent.replace(/^(點互動|E)[\s　]*/,'');this.set('mobileInteract',prompt,!!prompt&&!g.dead);
-  const item=ITEMS[p.weapon],gun=item.kind==='gun',text=item.name+'|'+(g.reload>0?'換彈中':gun?p.ammo+' / '+p.reserve:item.kind==='melee'?'近戰':item.kind==='tool'?'':g.inventory[p.weapon].count+' 件');if(text!==this.weapon){this.weapon=text;const[a,b]=text.split('|');$('mobileWeapon').innerHTML=icon(p.weapon,64)+'<b>'+a+'</b><small>'+b+'</small>';$('driveWeapon').innerHTML=icon(p.weapon,64)+'<small>'+(b||a)+'</small>'}
+  const item=ITEMS[p.weapon],gun=item.kind==='gun',text=item.name+'|'+(g.reload>0?'換彈中':gun?p.ammo+' / '+p.reserve:item.kind==='melee'?'近戰':item.kind==='tool'?'':g.inventory[p.weapon].count+' 件');if(text!==this.weapon){this.weapon=text;const[a,b]=text.split('|');$('mobileWeapon').innerHTML=icon(p.weapon,64)+'<b>'+a+'</b><small>'+b+'</small>';$('driveWeapon').innerHTML=icon(p.weapon,44)+'<small>'+(b||a)+'</small>'}
   {const c=g.street?.cannon,b=$('cannonSwitch');b.classList.toggle('hidden',!c?.nose);if(c?.nose){const t=c.next?(c.on?'換':'')+c.next.label:'手持武器';if(b.textContent!==t)b.textContent=t;b.setAttribute('aria-pressed',String(c.on))}$('driveWeapon').classList.toggle('hidden',!!c?.active)}
   $('mobileReload').classList.toggle('hidden',!gun);$('mobileAim').classList.toggle('hidden',!['gun','melee'].includes(item.kind));$('mobileUse').classList.toggle('low',gun&&p.ammo===0)}
 }

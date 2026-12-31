@@ -24,8 +24,10 @@ import {Mounted,shielded,isOpen} from './Mounted.mjs';
 import {Depots} from './Depots.mjs';
 import {Kerb,gap,pathTo,REACH} from './Kerb.mjs';
 import {Debris} from './Debris.mjs';
-import {Chopper} from './Chopper.mjs';
+import {Chopper,HAND} from './Chopper.mjs';
+import {Shoulder} from './AirLock.mjs';
 import {Business} from './Business.mjs';
+import {Bank} from './Bank.mjs';
 import {Garage} from './Garage.mjs';
 import {Rides} from './Rides.mjs';
 import {Counties} from './Counties.mjs';
@@ -41,11 +43,11 @@ const HOME={bike0:{x:23,z:144,yaw:0},car0:{x:49,z:145,yaw:-Math.PI/2}};
 
 // Everything that turns the city into an action sandbox. All collections have a fixed size.
 export class StreetSystems{
- constructor(game,saved,ride=null){this.game=game;this.lastFight=-10;this.hurtAt=-20;this.drops=Array.from({length:12},()=>({active:false,x:0,z:0,cash:0,life:0}));this.pursuit=new Pursuit(game);this.gadgets=new Gadgets(game);this.craft=new Craft(game);this.chopper=new Chopper(game);this.wake=new Wake(game);this.airstair=new Airstair(game);this.cannon=new Cannon(game);this.arsenal=new Arsenal(game);this.business=new Business(game,saved?.business);this.garage=new Garage(game);this.growth=new Growth(game,saved?.skills);this.missions=new Missions(game,saved);this.journey=new Journey(game,saved?.journey);this.parked=new Parked(game);this.extras=new Extras(game,saved?.extras);this.debris=new Debris(game);this.kerb=new Kerb(game);this.depots=new Depots(game);this.mounted=new Mounted(game);this.rides=new Rides(game,saved?.rides);this.counties=new Counties(game,saved?.counties);this.lastbus=new LastBus(game,saved?.lastbus);this.stores=game.config.buildings?new Stores(game,saved?.stores,game.config.buildings):null;this.smoke=0;this.honk=0;this.shake=0;this.skid=0;
+ constructor(game,saved,ride=null){this.game=game;this.lastFight=-10;this.hurtAt=-20;this.drops=Array.from({length:12},()=>({active:false,x:0,z:0,cash:0,life:0}));this.pursuit=new Pursuit(game);this.gadgets=new Gadgets(game);this.craft=new Craft(game);this.chopper=new Chopper(game);this.wake=new Wake(game);this.airstair=new Airstair(game);this.cannon=new Cannon(game);this.arsenal=new Arsenal(game);this.shoulder=new Shoulder(game);this.business=new Business(game,saved?.business);this.garage=new Garage(game);this.growth=new Growth(game,saved?.skills);this.missions=new Missions(game,saved);this.journey=new Journey(game,saved?.journey);this.parked=new Parked(game);this.extras=new Extras(game,saved?.extras);this.debris=new Debris(game);this.kerb=new Kerb(game);this.depots=new Depots(game);this.mounted=new Mounted(game);this.rides=new Rides(game,saved?.rides);this.counties=new Counties(game,saved?.counties);this.lastbus=new LastBus(game,saved?.lastbus);this.stores=game.config.buildings?new Stores(game,saved?.stores,game.config.buildings):null;this.bank=new Bank(game,saved?.bank,game.carried);this.smoke=0;this.honk=0;this.shake=0;this.skid=0;
   for(const v of game.vehicles)this.dress(v);
   this.seat=new Seat(game,this,saved,ride);this.unstuck=new Unstuck(game);
  }
- serialize(){return{...this.missions.serialize(),...this.seat.serialize(),skills:this.growth.serialize(),extras:this.extras.serialize(),journey:this.journey.serialize(),business:this.business.serialize(),rides:this.rides.serialize(),counties:this.counties.serialize(),lastbus:this.lastbus.serialize(),...(this.stores?{stores:this.stores.serialize()}:{})}}
+ serialize(){return{bank:this.bank.serialize(),...this.missions.serialize(),...this.seat.serialize(),skills:this.growth.serialize(),extras:this.extras.serialize(),journey:this.journey.serialize(),business:this.business.serialize(),rides:this.rides.serialize(),counties:this.counties.serialize(),lastbus:this.lastbus.serialize(),...(this.stores?{stores:this.stores.serialize()}:{})}}
  dress(v){if(!MODELS[v.model]||MODELS[v.model].type!==v.type)v.model=v.type==='bike'?'scooter':'sedan';if(!v.color)v.color=v.id==='bike0'?'#c2a25e':v.id==='car0'?'#5e8790':paintFor(v.model,this.game.random)}
  // ---- wanted level -------------------------------------------------------------
  setHeat(level,exact=false){const a=this.game.specialActors.alert,p=this.game.player;if(!exact&&a.level>=level)return;a.heat=level?level*30-2:0;a.level=level;a.lastReport=a.lastSeen=this.game.clock;a.lastKnown={x:p.x,z:p.z};this.pursuit.timer=Math.min(this.pursuit.timer,1.2)}
@@ -143,7 +145,7 @@ export class StreetSystems{
    else if(v.story&&v.owned&&!Object.values(this.missions.active?.cars||{}).includes(v))this.missions.stow(v);
    else if(v.burnt&&!v.story&&!v.police&&v.owned){v.burnt=false;v.burn=undefined;v.hp=100;v.brokenReported=false}}}
  // ---- drive-by, horn, pickups --------------------------------------------------------
- bullet(v,damage){if(v===this.chopper.v){this.chopper.hit(damage);return}this.damageVehicle(v,damage*.42);if(v.crew>0)this.game.crime(14,this.game.player)}
+ bullet(v,damage,hand=false){if(v===this.chopper.v){this.chopper.hit(damage,hand?HAND:undefined);return}this.damageVehicle(v,damage*.42);if(v.crew>0)this.game.crime(14,this.game.player)}
  horn(){const g=this.game,p=g.player;if(!p.vehicle||this.honk>0)return;this.honk=.5;g.emit('horn','');for(const e of g.pedestrianManager.pool)if(e.active&&e.hp>0&&distance(e,p)<16){e.flee=Math.max(e.flee||0,1.6);e.threat={x:p.x,z:p.z};e.wait=0}}
  drop(e){const s=this.drops.find(d=>!d.active);if(!s||!fits(e.x,e.z,0,'foot',this.game.boxes))return;Object.assign(s,{active:true,x:e.x,z:e.z,cash:20+Math.floor(this.game.random()*9)*10+(e.boss?800:0),item:e.boss?'medkit':DROPS[Math.floor(this.game.random()*DROPS.length)],life:60})}
  respray(){const g=this.game,p=g.player,v=g.activeVehicle();if(!v||v.craft||!workshopAt(p))return false;if(Math.abs(p.speed)>3)return false;const a=g.specialActors.alert,level=a.level;if(!level&&v.hp>=99)return false;const cost=level?200*level:80;if(level&&g.entities.concat(g.vehicles).some(e=>e.active&&(e.role==='police'&&e.hp>0||e.crew>0)&&distance(e,p)<45&&visibleLine(e,p,g.boxes))){g.emit('toast','警方還看得到你，先離開他們的視線。');return true}if(p.money<cost){g.emit('toast','需要 NT$'+cost+'。');return true}p.money-=cost;v.hp=100;v.brokenReported=false;v.burn=undefined;if(level){v.color=v.model==='taxi'||v.model==='cruiser'?v.color:paintFor('sedan',g.random);g.specialActors.reset()}g.emit('toast',level?'換色完成，警方認不出你了。-NT$'+cost:'修好了。-NT$'+cost);g.emit('save','');return true}
@@ -155,15 +157,15 @@ export class StreetSystems{
  errand(id){const o=this.errands().find(o=>o.id===id);if(!o)return false;return id==='lastbus'?this.lastbus.interact():this.missions.interact()}
  get stamps(){const all=this.game.landmarks.filter(l=>l.city||l.id==='station');return{all,got:all.filter(l=>this.game.player.visited.includes(l.name)).length}}
  stamp(l){if(l.kind==='sight'){this.journey.stamp(l);return}const s=this.stamps;if(!l.city&&l.id!=='station')return;if(s.got===s.all.length){this.game.player.money+=3000;this.game.emit('mission-pass','',{title:'走遍臺中',reward:3000,note:s.all.length+' 個城市印記全部到手'})}else this.game.emit('cash','城市印記 '+s.got+' / '+s.all.length+' · +NT$200')}
- prompt(){if(this.stores?.room)return this.stores.prompt();return this.garagePrompt()||this.counties.prompt()||this.lastbus.prompt()||this.missions.prompt()||(this.exhibit?modelOf(this.exhibit).name+'（展示品）· 哪裡開得到':null)||this.business.prompt()||this.stores?.prompt()||null}
+ prompt(){if(this.stores?.room)return this.stores.prompt();return this.garagePrompt()||this.counties.prompt()||this.lastbus.prompt()||this.missions.prompt()||(this.exhibit?modelOf(this.exhibit).name+'（展示品）· 哪裡開得到':null)||this.business.prompt()||this.stores?.prompt()||this.bank.prompt()||null}
  workshop(){if(!this.bay())return false;this.game.emit('garage-menu','');return true}
- interact(){if(this.stores?.room)return this.stores.interact();return this.workshop()||this.counties.interact()||this.lastbus.interact()||this.missions.interact()||this.about()||this.business.interact()||!!this.stores?.interact()}
- step(dt,input={}){const g=this.game,p=g.player;this.honk=Math.max(0,this.honk-dt);this.shake=Math.max(0,this.shake-dt*1.9);this.journey.step(dt);this.stores?.step(dt);
+ interact(){if(this.stores?.room)return this.stores.interact();return this.workshop()||this.counties.interact()||this.lastbus.interact()||this.missions.interact()||this.about()||this.business.interact()||!!this.stores?.interact()||this.bank.interact()}
+ step(dt,input={}){const g=this.game,p=g.player;this.honk=Math.max(0,this.honk-dt);this.shake=Math.max(0,this.shake-dt*1.9);this.journey.step(dt);this.stores?.step(dt);this.bank.step();
   if(g.dead&&!p.vehicle&&!p.fly&&!(p.floor>0)&&!p.laid&&!p.roof&&!p.swim&&!p.chute){p.laid=true;launch(p,-Math.sin(p.yaw),-Math.cos(p.yaw),1.4,1.6,99)}else if(!g.dead)p.laid=false;this.physics(dt);this.fire(dt);this.parked.step(dt);this.depots.step(dt);this.airstair.step(dt);this.arsenal.step(dt);if(!g.dead)this.extras.step(dt);if(g.boarding&&(g.boarding.t+=dt)>g.boarding.dur)g.boarding=null;if(g.dead&&g.boarding)g.endBoarding();this.gadgets.step(dt);this.rides.step(dt);this.counties.step(dt);this.lastbus.step(dt);this.debris.step(dt);this.growth.step(dt);this.craft.step(dt);this.free(dt);if(!g.dead){this.pursuit.step(dt);this.chopper.step(dt);this.business.step(dt);this.missions.step(dt)}else for(const v of this.pursuit.cars)v.speed=0;
   if(this.alarm>0){const a=g.specialActors.alert;this.alarm=a.level?this.alarm-dt:0;if(this.alarm>0){a.lastReport=g.clock;a.lastKnown={x:p.x,z:p.z,deck:p.deck||0}}}
-  this.unstuck.step(dt,input);const v=g.activeVehicle();this.mounted.step(dt,input);this.skid=v&&v.type==='car'&&Math.abs(v.slip||0)>.16&&Math.abs(p.speed)>6?Math.min(1,Math.abs(v.slip)*2):0;
+  this.unstuck.step(dt,input);const v=g.activeVehicle();this.mounted.step(dt,input);this.shoulder.step(dt);this.skid=v&&v.type==='car'&&Math.abs(v.slip||0)>.16&&Math.abs(p.speed)>6?Math.min(1,Math.abs(v.slip)*2):0;
   const rest=this.growth.regen;if(p.hp<rest&&!g.dead&&g.clock-this.hurtAt>9)p.hp=Math.min(rest,p.hp+dt*4);
   for(const d of this.drops){if(!d.active)continue;d.life-=dt;if(d.life<=0)d.active=false;else if(distance(d,p)<(p.vehicle?2.4:1.5)&&!g.dead){d.active=false;p.money+=d.cash;const got=d.item&&g.bag?.add(d.item);g.emit('cash','+NT$'+d.cash+(got?'　'+ITEMS[d.item].name:''))}}
-  if(this.waypoint&&(distance(p,this.waypoint)<11||g.region?.id!=='central')){this.waypoint=null;g.emit('checkpoint','');g.emit('toast','到了。')}this.sweep=(this.sweep||0)-dt;if(this.sweep<=0){this.sweep=1.5;this.recycle()}
+  if(this.waypoint&&!this.waypoint.duo&&(distance(p,this.waypoint)<11||g.region?.id!=='central')){this.waypoint=null;g.emit('checkpoint','');g.emit('toast','到了。')}this.sweep=(this.sweep||0)-dt;if(this.sweep<=0){this.sweep=1.5;this.recycle()}
  }
 }

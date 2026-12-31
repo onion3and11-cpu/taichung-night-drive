@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>臺中夜行｜對空練習</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#102925;color:#f7eedc;font:16px/1.65 system-ui,"Microsoft JhengHei",sans-serif}main{width:min(94%,880px);margin:auto;padding:5vh 12px}
+header{display:flex;justify-content:space-between;align-items:center;border-top:3px solid #e3b975;border-bottom:1px solid #607668;letter-spacing:.16em;padding:12px 0;color:#e3b975}
+h1{font:900 clamp(32px,6vw,52px)/1.1 "PMingLiU",serif;margin:32px 0 16px}p{margin:10px 0 24px;color:#d6dfd2}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,234px),1fr));gap:14px}button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:#102925;background:#f6edda;font:inherit;border:0;border-radius:6px;padding:18px;cursor:pointer;border-bottom:4px solid #c89b68}
+button:hover,button:focus-visible{background:#ffe0a9;outline:2px solid #ecc786;outline-offset:2px}
+b{font-size:21px;margin:10px 0 4px}small{font-weight:700;letter-spacing:.12em;color:#8a4924}i{margin-top:auto;padding-top:18px;color:#245e50;font-style:normal;font-weight:700}
+footer{border-top:1px solid #607668;color:#c0cfbe;font-size:14px;margin-top:24px;padding:14px 0}
+fieldset{border:1px solid #607668;border-radius:6px;margin:0 0 20px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 24px}legend{color:#e3b975;padding:0 6px}label{cursor:pointer}input{accent-color:#e3b975;margin-right:6px}
+</style><main>
+<header><strong>臺中夜行</strong><span>V9.9　對空</span></header>
+<h1>對空練習</h1>
+<p>選星數和載具，進入遊戲後按「繼續」。約 6 秒後警用直升機出現。<br>左鍵、J 或「射擊」開火，K 或黃色按鈕換武器。菱形框表示有效，框收緊是鎖定中，變紅就是已鎖定；旁邊寫著距離和目標耐久。</p>
+<fieldset><legend>通緝</legend><label><input type="radio" name="stars" value="3" checked>三星　直升機不反制</label><label><input type="radio" name="stars" value="4">四星　會放熱焰彈</label><label><input type="radio" name="stars" value="5">五星　還會側飛閃避</label></fieldset>
+<section>
+<button data-ride="tank"><small>01　陸上</small><b>鐵犀戰車</b>按 K 或點「換防空」用車頂機槍。直升機離得遠時，戰車砲會在它旁邊引爆。<i>坐上戰車 →</i></button>
+<button data-ride="lynx"><small>02　陸上</small><b>石虎裝甲車</b>加特林已就緒。按 K 或點「換飛彈」，準星停在敵機上 1.2 秒再發射。<i>坐上裝甲車 →</i></button>
+<button data-ride="flyfish"><small>03　陸上</small><b>飛魚火箭車</b>準星對著飛機或抬高指向天空，會改成「對空直射」。<i>坐上火箭車 →</i></button>
+<button data-ride="heli"><small>04　空中</small><b>夜鷺直升機</b>按 K 依序換機砲、追蹤飛彈。機砲跟著準星，機頭大致朝向敵機。<i>進入空域 →</i></button>
+<button data-ride="kite"><small>05　空中</small><b>黑鳶戰鬥機</b>敵機在機頭正前方鎖得快；準星跟著它、它還在前方也能鎖。按 K 換機砲。<i>進入空域 →</i></button>
+<button data-ride="jet"><small>06　空中</small><b>信風噴射機</b>按 K 或點「機砲」。機頭差幾度會自己補上，在飛越之前連射。<i>進入空域 →</i></button>
+<button data-ride="whale"><small>07　海上</small><b>海翁巡防艇</b>按 K 或點「換防空」，從快砲切到防空連射。<i>登艇 →</i></button>
+</section>
+<footer>練習進度只存於本機 8099 連接埠。要換載具，回到這頁重新選擇。正式遊戲的 8000 連接埠使用另一份存檔。</footer>
+</main><script>
+const saves=/*SAVES*/{},key='taichung3d-station-v1';
+for(const el of document.querySelectorAll('button'))el.onclick=()=>{
+ if(location.origin!=='http://127.0.0.1:8099'||!saves[el.dataset.ride])return alert('請使用 start-aa-windows.bat 啟動練習。');
+ try{
+  if(localStorage.getItem(key)!==null&&!confirm('以這台載具重新開始？這會覆蓋 8099 的練習進度。'))return;
+  const s=saves[el.dataset.ride],stars=+document.querySelector('[name=stars]:checked').value;s.wanted=stars;s.response.heat=stars*30-2;
+  localStorage.setItem(key,JSON.stringify(s));
+  location.assign('/');
+ }catch{alert('無法寫入練習進度，請確認瀏覽器允許本機儲存。')}
+};
+</script></html>

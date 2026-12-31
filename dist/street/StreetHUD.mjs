@@ -16,6 +16,20 @@ const $=id=>document.getElementById(id);
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 // One hint at a time, the first time it is useful. K marks a key; phones get their own wording.
 const K=t=>'<kbd>'+t+'</kbd>';
+// The first time one sits in each of the armed ones: what it has, how to change it, and how to hit something that flies.
+const armed=(id,pc,phone)=>['arms-'+id,g=>g.activeVehicle()?.model===id&&!!g.street.cannon.nose,pc,phone],FIRE=K('左鍵')+'／'+K('J')+' 開火　'+K('K')+' 換武器';
+// A key and the word for what it does stay on one line: 「K 換武器」 used to break between the two.
+export const together=html=>html.replace(/((?:<kbd[^>]*>[^<]*<\/kbd>[\s／]*)+)([^<\s　：、，。；]{1,6})/g,'<span class="tight">$1$2</span>');
+const LESSONS=[
+ armed('tank',`${FIRE}：戰車砲、車頂防空機槍<br>直升機在高處就換防空，準星跟著它；戰車砲會在它旁邊引爆`,'按「射擊」開火，黃色按鈕在戰車砲和車頂防空機槍之間切換。直升機在高處就換防空，準星跟著它。'),
+ armed('lynx',`${FIRE}：加特林、防空飛彈<br>飛彈只鎖空中的敵機，準星停在它身上 1.2 秒再發射`,'按「射擊」開火，黃色按鈕切換加特林和防空飛彈。飛彈只鎖空中的敵機，準星停在它身上 1.2 秒再發射。'),
+ armed('flyfish',`按住 ${K('左鍵')}／${K('J')} 連發，火箭落在準星的地方<br>準星對著飛機或抬高指向天空，就改成對空直射`,'按住「射擊」連發，火箭落在準星的地方。準星對著飛機或抬高指向天空，就改成對空直射。'),
+ armed('heli',`${K('K')} 依序換機砲、追蹤飛彈、手持武器<br>機砲跟著準星走，機頭大致朝向敵機就行`,'黃色按鈕依序換機砲、追蹤飛彈、手持武器。機砲跟著準星走，機頭大致朝向敵機就行。'),
+ armed('kite',`${FIRE}：導彈、機砲<br>敵機在機頭正前方鎖得快；準星跟著它、它還在前方也能鎖`,'按「射擊」開火，黃色按鈕切換導彈和機砲。敵機在機頭正前方鎖得快；準星跟著它、它還在前方也能鎖。'),
+ armed('jet',`按 ${K('K')} 換上機砲，${K('左鍵')}／${K('J')} 連射<br>機頭差幾度會自己補上`,'點「機砲」換上，按住「射擊」連射。機頭差幾度會自己補上。'),
+ armed('whale',`${FIRE}：快砲、防空連射<br>防空連射幾乎能朝正上方打`,'按「射擊」開火，黃色按鈕切換快砲和防空連射。防空連射幾乎能朝正上方打。'),
+ ['shoulder',(g,p)=>p.weapon==='rocket'&&!p.vehicle,`火箭筒舉著對準空中的敵機 1.5 秒就會鎖定<br>${K('右鍵')} 舉起，沒鎖定照樣直射`,'火箭筒舉著對準空中的敵機 1.5 秒就會鎖定，沒鎖定照樣直射。']
+];
 const TIPS=[
  ['drive',(g,p)=>p.vehicle,`${K('W')} 油門　${K('S')} 煞車　${K('A')} ${K('D')} 轉向<br>${K('空白鍵')} 甩尾`,'右邊是油門和煞車，左邊拖曳控制方向。'],
  ['job',(g,p,c)=>c>16&&!g.street.missions.active&&g.street.missions.next&&g.street.missions.done.length===0,`小地圖上寫著「霞」的圓點是第一份工作。開過去停好，按 ${K('E')}`,'小地圖上寫著「霞」的圓點是第一份工作。開過去停好，再點按鈕。'],
@@ -31,9 +45,10 @@ const TIPS=[
  ['wanted',(g)=>g.specialActors.alert.level>0,'離開警察的視線，星星會開始閃。<br>撐到星星消失就沒事了'],
  ['garage',(g)=>g.specialActors.alert.level>1,'小地圖上的「改」是改裝廠。<br>警察沒看到的時候開進去，換個顏色就能脫身'],
  ['workshop',(g,p,c)=>p.vehicle&&!g.activeVehicle()?.craft&&c>24,`地圖上的「改」是改裝廠：修理、性能、烤漆。<br>開進地上的光圈停好，按 ${K('E')} 選要做什麼`,'地圖上的「改」是改裝廠：修理、性能、烤漆。開進地上的光圈停好，點按鈕選要做什麼。'],
+ ['bank',(g)=>!g.street.missions.active&&g.street.missions.done.length>0&&g.player.money>=1000&&!g.specialActors.alert.level,'錢放身上，被抓會罰。地圖上的「銀」和「ATM」可以存錢。<br>不存也沒關係，現金一樣能用'],
  ['ramp',(g,p)=>p.vehicle&&RAMPS.some(r=>distance(r,p)<75),'跳台從箭頭那一端上去，速度夠快就飛得過去。<br>另一端是實心的背板，會撞上'],
  ['trap',(g,p)=>p.vehicle&&TRAPS.some(r=>distance(r,p)<60),'前面有測速照相。這座城市會記住你最快的一次'],
- ['arms',(g)=>!!g.street.cannon.active,`這台有自己的武器。${K('左鍵')} 開火　${K('K')} 換武器<br>用滑鼠瞄準；戰鬥機用機頭瞄準`,'這台有自己的武器。按「射擊」開火，右側黃色按鈕換武器。拖曳瞄準；戰鬥機用機頭瞄準。'],
+ ...LESSONS,
  ['show',(g,p)=>GARRISON.some(q=>q.display&&distance(q,p)<70),'公園裡的戰車、裝甲車和火箭車是展示品，開不走。<br>想開就去地圖上標「軍」的營區，或在「我的車」買'],
  ['army',(g,p)=>GARRISON.some(q=>!q.display&&distance(q,p)<230),'地圖上的「軍」是營區，停著戰車和裝甲車。<br>開得走，但會立刻被四星通緝。在「我的車」買就沒事'],
  ['heli',(g)=>g.activeVehicle()?.model==='heli',`${K('空白鍵')} 上升　${K('Shift')} 下降　${K('W')} ${K('S')} 前後<br>${K('A')} ${K('D')} 轉向。高處按 ${K('F')} 可以跳傘`,'右邊的按鈕是上升和下降，左邊搖桿往前推就會前進。'],
@@ -69,7 +84,7 @@ export class StreetHUD{
   else return false;return true}
  feat(title,detail){const n=$('feat');n.classList.add('hidden');void n.offsetWidth;n.children[0].textContent=title;n.children[1].textContent=detail;n.classList.remove('hidden');this.featUntil=performance.now()+2300}
  tips(now){const g=this.game,p=g.player,n=$('help'),mobile=document.body.dataset.controls==='mobile';if(this.tipUntil){if(now>this.tipUntil||g.dead||g.metro?.active){this.tipUntil=0;n.classList.add('hidden');this.tipNext=now+5000}return}if(now<this.tipNext||g.dead||g.boarding||g.metro?.active||g.region?.id!=='central'||!$('bigCard').classList.contains('hidden'))return;this.from=this.from??g.clock;
-  const t=TIPS.find(t=>!this.told.has(t[0])&&t[1](g,p,g.clock-this.from));if(!t)return;this.told.add(t[0]);try{localStorage.setItem('taichung-tips-v6',JSON.stringify([...this.told]))}catch{}n.innerHTML=mobile&&t[3]?t[3]:t[2];n.classList.remove('hidden');this.tipUntil=now+7500}
+  const t=TIPS.find(t=>!this.told.has(t[0])&&t[1](g,p,g.clock-this.from));if(!t)return;this.told.add(t[0]);try{localStorage.setItem('taichung-tips-v6',JSON.stringify([...this.told]))}catch{}n.innerHTML=together(mobile&&t[3]?t[3]:t[2]);n.classList.remove('hidden');this.tipUntil=now+7500}
  radio(s){$('radioName').textContent=s.name;$('radioBy').textContent=s.by;$('radioTag').classList.remove('hidden');this.radioUntil=performance.now()+2600}
  text(id,v){const n=$(id);if(n.textContent!==v)n.textContent=v}
  update(){const g=this.game,s=g.street;if(!s)return;const now=performance.now(),m=s.missions,a=g.specialActors.alert,p=g.player;
@@ -91,9 +106,9 @@ export class StreetHUD{
 // Mission layers for both maps, drawn above the roads.
 export function drawStreet(g,at,game,overview,w,h,far=false){const s=game.street;if(!s||game.region?.id!=='central')return;const m=s.missions,a=game.specialActors.alert,p=game.player,scale=Math.abs(at({x:1,z:0})[0]-at({x:0,z:0})[0]);
  if(a.level&&a.lost&&a.lastKnown){const[x,y]=at(a.lastKnown);g.fillStyle='rgba(120,170,235,.17)';g.strokeStyle='rgba(150,195,245,.6)';g.lineWidth=1.5;g.beginPath();g.arc(x,y,SIGHT.ring*scale,0,Math.PI*2);g.fill();g.stroke()}
- const badge=(o,color,mark)=>{let[x,y]=at(o);const edge=11,out=x<edge||x>w-edge||y<edge||y>h-edge;if(out&&overview)return;x=Math.max(edge,Math.min(w-edge,x));y=Math.max(edge,Math.min(h-edge,y));g.fillStyle='#14201f';g.beginPath();g.arc(x,y,overview?13:9,0,Math.PI*2);g.fill();g.fillStyle=color;g.beginPath();g.arc(x,y,overview?11:7.4,0,Math.PI*2);g.fill();if(mark){g.fillStyle='#14201f';g.font='bold '+(overview?13:9)+'px sans-serif';g.textAlign='center';g.fillText(mark,x,y+(overview?5:3.2))}};
+ const badge=(o,color,mark)=>{let[x,y]=at(o);const edge=11,out=x<edge||x>w-edge||y<edge||y>h-edge;if(out&&overview)return;x=Math.max(edge,Math.min(w-edge,x));y=Math.max(edge,Math.min(h-edge,y));g.fillStyle='#14201f';g.beginPath();g.arc(x,y,overview?13:9,0,Math.PI*2);g.fill();g.fillStyle=color;g.beginPath();g.arc(x,y,overview?11:7.4,0,Math.PI*2);g.fill();if(mark){g.fillStyle='#14201f';g.font='bold '+(mark.length>1?overview?9:6.5:overview?13:9)+'px sans-serif';g.textAlign='center';g.fillText(mark,x,y+(overview?5:3.2))}};
  for(const o of m.offers()){if(far&&o.kind!=='story')continue;const d=Math.hypot(o.x-p.x,o.z-p.z);if(overview||o.kind==='story'||d<95)badge(o,o.color,o.mark)}
- for(const q of WORKSHOPS)if(overview||a.level&&Math.hypot(q.x-p.x,q.z-p.z)<1500)badge(q,'#8fd3c6','改');if(overview)for(const q of GARRISON)badge(q,q.display?'#d8d2bf':'#b9c98b',q.display?'展':'軍');if(overview)for(const v of VENUES)badge(v.entry,'#e7b3a0','館');if(overview&&!far){for(const q of s.business.places)badge(q,q.id in s.business.owned?'#8fd3a6':'#b9d6e8','房');for(const v of s.craft.list)if(v.active&&!v.burnt&&!v.occupied)badge(v,'#f1e6cb',MODELS[v.model]?.water?'船':'飛')}
+ for(const q of WORKSHOPS)if(overview||a.level&&Math.hypot(q.x-p.x,q.z-p.z)<1500)badge(q,'#8fd3c6','改');if(overview)for(const q of GARRISON)badge(q,q.display?'#d8d2bf':'#b9c98b',q.display?'展':'軍');if(overview)for(const v of VENUES)badge(v.entry,'#e7b3a0','館');if(overview)for(const q of s.bank?.places()||[])badge(q,q.kind==='atm'?'#cfe3b4':'#8fd3a6',q.kind==='atm'?'ATM':'銀');if(overview&&!far){for(const q of s.business.places)badge(q,q.id in s.business.owned?'#8fd3a6':'#b9d6e8','房');for(const v of s.craft.list)if(v.active&&!v.burnt&&!v.occupied)badge(v,'#f1e6cb',MODELS[v.model]?.water?'船':'飛')}
  for(const v of game.vehicles){if(v.active===false)continue;const police=v.crew>0,foe=v.driver;if(!police&&!foe)continue;const[x,y]=at(v);if(x<0||x>w||y<0||y>h)continue;g.fillStyle=foe?'#ff7358':Math.floor(game.clock*5)%2?'#7db4ff':'#ff6a60';g.fillRect(x-4,y-4,8,8)}
  for(const e of game.entities){if(!e.active||e.hp<=0||!(e.responder||e.mission&&!e.leave))continue;const[x,y]=at(e);if(x<0||x>w||y<0||y>h)continue;g.fillStyle=e.responder?'#8ec6e4':'#ff7358';g.beginPath();g.arc(x,y,3,0,Math.PI*2);g.fill()}
- const way=s.waypoint;if(way)badge(way,'#f1e6cb','★');const t=m.marker();if(t)badge(t,t.hot?'#ff7358':'#ffc35e','')}
+ for(const q of game.duoBlips||[])badge(q.at,q.color,q.name);const way=s.waypoint;if(way&&way.duo!=='mate')badge(way,'#f1e6cb','★');const t=m.marker();if(t)badge(t,t.hot?'#ff7358':'#ffc35e','')}

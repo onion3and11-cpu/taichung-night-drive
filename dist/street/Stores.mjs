@@ -9,6 +9,7 @@ import {CATALOGUE} from './Rides.mjs';
 import {MODELS} from './Models.mjs';
 import {SUPPLY_LIMIT} from '../core/AmmoShop.mjs';
 import {VENUES} from '../data/venues.mjs';
+import {BRANCHES} from '../data/bank.mjs';
 import {venueRoom} from './VenueRoom.mjs';
 // Every shopfront opens. The room sits inside the building it belongs to; while someone is in it, the solid block of
 // that building gives way to walls, shelves and a counter. Room measures: u to the left when walking in, d from the door.
@@ -81,6 +82,12 @@ export function roomOf(v,county){
   const kw=W-2.4;counter(E*.6,D-1.75,kw);part('stove',E*.6,D-.42,{w:kw,box:[kw,.66,1.0],cafe:kind==='cafe'});clerk(E*.6,D-1.06,Math.PI);block(E*.6,D-.55,kw+.3,1.2,1.1,2.02,{solid:false,sight:false,camera:true});part('menu',0,D-.06,{w:W-1.4,cafe:kind==='cafe'});part('fridge',-E*(W/2-.5),D-.55,{a:Math.PI,box:[.85,.75,1.95]});
   const dish={k:'meal',...dishOf(v.sign,kind)},cols=W>8.2?[-1,1]:[-1,1];let n=0;for(const e of cols)for(const d of D>7.4?[2.2,4.05]:[2.4]){const u=e*(W/2-1.75);part('table',u,d,{round:kind==='cafe',box:[.95,.75,.76]});for(const q of [-1,1]){const seat={u:u+q*.78,d,a:-q*Math.PI/2,i:n++},p=at(seat.u,d);part('stool',seat.u,d,{});if((v.id+n*5)%3===0&&room.people.length<3)room.people.push({id:'in'+v.id+'_'+n,x:p.x,z:p.z,yaw:yaw+seat.a,sit:true,bowl:at(u+q*.24,d)});else{const s={...dish,seat:{...p,yaw:yaw+seat.a,table:at(u+q*.22,d)}};spot(s,seat.u,d,.86,{ghost:true,reach:1.25})}}}
   stock.slice(0,4).forEach((o,i)=>spot(o,E*.6-kw/2+.55+i*.72,D-1.75,1.14,{a:Math.PI}));part('pots',E*.6+kw/2-.6,D-1.75,{cafe:kind==='cafe'});
+ }else if(plan==='bank'){
+  // A counter across the back with two windows, the vault behind it, a machine for the numbers by the door and one for cash on the side wall.
+  const id=v.bank,name=BRANCHES.find(b=>b.id===id)?.name||'分行',cd=D-2.35,cw=Math.min(5.4,W-3.0),side=E*(W/2-.34);counter(0,cd,cw);clerk(-.9,D-1.55,Math.PI);for(const u of[-1.25,1.25]){part('till',u,cd,{a:Math.PI});spot({k:'bank',branch:id,at:name},u,cd,1.12,{a:Math.PI})}
+  part('vault',E*.35,D-.10,{a:Math.PI});part('banksign',0,cd,{w:cw});for(const e of[-1,1])part('grille',e*(cw/2+(W/2-cw/2)/2),cd,{w:W/2-cw/2,box:[W/2-cw/2,.12,1.9]});
+  part('ticket',-E*1.9,1.75,{a:-E*.35,box:[.42,.42,1.25]});part('cashpoint',side,3.0,{a:-E*Math.PI/2,box:[.62,.86,2.0]});spot({k:'bank',branch:id,at:name+' ATM',atm:true},side-E*.3,3.0,1.25,{a:-E*Math.PI/2});
+  part('sofa',-E*(W/2-.65),3.9,{a:E*Math.PI/2,box:[.9,2.0,.8]});part('plant',-E*(W/2-.5),2.35,{box:[.5,.5,1.2]});guest(-E*(W/2-.75),3.7,E*Math.PI/2,{sit:true});
  }else if(plan==='desk'){
   counter(0,D-1.9,Math.min(3.6,W-3.2));clerk(0,D-1.2,Math.PI);part('till',1.0,D-1.9,{a:Math.PI});part('sofa',-E*(W/2-.65),3.1,{a:E*Math.PI/2,box:[.9,2.0,.8]});part('plant',E*(W/2-.5),.6,{box:[.5,.5,1.2]});part('rug',0,2.9,{w:3.2,l:2.6});
   if(kind==='hotel'){part('keys',0,D-.08,{w:Math.min(3.4,W-4.2)});const top=/飯店|大樓/.test(v.sign),beds=[['睡到早上',7,top?680:260],['睡到傍晚',18,top?680:260]];
@@ -112,6 +119,8 @@ export class Stores{
  file(){const L=this.buildings;for(;this.seen<L.length;this.seen++){const v=L[this.seen];if(!v?.sign||v.haven||!Number.isFinite(v.facing))continue;const f=span(v);if(f.w<8.6||f.depth<11.5)continue;const d=doorOf(v),k=Math.floor(d.x/24)+':'+Math.floor(d.z/24);(this.grid.get(k)||this.grid.set(k,[]).get(k)).push({v,...d})}}
  around(p,r){this.file();const out=[];for(let i=Math.floor((p.x-r)/24);i<=Math.floor((p.x+r)/24);i++)for(let j=Math.floor((p.z-r)/24);j<=Math.floor((p.z+r)/24);j++)for(const d of this.grid.get(i+':'+j)||[])if(distance(d,p)<r)out.push(d);return out}
  near(){const g=this.game,p=g.player;if(this.room||p.vehicle||g.dead||g.metro?.active||g.boarding||p.fly||p.swim||p.chute||(p.height||0)>.9)return null;const d=this.around(p,1.9).filter(d=>distance(d,p)<1.75).sort((a,b)=>distance(a,p)-distance(b,p))[0];return d&&footPathClear(p,d,g.boxes)?d:null}
+ // The door of one house, for the map: known as soon as the house is there.
+ bankDoor(id){const D=this.bankDoors||(this.bankDoors=new Map());if(!D.has(id)){const v=this.buildings.find(v=>v.id===id&&v.bank);if(!v)return null;D.set(id,doorOf(v))}return D.get(id)}
  nearest(kinds){this.file();const p=this.game.player;let best=null,far=1e9;for(const l of this.grid.values())for(const d of l){const e=Math.hypot(d.x-p.x,d.z-p.z);if(e<far&&kinds.includes(this.kind(d.v))){far=e;best=d}}return best&&far<4000?{x:best.x,z:best.z,name:best.v.sign}:null}
  // Called once the rest of a saved game is in place.
  resume(){const i=this.back,g=this.game,p=g.player;this.back=null;if(!i||p.vehicle||g.dead||g.metro?.active)return false;const d=this.venues.find(d=>d.v.venue.id===i.id);if(!d||distance(p,d)>6)return false;this.enter(d);const r=this.room,q=r.at(i.u,i.d),y=i.h>1&&r.strips?g.boxes.decks?.floor(q.x,q.z,i.h+.3)||0:0;if(Math.abs(i.u)<r.W/2&&i.d>1&&i.d<r.D&&Math.abs(y-(i.h>1?i.h:0))<.5&&fits(q.x,q.z,0,'foot',g.boxes,.43,y))Object.assign(p,{x:q.x,z:q.z,px:q.x,pz:q.z,yaw:i.yaw,pyaw:i.yaw,height:y,ph:y,deck:y});this.armed=true;this.said=true;return true}
@@ -147,6 +156,7 @@ export class Stores{
   else if(o.k==='item')r={name:i.name,note:NOTES[o.id]||'',icon:o.id,verb:'買',...(o.left<=0?no('賣完了'):n>=SUPPLY_LIMIT?no('帶不下了，最多 '+SUPPLY_LIMIT+' 件'):g.bag&&!g.bag.space(o.id)?no('背包放不下'):{can:true}),have:n?'已有 '+n:''};
   else if(o.k==='arm')r={name:i.name,note:FEEL[o.id]?.note||NOTES[o.id]||'',icon:o.id,verb:'買',...(n||o.left<=0?no('已經有了'):g.bag&&!g.bag.space(o.id)?no('背包放不下'):{can:true})};
   else if(o.k==='meal')r={name:o.name,note:'坐下來吃　生命 +'+o.hp+(o.boost?'，之後 '+o.boost+' 秒跑得更快':''),verb:'坐下來吃',can:true};
+  else if(o.k==='bank')r={name:'夜行銀號 '+o.at,note:o.atm?'存錢、領錢、看明細':'存錢、領錢、開通分存與房租轉帳',verb:'辦理',can:true,free:true};
   else if(o.k==='rest')r={name:o.name,note:'生命和體力全滿',verb:'住一晚',can:true};
   else if(o.k==='wait')r={name:o.name,note:'時間會直接過去',verb:'坐著等',can:true};
   else if(o.k==='wash')r={name:'洗衣加烘乾',note:'乾淨衣服，體力全滿',verb:'洗衣服',can:true};
@@ -159,7 +169,7 @@ export class Stores{
   else if(o.k==='bag'){const b=g.bag?.next?.();r=b?{name:b.name,note:'可以裝 '+b.room+' 格',verb:'換這個',cost:b.cost,can:true}:{name:'背包',note:'已經是最大的了',...no('不用換了')}}
   r.cost=r.free?0:r.cost??o.cost;if(r.can&&p.money<r.cost)Object.assign(r,no('還差 NT$'+Math.ceil(r.cost-p.money).toLocaleString()));return r}
  broken(){const g=this.game,o=this.room.outside;return g.vehicles.filter(v=>v.active!==false&&v.owned&&!v.burnt&&!v.craft&&v.hp<99&&distance(v,o)<42).sort((a,b)=>distance(a,o)-distance(b,o))[0]||null}
- buy(o){const g=this.game,p=g.player,q=this.info(o);if(o.k==='view'){this.look(o);return true}if(!q.can){g.emit('toast',q.why);return false}
+ buy(o){const g=this.game,p=g.player,q=this.info(o);if(o.k==='view'){this.look(o);return true}if(o.k==='bank'){g.street.bank.open();return true}if(!q.can){g.emit('toast',q.why);return false}
   const pay=t=>{p.money-=q.cost;g.emit(q.cost?'bought':'toast',t,{cost:q.cost});g.emit('save','')};
   if(o.k==='item'||o.k==='arm'){o.left--;g.bag?g.bag.add(o.id):g.inventory[o.id].count++;pay(q.name+(q.cost?' · -NT$'+q.cost.toLocaleString():''))}
   else if(o.k==='meal'){this.seat={...o.seat,o,t:0,given:0,x0:p.x,z0:p.z};p.speed=0;p.mx=p.mz=0;pay(q.name+' · -NT$'+q.cost)}
@@ -179,5 +189,5 @@ export class Stores{
  dine(dt){const g=this.game,p=g.player,s=this.seat;s.t+=dt;const k=clamp((s.t-.9)/3.6,0,1),due=s.o.hp*k;if(due>s.given){p.hp=Math.min(100,p.hp+due-s.given);s.given=due}if(k>=1&&!s.done){s.done=true;if(s.o.boost)p.boost=Math.max(p.boost||0,s.o.boost);g.emit('toast','吃飽了。')}if(s.t>5.6)this.stand()}
  stand(){const s=this.seat;if(!s)return;const p=this.game.player;p.hp=Math.min(100,p.hp+Math.max(0,s.o.hp-s.given));if(s.o.boost)p.boost=Math.max(p.boost||0,s.o.boost);this.seat=null}
  // Pointing a gun at the counter still works, but the shop will not serve you afterwards.
- held(){const r=this.room,g=this.game,p=g.player;if(!r?.clerk||this.scared||r.venue)return null;const a=Math.abs(angleDelta(g.viewYaw??p.yaw,Math.atan2(r.clerk.x-p.x,r.clerk.z-p.z)));return distance(r.clerk,p)<6.5&&a<.35?{id:'b'+r.id,name:r.name}:null}
+ held(){const r=this.room,g=this.game,p=g.player;if(!r?.clerk||r.kind==='bank'||this.scared||r.venue)return null;const a=Math.abs(angleDelta(g.viewYaw??p.yaw,Math.atan2(r.clerk.x-p.x,r.clerk.z-p.z)));return distance(r.clerk,p)<6.5&&a<.35?{id:'b'+r.id,name:r.name}:null}
 }
